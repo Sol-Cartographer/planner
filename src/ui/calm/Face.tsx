@@ -62,7 +62,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
           </button>
         )}
       </div>
-      {card.task.why && <p class="focus-face__why">{card.task.why}</p>}
+      {model.why && <p class="focus-face__why">{model.why}</p>}
       {card.task.source && (
         <button type="button" class="focus-link focus-face__source" onClick={() => session.openSource(card.task)}>
           From {noteName(card.task.source)}
@@ -99,12 +99,21 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
 }
 
 /** The name of a note from its vault path: `Projects/Tax return.md` is shown as `Tax return`. */
-function noteName(path: string): string {
+export function noteName(path: string): string {
   return (path.split('/').pop() ?? path).replace(/\.md$/, '');
 }
 
 /** The quiet last line of the Calm screen: what is put away (tap to see it all) and the way into Look. */
 export function Footer({ model }: { model: CalmModel }) {
+  return (
+    <>
+      {model.anchor && <p class="focus-small focus-anchor">{model.anchor}</p>}
+      <FooterLinks model={model} />
+    </>
+  );
+}
+
+function FooterLinks({ model }: { model: CalmModel }) {
   return (
     <p class="focus-foot">
       <button type="button" class="focus-link" onClick={() => model.session.setMode('full')}>

@@ -1,13 +1,20 @@
 import type { AiSettings } from './ai/provider.ts';
 
-/** The three home-screen layouts, one from each designer. */
-export type LayoutId = 'instrument' | 'lantern' | 'cove';
+/**
+ * The home-screen designs. The first three follow the owner's brief for physical depth;
+ * Folio and those after it were each drawn from a blank page.
+ */
+export type LayoutId = 'instrument' | 'lantern' | 'cove' | 'folio' | 'brace';
 
 /** Everything about how Focus looks. Switchable at any time from the Look sheet. */
 export interface Look {
   layout: LayoutId;
   /** A theme id from `ui/themes.ts`. */
   theme: string;
+  /** A shape id from `ui/shapes.ts`, or `designed` to keep each design's own corners. */
+  shape: string;
+  /** A font id from `ui/fonts.ts`, `theme` to follow the theme's font, or `designed`. */
+  font: string;
   /** Shows "4 min left" instead of a ticking seconds display, for days when a clock adds pressure. */
   quietClock: boolean;
 }
@@ -22,7 +29,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  look: { layout: 'instrument', theme: 'graphite', quietClock: false },
+  look: { layout: 'instrument', theme: 'graphite', shape: 'designed', font: 'theme', quietClock: false },
   ai: { provider: 'none', apiKey: '', model: '', baseUrl: '' },
   folder: 'Focus',
   hardStop: '17:30',

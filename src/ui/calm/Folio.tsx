@@ -1,0 +1,137 @@
+import type { ComponentChildren } from 'preact';
+
+import { isOpen } from '../../core/rank.ts';
+import type { Task } from '../../core/types.ts';
+import { EnergyPicker, SecondaryActions } from '../parts.tsx';
+import { IslandScene } from '../scenes.tsx';
+import { Brand, Face, Footer, noteName } from './Face.tsx';
+import type { CalmModel } from './model.ts';
+
+/** How many tasks "From your notes" lists. It is a way back into the notes, not a second task list. */
+const NOTES_SHOWN = 5;
+
+/**
+ * Folio (Fable): a single typeset page. Nothing is raised or floating;
+ * hierarchy comes from type, hairline rules and whitespace. The first spread
+ * is one sentence and one bar to press, and the rule under the masthead fills
+ * with colour while the timer runs, so the page's underline is the clock.
+ *
+ * Folio has no Calm / Full switch. The page simply continues below the first
+ * spread with the rest of the day, the island and the notes, each as a ruled
+ * section that is left out when it has nothing to show.
+ */
+export function Folio({ model }: { model: CalmModel }) {
+  const { state, session, primary, island } = model;
+  const { progress } = state;
+  const running = state.phase === 'running';
+  const firstLater = state.position + 1;
+  const later = state.run.slice(firstLater);
+  const appointments = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
+  const fromNotes = state.tasks.filter(isOpenFromNote).slice(0, NOTES_SHOWN);
+
+  return (
+    // The quiet clock is a phrase, not digits, so the stylesheet needs to know to set it smaller.
+    <div class="folio" data-quiet-clock={state.look.quietClock}>
+      <div class="folio__spread">
+        <header class="folio__masthead">
+          <Brand />
+          <span class="focus-legend">
+            Timber {progress.timber} · Stone {progress.stone}
+          </span>
+        </header>
+
+        <div class="folio__rule" aria-hidden="true">
+          {running && <div class="folio__progress" style={{ width: `${model.elapsed * 100}%` }} />}
+        </div>
+
+        <div class="folio__body">
+          <section class="folio__card">
+            <Face model={model} clockIn="body" />
+          </section>
+
+          <div class="folio__side">
+            <button type="button" class="folio__primary" onClick={primary.run}>
+              <span class="folio__primary-label">{primary.label}</span>
+              <span class="focus-legend">{primary.hint}</span>
+            </button>
+
+            <SecondaryActions model={model} />
+
+            <div class="folio__energy">
+              <span class="focus-legend">Energy today</span>
+              <EnergyPicker energy={progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="folio__sections">
+        {later.length > 0 && (
+          <Section title="Later today">
+            <ul class="folio__lines">
+              {later.map((card, offset) => (
+                <li>
+                  <button type="button" class="folio__later" onClick={() => session.show(firstLater + offset)}>
+                    <span>{card.task.title}</span>
+                    <span class="focus-small">{card.step}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {appointments.length > 0 && (
+          <Section title="On the clock">
+            <ul class="folio__lines">
+              {appointments.map((appointment) => (
+                <li class="folio__line">
+                  <span class="folio__time">{appointment.time}</span>
+                  <span>{appointment.title}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {/* Never left out: the camp fire is always lit, and there is always a next line. */}
+        <Section title="The island">
+          <IslandScene structures={island.structures} stars={island.stars} />
+          <p class="focus-small">{island.nextLine}</p>
+        </Section>
+
+        {fromNotes.length > 0 && (
+          <Section title="From your notes">
+            <ul class="folio__lines">
+              {fromNotes.map((task) => (
+                <li class="folio__line">
+                  <span>{task.title}</span>
+                  <button type="button" class="focus-link" onClick={() => session.openSource(task)}>
+                    from {noteName(task.source)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+      </div>
+
+      <Footer model={model} />
+    </div>
+  );
+}
+
+/** One ruled section of the page below the first spread: a small heading over plain lines. */
+function Section({ title, children }: { title: string; children: ComponentChildren }) {
+  return (
+    <section class="folio__section">
+      <h2 class="focus-legend">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Still to do, and sent here from a note that can be opened again. */
+function isOpenFromNote(task: Task): task is Task & { source: string } {
+  return isOpen(task) && task.source !== null;
+}

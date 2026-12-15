@@ -340,6 +340,11 @@
     padding: 0 6px;
   }
 
+  /* How long until the next fixed thing today: the day's edge, without a clock to watch. */
+  .focus-anchor {
+    text-align: center;
+  }
+
   .focus-foot {
     display: flex;
     align-items: center;

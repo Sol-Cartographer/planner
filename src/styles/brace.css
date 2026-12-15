@@ -1,0 +1,557 @@
+/*
+ * Brace (Astra): a quiet page of type. A printer's brace hangs in the left
+ * margin of the card and gathers the one line to read and the one thing to
+ * press; it is traced in the accent colour as the timer runs. The page is
+ * flat: no shadow and no gradient anywhere, so every shared key is flattened
+ * here, and the accent is kept for the primary key and the trace. Below the
+ * card the page carries on with the island and two folded sections.
+ */
+
+.focus {
+  /* The time field's picker icon is drawn by the browser; this makes it follow the theme, not the system. */
+  &[data-dark='true'] .brace__add > input[type='time'] {
+    color-scheme: dark;
+  }
+
+  .brace {
+    /* The margin the brace hangs in, and the type of the line it gathers. Wide panes change both. */
+    --brace-margin: 24px;
+    --lead: 500 29px/35px var(--font-serif);
+    /* A rule that belongs to the paper: a little ink mixed into it. */
+    --hairline: color-mix(in srgb, var(--ink) 15%, var(--body));
+
+    width: min(100%, 680px);
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 0 20px 24px;
+    background: var(--body);
+    line-height: 22px;
+    /* A pasted address in a step or a title breaks instead of widening the page. */
+    overflow-wrap: anywhere;
+  }
+
+  /* The designer's ring: ink, not accent, so that focus is never mistaken for the one coloured key. */
+  .brace button:focus-visible,
+  .brace input:focus-visible,
+  .brace summary:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  /* --- Header -------------------------------------------------------------- */
+
+  /* Stays at the top of the pane while the page scrolls under it, so Capture is always within reach. */
+  .brace__top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding-block: 8px;
+    background: var(--body);
+  }
+
+  .brace .focus-brand {
+    font: 700 21px/26px var(--font-serif);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .brace .focus-brand__lamp {
+    display: none;
+  }
+
+  .brace__anchor {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .brace__top > .focus-key {
+    flex: none;
+  }
+
+  /* --- Shared keys, flattened ---------------------------------------------- */
+
+  .brace .focus-key {
+    /* Nothing is raised on this page, so a key has no wall to travel down. */
+    --travel: 0px;
+
+    min-height: 48px;
+    border-radius: 8px;
+    background: var(--key);
+    box-shadow: none;
+    font: 500 15px/20px var(--font-ui);
+    transition: background-color 120ms ease-out;
+  }
+
+  /* The shared press rule outranks the one above, so its shadow is cancelled by name. */
+  .brace .focus-key:active:not(:disabled) {
+    background: color-mix(in srgb, var(--key) 92%, var(--ink));
+    box-shadow: none;
+  }
+
+  .brace .focus-key--accent {
+    background: var(--accent);
+  }
+
+  .brace .focus-key--accent:active:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 92%, var(--accent-ink));
+  }
+
+  .brace .focus-actions {
+    gap: 6px;
+  }
+
+  .brace .focus-link {
+    font: 400 14px/20px var(--font-ui);
+  }
+
+  /* --- The card ------------------------------------------------------------ */
+
+  /* Everything in the card stands on one left edge, a margin in from the page's, and the brace hangs in that margin. */
+  .brace__card {
+    display: flex;
+    flex-direction: column;
+    margin-top: 24px;
+    padding-left: var(--brace-margin);
+  }
+
+  .brace__status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* Undo keeps its 44 px target but gives the height back, so the line is the same height with and without it. */
+  .brace__status > .focus-link {
+    margin-block: -12px;
+  }
+
+  /* A small label above something: the saved line, a field, a group of tasks. */
+  .brace__label {
+    display: block;
+    color: var(--text-muted);
+    font: 400 14px/20px var(--font-ui);
+  }
+
+  .brace__left-off {
+    margin-top: 12px;
+  }
+
+  /* A pick-up note can be long; the card shows its start and the note holds the rest. */
+  .brace__left-off > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* --- The brace and what it gathers ---------------------------------------- */
+
+  /* Positioned so that the brace can be laid over its margin, and so that the two boxes are measured from its top. */
+  .brace__pair {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 28px;
+  }
+
+  /* The waist touches the page's own left edge; the two ends stop short of the text. */
+  .brace__mark {
+    position: absolute;
+    top: 0;
+    left: calc(-1 * var(--brace-margin));
+    pointer-events: none;
+  }
+
+  .brace__line {
+    stroke: var(--text-muted);
+  }
+
+  .brace__trace {
+    stroke: var(--accent);
+    transition: stroke-dasharray 300ms ease-out;
+  }
+
+  /*
+   * A material on its way down the brace. It is invisible at rest, so with
+   * motion reduced, where the animation never runs, nothing is left sitting
+   * on the line.
+   */
+  .brace__mote {
+    opacity: 0;
+    stroke: var(--text);
+    stroke-width: 4px;
+    animation: focus-brace-descend 900ms ease-in forwards;
+  }
+
+  /* The largest type on the page goes to the smallest commitment. */
+  .brace__lead {
+    font: var(--lead);
+  }
+
+  .brace__lead + .brace__note,
+  .brace__lead + .brace__why {
+    margin-top: 6px;
+  }
+
+  /* Small print: a reassurance, a caption, a list with nothing in it. */
+  .brace__note {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* Named under .brace so that it outranks the flat key above. */
+  .brace .brace__start {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    text-align: left;
+  }
+
+  .brace__start-label {
+    font: 600 21px/26px var(--font-ui);
+  }
+
+  /* Tabular figures, so a ticking countdown does not shift from side to side. */
+  .brace__start-hint {
+    font: 400 14px/20px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Beneath the brace ---------------------------------------------------- */
+
+  .brace__quiet {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* Plain words at the two ends of the row; the designer underlines only Undo and the way back to a note. */
+  .brace__quiet > .focus-link {
+    text-decoration: none;
+  }
+
+  .brace__quiet > .focus-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Pulled out by the link's own side padding, so its words meet the edge of the text. */
+  .brace__quiet > .focus-link:first-child,
+  .brace__source {
+    margin-left: -6px;
+  }
+
+  .brace__quiet > .focus-link:last-child {
+    margin-right: -6px;
+  }
+
+  .brace__leave-off {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .brace__field {
+    display: flex;
+    gap: 6px;
+  }
+
+  .brace__field > .focus-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .brace__context {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 8px;
+  }
+
+  /* The second column is the pencil's 44 px slot. It is a grid so that the slot is kept when the pencil is not drawn. */
+  .brace__heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-self: stretch;
+  }
+
+  .brace__title {
+    font: 600 19px/25px var(--font-ui);
+  }
+
+  /* A title that opens its note. One line sits level with the pencil; a longer one wraps freely below it. */
+  .brace__open {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .brace__open:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* The icon stands at the right edge of the text; its target reaches left from there. */
+  .brace__pencil {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 44px;
+    color: var(--text-muted);
+  }
+
+  .brace__pencil:hover {
+    color: var(--text);
+  }
+
+  .brace__why {
+    color: var(--text-muted);
+  }
+
+  /* The link keeps its 44 px target but gives most of the height back, so it reads as one more line of the passage. */
+  .brace__source {
+    margin-block: -8px;
+  }
+
+  /* --- Feelings and fields --------------------------------------------------- */
+
+  .brace .focus-scale {
+    margin-top: 16px;
+  }
+
+  /* The question above a feeling scale is the only shared legend on this page; it is set like the page's own labels. */
+  .brace .focus-legend {
+    font: 400 14px/20px var(--font-ui);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .brace .focus-scale__choice {
+    min-height: 48px;
+    border-radius: 8px;
+  }
+
+  /* Chosen is ink and key, never the accent: how bad something felt must not look like an alarm. */
+  .brace .focus-scale__choice[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--key);
+    color: var(--ink);
+  }
+
+  .brace .focus-input {
+    min-height: 48px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  /* --- The two keys under the card ------------------------------------------- */
+
+  .brace__ways {
+    margin-top: 20px;
+  }
+
+  /* --- The island ------------------------------------------------------------ */
+
+  .brace__island {
+    margin-top: 32px;
+    padding: 24px 0;
+    border-top: 1px solid var(--hairline);
+  }
+
+  /*
+   * A miniature plate, like an engraving set into a page of text: small, on
+   * the page's left edge, and drawn in one fine line whatever size it is.
+   */
+  .brace .focus-island {
+    display: block;
+    width: min(100%, 280px);
+    margin: 0;
+    stroke-width: 1.25px;
+  }
+
+  .brace .focus-island * {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .brace__tally {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Folded sections -------------------------------------------------------- */
+
+  .brace__fold {
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* Flex also takes away the browser's own triangle; the sign at the far end says open or closed instead. */
+  .brace__fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    font: 600 15px/20px var(--font-ui);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Safari draws its triangle as a pseudo-element that ignores the rule above. */
+  .brace__fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .brace__fold > summary::after {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-weight: 400;
+    content: '+';
+  }
+
+  .brace__fold[open] > summary::after {
+    content: '−';
+  }
+
+  .brace__count {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .brace__fold-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 20px;
+  }
+
+  /* One card of today's run: its title over how long it is and when it is due. */
+  .brace__row {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding-block: 4px;
+  }
+
+  .brace__row[aria-current='true'] > :first-child {
+    font-weight: 600;
+  }
+
+  button.brace__row:hover:not(:disabled) > :first-child {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .brace__detail {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* A line with something at each end: a time and what it is, or a task and the key that brings it back. */
+  .brace__line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+
+  .brace__line > .brace__open {
+    flex: 1;
+  }
+
+  .brace__line > .focus-key {
+    flex: none;
+    padding: 0 14px;
+  }
+
+  .brace__time {
+    flex: none;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The time and what it is share a line; the key takes the whole of the next, so it is never squeezed. */
+  .brace__add {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  /* Obsidian gives every time field a border of its own. */
+  .brace__add > input[type='time'] {
+    width: 112px;
+    border: 0;
+  }
+
+  .brace__add > .focus-key {
+    grid-column: 1 / -1;
+  }
+
+  /* --- Foot ------------------------------------------------------------------- */
+
+  .brace__foot {
+    display: flex;
+    justify-content: flex-end;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .brace__foot > .focus-link {
+    margin-right: -6px;
+    text-decoration: none;
+  }
+
+  .brace__foot > .focus-link:hover {
+    text-decoration: underline;
+  }
+
+  /* --- Wide panes: the same single column, with more air ---------------------- */
+
+  @container (min-width: 700px) {
+    .brace {
+      --brace-margin: 36px;
+      --lead: 500 34px/41px var(--font-serif);
+
+      padding-inline: 56px;
+    }
+  }
+}
+
+/* The brace's line is 100 units long (its pathLength), so an offset of -100 carries a mark from the top to the foot. */
+@keyframes focus-brace-descend {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}

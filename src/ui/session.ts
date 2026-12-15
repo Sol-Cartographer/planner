@@ -162,6 +162,11 @@ export class FocusSession {
     return this.state.run[this.state.position] ?? null;
   }
 
+  /** The current time, from the host, so screens and tests agree on what "now" is. */
+  now(): Date {
+    return this.host.now();
+  }
+
   /** Whether a language model is set up. Without one, sorting the tray makes each thought a task as written. */
   get assisted(): boolean {
     return this.host.assistant() !== null;

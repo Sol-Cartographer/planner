@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 
+import { anchorText, nextAnchor } from '../../core/anchor.ts';
 import { nextStage, stars, structures } from '../../core/island.ts';
+import { whyNow } from '../../core/reason.ts';
 import { isAvailable, isOpen } from '../../core/rank.ts';
 import { RUN_SIZE } from '../../core/run.ts';
 import type { RunCard, Structure } from '../../core/types.ts';
@@ -34,6 +36,10 @@ export interface CalmModel {
   runSize: string;
   /** Open tasks that are not on screen today. */
   putAway: number;
+  /** Why this card matters or why it is first; empty when there is nothing to say. */
+  why: string;
+  /** How long until the next fixed thing today, for example "2 h 10 min until Lunch (13:00)"; null when nothing is ahead. */
+  anchor: string | null;
   island: { structures: Structure[]; stars: number; nextLine: string };
   /** The thought being typed. Held here so that any key on screen can save it, not only the form's own. */
   capture: {
@@ -63,7 +69,7 @@ export function useSession(session: FocusSession): SessionState {
   return state;
 }
 
-export function useCalm(session: FocusSession): CalmModel {
+export function useCalm(session: FocusSession, hardStop: string): CalmModel {
   const state = useSession(session);
   const [felt, setFelt] = useState<number | null>(null);
   const [pickUp, setPickUp] = useState('');
@@ -94,6 +100,8 @@ export function useCalm(session: FocusSession): CalmModel {
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
     putAway: state.tasks.filter((task) => isOpen(task) && !runIds.has(task.id)).length,
+    why: card ? whyNow(card, state.today) : '',
+    anchor: anchorLine(session, state, hardStop),
     island: {
       structures: built,
       stars: stars(state.progress.stone),
@@ -104,6 +112,12 @@ export function useCalm(session: FocusSession): CalmModel {
     capture: { draft, setDraft, save: saveThought },
     win: { felt, pickUp, setFelt, setPickUp, finish: () => void session.finish(felt, pickUp) },
   };
+}
+
+function anchorLine(session: FocusSession, state: SessionState, hardStop: string): string | null {
+  const now = session.now();
+  const anchor = nextAnchor(state.appointments, hardStop, state.today, now.getHours() * 60 + now.getMinutes());
+  return anchor ? anchorText(anchor) : null;
 }
 
 function primaryAction(

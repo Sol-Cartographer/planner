@@ -125,6 +125,43 @@ export const THEMES: readonly Theme[] = [
     ground: '#E4E8EA', body: '#FAF9F5', well: '#E4E9E8', key: '#FFFFFF', ink: '#172D36', muted: '#465F68',
     glass: '#D0E7EC', glassInk: '#102F3B', glassMuted: '#385B67', accent: '#185D79', accentInk: '#FFFFFF',
   }),
+  // --- Made for the three from-scratch designs (Folio, and the two that follow) ---------------
+  theme('newsprint', 'Newsprint', 'Fable', false, 'Folio: warm paper and one vermilion bar', {
+    ground: '#F7F4EC', body: '#F7F4EC', well: '#EDE9DE', key: '#FFFFFF', ink: '#1A1A18', muted: '#5C5850',
+    glass: '#1A1A18', glassInk: '#F7F4EC', glassMuted: '#B5B0A4', accent: '#C8321E', accentInk: '#FFFFFF',
+  }),
+  theme('inkwell', 'Inkwell', 'Fable', true, 'Folio: black page, cream type, a yellow bar', {
+    ground: '#111113', body: '#111113', well: '#1B1B1F', key: '#232329', ink: '#F3F1EA', muted: '#A6A39A',
+    glass: '#F3F1EA', glassInk: '#111113', glassMuted: '#55534C', accent: '#F5C542', accentInk: '#1B1400',
+  }),
+  theme('harbour', 'Harbour', 'Fable', true, 'Folio: slate blue at dusk with a coral bar', {
+    ground: '#17202B', body: '#17202B', well: '#1F2A37', key: '#283545', ink: '#E9EFF6', muted: '#9FB0C3',
+    glass: '#0F161E', glassInk: '#E9EFF6', glassMuted: '#94A6BA', accent: '#FF8A70', accentInk: '#2A0E06',
+  }),
+  theme('morning', 'Morning', 'Neon', false, 'Sill: sunlit plaster', {
+    ground: '#ECE8E0', body: '#FAF7F1', well: '#E4DFD5', key: '#F3EFE7', ink: '#1F1D1A', muted: '#575148',
+    glass: '#F2E4C8', glassInk: '#241B0E', glassMuted: '#5C492B', accent: '#A84A24', accentInk: '#FFFBF5',
+  }),
+  theme('rain', 'Rain', 'Neon', false, 'Sill: overcast window', {
+    ground: '#DCE2E6', body: '#EEF2F4', well: '#D3DBE0', key: '#E4EAEE', ink: '#182229', muted: '#44545F',
+    glass: '#CBDCE4', glassInk: '#11232E', glassMuted: '#36505F', accent: '#285E6B', accentInk: '#F5FAFA',
+  }),
+  theme('hearth', 'Hearth', 'Neon', true, 'Sill: lamplit dusk', {
+    ground: '#161412', body: '#23201C', well: '#1B1815', key: '#2A2621', ink: '#F2ECE2', muted: '#B2A89B',
+    glass: '#342A1E', glassInk: '#FBF2E3', glassMuted: '#C9B597', accent: '#E09850', accentInk: '#1A130B',
+  }),
+  theme('quince', 'Quince', 'Astra', false, 'Brace: warm bookcloth', {
+    ground: '#E9E2D4', body: '#FFFAEF', well: '#EFE8DA', key: '#F4EDDF', ink: '#29251F', muted: '#655B50',
+    glass: '#F6EEDC', glassInk: '#29251F', glassMuted: '#655B50', accent: '#914321', accentInk: '#FFF9EE',
+  }),
+  theme('estuary', 'Estuary', 'Astra', false, 'Brace: cool morning light', {
+    ground: '#DCE7E7', body: '#F7FBFA', well: '#E2EEEC', key: '#EBF3F2', ink: '#172F33', muted: '#486164',
+    glass: '#EAF5F3', glassInk: '#172F33', glassMuted: '#486164', accent: '#14645F', accentInk: '#F7FFFC',
+  }),
+  theme('mulberry', 'Mulberry', 'Astra', true, 'Brace: lamplight after dark', {
+    ground: '#17141C', body: '#231F29', well: '#302A38', key: '#393240', ink: '#FAF1ED', muted: '#C6B8C9',
+    glass: '#19161F', glassInk: '#FAF1ED', glassMuted: '#C6B8C9', accent: '#E8B1BB', accentInk: '#321D2A',
+  }),
 ];
 
 export const DEFAULT_THEME_ID = 'graphite';

@@ -1,4 +1,6 @@
+import { Brace } from './calm/Brace.tsx';
 import { Cove } from './calm/Cove.tsx';
+import { Folio } from './calm/Folio.tsx';
 import { Instrument } from './calm/Instrument.tsx';
 import { Lantern } from './calm/Lantern.tsx';
 import { useCalm } from './calm/model.ts';
@@ -8,6 +10,8 @@ import { EditSheet } from './EditSheet.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import type { FocusSession } from './session.ts';
+import { fontInEffect } from './fonts.ts';
+import { shapeById } from './shapes.ts';
 import { themeById, themeStyle } from './themes.ts';
 
 /**
@@ -15,9 +19,17 @@ import { themeById, themeStyle } from './themes.ts';
  * element, so every style below it is scoped and nothing leaks into Obsidian.
  */
 export function App({ session, hardStop }: { session: FocusSession; hardStop: string }) {
-  const model = useCalm(session);
+  const model = useCalm(session, hardStop);
   const { state } = model;
   const theme = themeById(state.look.theme);
+  const shape = shapeById(state.look.shape);
+  const font = fontInEffect(state.look.font, theme.id);
+  // The shape and font attributes are present only when something other than "as designed" is chosen.
+  const style = {
+    ...themeStyle(theme),
+    ...(shape && { '--shape': shape.radius }),
+    ...(font && { '--font-ui': font.text, '--font-round': font.text, '--font-display': font.display, '--font-serif': font.display, '--font-mono': font.mono }),
+  };
 
   return (
     <div
@@ -25,7 +37,9 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
       data-layout={state.look.layout}
       data-mode={state.mode}
       data-dark={theme.dark}
-      style={themeStyle(theme)}
+      data-shape={shape?.id}
+      data-font={font?.id}
+      style={style}
     >
       <div class="focus__scroll">
         {!state.ready ? (
@@ -69,6 +83,10 @@ function Calm({ model }: { model: CalmModel }) {
       return <Lantern model={model} />;
     case 'cove':
       return <Cove model={model} />;
+    case 'folio':
+      return <Folio model={model} />;
+    case 'brace':
+      return <Brace model={model} />;
     case 'instrument':
       return <Instrument model={model} />;
   }

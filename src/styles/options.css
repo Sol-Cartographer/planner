@@ -1,0 +1,41 @@
+/*
+ * The two choices that cut across every design: button shape and font.
+ *
+ * Each is switched on by an attribute on the root, present only when the user
+ * has chosen something other than "as designed". These rules use !important
+ * on purpose and only here: a chosen shape or font has to win over whatever
+ * radius or typeface a particular layout set, without every layout having to
+ * know that the choice exists.
+ */
+
+.focus[data-shape] {
+  .focus-key,
+  .focus-switch,
+  .focus-switch__side,
+  .focus-stuck__option,
+  .focus-scale__choice,
+  .focus-input,
+  .full__chip {
+    border-radius: var(--shape) !important;
+  }
+}
+
+.focus[data-font] {
+  font-family: var(--font-ui);
+
+  .focus-face__title,
+  .focus-win__reward,
+  .focus-sheet__title,
+  .full__title,
+  .full__card-title {
+    font-family: var(--font-display) !important;
+  }
+
+  .focus-key,
+  .focus-face__step > p,
+  .focus-face__why,
+  .focus-small,
+  .focus-input {
+    font-family: var(--font-ui) !important;
+  }
+}

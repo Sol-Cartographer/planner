@@ -1,11 +1,15 @@
 import type { LayoutId, Look } from '../settings.ts';
 import { BottomSheet } from './parts.tsx';
+import { DESIGNED_FONT_ID, FONTS, THEME_FONT_ID } from './fonts.ts';
+import { DESIGNED_SHAPE_ID, SHAPES } from './shapes.ts';
 import { THEMES } from './themes.ts';
 
 const LAYOUTS: ReadonlyArray<{ id: LayoutId; name: string; by: string; idea: string }> = [
   { id: 'instrument', name: 'Instrument', by: 'Fable', idea: 'A desk instrument with a glass display and keys that travel.' },
   { id: 'lantern', name: 'Lantern', by: 'Neon', idea: 'A floating slab whose rim burns down as the timer runs.' },
   { id: 'cove', name: 'Cove', by: 'Astra', idea: 'A paper boat that crosses to the island while you work.' },
+  { id: 'folio', name: 'Folio', by: 'Fable', idea: 'One typeset page. Its top rule fills with colour as the timer runs.' },
+  { id: 'brace', name: 'Brace', by: 'Astra', idea: 'A printer’s brace gathers the first step and the Start key, and is traced as you work.' },
 ];
 
 /** Where layout, colour theme and the quiet clock are chosen. Changes apply at once. */
@@ -37,7 +41,7 @@ export function LookSheet({ look, onChange, onClose }: { look: Look; onChange: (
               class="look__theme"
               aria-pressed={look.theme === theme.id}
               title={`${theme.mood} (by ${theme.by})`}
-              onClick={() => onChange({ ...look, theme: theme.id })}
+              onClick={() => onChange({ ...look, theme: theme.id, font: THEME_FONT_ID })}
             >
               <span
                 class="look__swatch"
@@ -49,6 +53,35 @@ export function LookSheet({ look, onChange, onClose }: { look: Look; onChange: (
               </span>
               <span class="look__name">{theme.name}</span>
             </button>
+          ))}
+        </div>
+
+        <span class="focus-legend">Button shape</span>
+        <div class="look__options">
+          <Option label="As designed" chosen={look.shape === DESIGNED_SHAPE_ID} onChoose={() => onChange({ ...look, shape: DESIGNED_SHAPE_ID })} />
+          {SHAPES.map((shape) => (
+            <Option
+              label={shape.name}
+              by={shape.by}
+              chosen={look.shape === shape.id}
+              style={{ borderRadius: shape.radius }}
+              onChoose={() => onChange({ ...look, shape: shape.id })}
+            />
+          ))}
+        </div>
+
+        <span class="focus-legend">Font</span>
+        <div class="look__options">
+          <Option label="The theme's own" chosen={look.font === THEME_FONT_ID} onChoose={() => onChange({ ...look, font: THEME_FONT_ID })} />
+          <Option label="As designed" chosen={look.font === DESIGNED_FONT_ID} onChoose={() => onChange({ ...look, font: DESIGNED_FONT_ID })} />
+          {FONTS.map((font) => (
+            <Option
+              label={font.name}
+              by={font.by}
+              chosen={look.font === font.id}
+              style={{ fontFamily: font.display }}
+              onChoose={() => onChange({ ...look, font: font.id })}
+            />
           ))}
         </div>
 
@@ -65,5 +98,26 @@ export function LookSheet({ look, onChange, onClose }: { look: Look; onChange: (
         </label>
       </div>
     </BottomSheet>
+  );
+}
+
+/** One choice in a row of options; `style` lets it preview itself, in its own shape or typeface. */
+function Option({
+  label,
+  by,
+  chosen,
+  style,
+  onChoose,
+}: {
+  label: string;
+  by?: string;
+  chosen: boolean;
+  style?: Record<string, string>;
+  onChoose: () => void;
+}) {
+  return (
+    <button type="button" class="look__option" aria-pressed={chosen} title={by ? `By ${by}` : undefined} style={style} onClick={onChoose}>
+      {label}
+    </button>
   );
 }
