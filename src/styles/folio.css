@@ -60,6 +60,32 @@
     min-height: 52px;
   }
 
+  /* The right end of the masthead: the tally, then the way into Look on the page's right edge. */
+  .folio__masthead-end {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  /* The part that gives way in a narrow pane: it folds to two short lines, which the masthead's height already holds. */
+  .folio__tally {
+    min-width: 0;
+    text-align: right;
+  }
+
+  /*
+   * Set like the footer's links, in the small capitals of the tally beside it, and pulled out by its own
+   * side padding so its word ends on the page's edge. Its 44 px touch target fits inside the masthead's height.
+   */
+  .folio__look {
+    flex: none;
+    margin-right: -6px;
+    font: 500 11px/1.25 var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
   /* Ink, not accent: the accent belongs to the bar and the rule below. */
   .folio .focus-brand__lamp {
     background: var(--ink);

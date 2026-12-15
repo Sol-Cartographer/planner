@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { NO_TIDY_CONSENT } from '../src/core/tidy.ts';
 import { DEFAULT_SETTINGS, migrateLook, withDefaults } from '../src/settings.ts';
 
 const ALL_ON = { minutes: true, seconds: true, line: true };
@@ -12,6 +13,10 @@ describe('the default settings', () => {
 
   it('name no Shortcut, so nothing is handed off unless asked for', () => {
     assert.equal(DEFAULT_SETTINGS.shortcut, '');
+  });
+
+  it('have not asked about tidying yet', () => {
+    assert.deepEqual(DEFAULT_SETTINGS.tidy, { answer: 'unasked', version: '' });
   });
 });
 
@@ -59,6 +64,27 @@ describe('withDefaults', () => {
 
   it('keeps the name of the Shortcut', () => {
     assert.equal(withDefaults({ shortcut: 'Focus timer' }).shortcut, 'Focus timer');
+  });
+
+  it('treats a save from before the tidy as never asked', () => {
+    assert.deepEqual(withDefaults({ folder: 'Planner', shortcut: 'Focus timer' }).tidy, NO_TIDY_CONSENT);
+  });
+
+  it('keeps the answer about tidying and the version it was given in', () => {
+    assert.deepEqual(withDefaults({ tidy: { answer: 'notNow', version: '0.4.0' } }).tidy, { answer: 'notNow', version: '0.4.0' });
+    assert.deepEqual(withDefaults({ tidy: { answer: 'yes', version: '0.4.0' } }).tidy, { answer: 'yes', version: '0.4.0' });
+  });
+
+  it('fills in whichever half of the answer is missing', () => {
+    assert.deepEqual(withDefaults({ tidy: { answer: 'yes' } }).tidy, { answer: 'yes', version: '' });
+    assert.deepEqual(withDefaults({ tidy: { version: '0.4.0' } }).tidy, { answer: 'unasked', version: '0.4.0' });
+  });
+
+  it('never hands out the shared "not asked" answer, so recording one answer cannot change the defaults', () => {
+    const settings = withDefaults(null);
+    settings.tidy.answer = 'yes';
+    assert.deepEqual(NO_TIDY_CONSENT, { answer: 'unasked', version: '' });
+    assert.deepEqual(DEFAULT_SETTINGS.tidy, { answer: 'unasked', version: '' });
   });
 
   it('never hands out the shared default clock, so changing one look cannot change the defaults', () => {

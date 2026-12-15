@@ -13,6 +13,7 @@ import { EditSheet } from './EditSheet.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import type { FocusSession, Mode } from './session.ts';
+import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 import { fontInEffect } from './fonts.ts';
 import { shapeById } from './shapes.ts';
 import { themeById, themeStyle } from './themes.ts';
@@ -28,6 +29,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
   const shape = shapeById(state.look.shape);
   const font = fontInEffect(state.look.font, theme.id);
   const scroller = useScrollerAtTopOf(state.mode);
+  const tidyOffer = session.tidyQuestion;
   // The shape and font attributes are present only when something other than "as designed" is chosen.
   const style = {
     ...themeStyle(theme),
@@ -46,6 +48,9 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
       style={style}
     >
       <div class="focus__scroll" ref={scroller}>
+        {/* Inside the scroller and above the design, in Calm and Full alike, so it moves with the page and covers nothing. */}
+        {tidyOffer && <TidyQuestion offer={tidyOffer} onYes={() => void session.tidy()} onLater={() => void session.tidyLater()} />}
+        {session.saysTidied && <TidiedLine />}
         {!state.ready ? (
           <p class="focus-small focus-loading">Opening…</p>
         ) : state.mode === 'calm' ? (

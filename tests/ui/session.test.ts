@@ -3,11 +3,14 @@ import { afterEach, describe, it } from 'node:test';
 
 import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
+import { dreadRecord } from '../../src/core/dread.ts';
 import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
 import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
+import { NO_TIDY_CONSENT } from '../../src/core/tidy.ts';
+import type { Shelf, TidyConsent } from '../../src/core/tidy.ts';
 import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
 import type { SavedTimer } from '../../src/core/timer.ts';
-import type { Progress, Task } from '../../src/core/types.ts';
+import type { Day, Progress, Task } from '../../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import { FocusSession } from '../../src/ui/session.ts';
@@ -23,6 +26,9 @@ const OPENED_TODAY: Progress = { timber: 0, stone: 0, lastOpened: TODAY, energy:
 
 const sessions: FocusSession[] = [];
 
+/** The plugin version the fake host reports unless a test says otherwise. */
+const VERSION = '0.4.0';
+
 interface SessionOptions {
   tasks?: Task[];
   tray?: string[];
@@ -34,6 +40,12 @@ interface SessionOptions {
   store?: MemoryStore;
   /** What the host does when told a timer started; by default it only notes the seconds. */
   timerStarted?: (seconds: number) => void;
+  /** Ids of the given tasks whose note starts in the archive. */
+  archived?: string[];
+  /** Log notes from before the log was kept by month. */
+  dailyLogs?: Record<Day, string>;
+  /** What was answered about the tidy before this session; unasked by default. */
+  consent?: TidyConsent;
 }
 
 /** A session over the given tasks, with the notifications it sends and the hand-offs it makes collected for inspection. */
@@ -41,6 +53,8 @@ async function openSession(options: SessionOptions = {}) {
   const clock = makeClock();
   const notices: string[] = [];
   const handoffs: number[] = [];
+  // What the plugin around the session knows; a test changes `version` to play an update.
+  const plugin = { version: VERSION, consent: options.consent ?? NO_TIDY_CONSENT };
   const store =
     options.store ??
     new MemoryStore({
@@ -48,6 +62,8 @@ async function openSession(options: SessionOptions = {}) {
       tray: options.tray ?? [],
       progress: options.progress ?? OPENED_TODAY,
       ...(options.timer && { timer: options.timer }),
+      ...(options.archived && { archived: options.archived }),
+      ...(options.dailyLogs && { dailyLogs: options.dailyLogs }),
     });
   const session = new FocusSession(
     store,
@@ -59,12 +75,17 @@ async function openSession(options: SessionOptions = {}) {
       saveLook: () => undefined,
       assistant: () => options.assistant ?? null,
       timerStarted: options.timerStarted ?? ((seconds) => handoffs.push(seconds)),
+      version: () => plugin.version,
+      tidyConsent: () => plugin.consent,
+      saveTidyConsent: (consent) => {
+        plugin.consent = consent;
+      },
     },
     DEFAULT_SETTINGS.look,
   );
   sessions.push(session);
   await session.open();
-  return { session, store, clock, notices, handoffs };
+  return { session, store, clock, notices, handoffs, plugin };
 }
 
 /** Lets everything a tick or a key press set going finish: saving, paying, the next screen. */
@@ -1010,5 +1031,386 @@ describe('telling the host a timer started', () => {
 
     await session.didIt();
     assert.equal(session.getState().progress.timber, 1);
+  });
+});
+
+/** A store whose vault refuses every move and every merge, as when a file is locked or sync is mid-way. */
+class RefusesToTidy extends MemoryStore {
+  override async moveTask(_id: string, _shelf: Shelf): Promise<boolean> {
+    return false;
+  }
+
+  override async mergeDailyLog(_day: Day): Promise<boolean> {
+    return false;
+  }
+}
+
+describe('the shelves', () => {
+  const FINISHED = makeTask({ id: 'finished', title: 'Finished', done: '2026-12-10' });
+  const LONG_DONE = makeTask({ id: 'long-done', title: 'Long done', done: '2026-11-02' });
+  const OLD_LOGS = { '2026-11-29': '- 09:00 opened\n', '2026-11-30': '- 08:15 opened\n' };
+  const TIDY_PROBLEM = 'Some notes could not be moved. They are where they were, and nothing was lost.';
+
+  describe('finishing', () => {
+    it('moves the note to the archive when the task is finished from the win screen', async () => {
+      const { session, store } = await openSession({ tasks: [URGENT] });
+      session.start();
+      await session.didIt();
+      await session.finish(null, '');
+      assert.deepEqual(await store.loadShelves(), { tasks: [], archive: ['urgent'] });
+    });
+
+    it('moves the note to the archive on “already done”', async () => {
+      const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+      await session.alreadyDone();
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent'], archive: ['quick'] });
+    });
+
+    it('moves nothing when the card is kept for later', async () => {
+      const { session, store } = await openSession({ tasks: [URGENT] });
+      session.start();
+      await session.didIt();
+      await session.keep(null, '');
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent'], archive: [] });
+    });
+
+    it('still finishes the task when its note cannot be moved, and says nothing of it', async () => {
+      const store = new RefusesToTidy({ tasks: [URGENT, QUICK], progress: OPENED_TODAY });
+      const { session } = await openSession({ store });
+      await session.alreadyDone();
+      assert.equal((await store.loadTasks()).find((task) => task.id === 'quick')?.done, TODAY);
+      assert.equal(session.getState().status, 'Finished. That one is done.');
+      assert.equal(session.getState().problem, null);
+      assert.equal(session.card?.task.id, 'urgent');
+    });
+
+    it('keeps archived tasks among the session’s tasks, so “How it really felt” still has them', async () => {
+      const rated = makeTask({ id: 'rated', title: 'Call the bank', done: '2026-12-13', flaggedDread: true, expected: 8, felt: 4 });
+      const { session } = await openSession({ tasks: [URGENT, rated], archived: ['rated'] });
+      assert.deepEqual(dreadRecord(session.getState().tasks, 5).entries, [{ title: 'Call the bank', expected: 8, felt: 4 }]);
+    });
+  });
+
+  describe('a note reopened by hand', () => {
+    it('goes back among the open tasks on opening, without a question', async () => {
+      const reopened = makeTask({ id: 'reopened', title: 'Reopened' });
+      const { session, store, plugin } = await openSession({ tasks: [reopened], archived: ['reopened'] });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['reopened'], archive: [] });
+      assert.equal(session.getState().tidyOffer, null);
+      assert.deepEqual(plugin.consent, NO_TIDY_CONSENT);
+      assert.equal(session.card?.task.id, 'reopened');
+    });
+
+    it('goes back even when the tidy was put off', async () => {
+      const reopened = makeTask({ id: 'reopened', title: 'Reopened' });
+      const { store } = await openSession({
+        tasks: [reopened, FINISHED],
+        archived: ['reopened'],
+        consent: { answer: 'notNow', version: VERSION },
+      });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['reopened', 'finished'], archive: [] });
+    });
+  });
+
+  describe('the tidy question', () => {
+    it('is never put to an empty planner', async () => {
+      const { session } = await openSession();
+      assert.equal(session.getState().tidyOffer, null);
+    });
+
+    it('is not put when every note is where its task belongs', async () => {
+      const { session } = await openSession({ tasks: [URGENT, FINISHED], archived: ['finished'] });
+      assert.equal(session.getState().tidyOffer, null);
+    });
+
+    it('says how many finished notes and daily logs there are, and moves nothing before the answer', async () => {
+      const { session, store, plugin } = await openSession({ tasks: [URGENT, FINISHED, LONG_DONE], dailyLogs: OLD_LOGS });
+      assert.deepEqual(session.getState().tidyOffer, { finished: 2, dailyLogs: 2 });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent', 'finished', 'long-done'], archive: [] });
+      assert.deepEqual(await store.loadDailyLogs(), ['2026-11-29', '2026-11-30']);
+      assert.deepEqual(store.trashed, []);
+      assert.deepEqual(plugin.consent, NO_TIDY_CONSENT);
+    });
+
+    it('is asked for daily logs alone, and for finished notes alone', async () => {
+      const logsOnly = await openSession({ tasks: [URGENT], dailyLogs: OLD_LOGS });
+      assert.deepEqual(logsOnly.session.getState().tidyOffer, { finished: 0, dailyLogs: 2 });
+      const notesOnly = await openSession({ tasks: [FINISHED] });
+      assert.deepEqual(notesOnly.session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+    });
+
+    it('is worked out again on every opening, so a reload shows the notes as they now are', async () => {
+      const { session, store } = await openSession({ tasks: [URGENT, FINISHED] });
+      assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+      await store.moveTask('finished', 'archive');
+      await session.open();
+      assert.equal(session.getState().tidyOffer, null);
+    });
+
+    it('is still worked out when a saved timer is picked up, and waits until a card is waiting again', async () => {
+      const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(1), FIRST_TIMER_SECONDS, null);
+      const { session } = await openSession({ tasks: [URGENT, FINISHED], timer });
+      assert.equal(session.getState().phase, 'running');
+      assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+      assert.equal(session.tidyQuestion, null);
+
+      await session.didIt();
+      assert.equal(session.getState().phase, 'won');
+      assert.equal(session.tidyQuestion, null);
+
+      await session.keep(null, '');
+      assert.deepEqual(session.tidyQuestion, { finished: 1, dailyLogs: 0 });
+    });
+
+    it('is shown over a waiting card, and never over a timer or “Did you get to it?”', async () => {
+      const { session, clock } = await openSession({ tasks: [URGENT, FINISHED] });
+      assert.deepEqual(session.tidyQuestion, { finished: 1, dailyLogs: 0 });
+
+      session.start();
+      assert.equal(session.tidyQuestion, null);
+
+      clock.advance(FIRST_TIMER_SECONDS + GRACE_SECONDS + 60);
+      session.tick();
+      assert.equal(session.getState().phase, 'asked');
+      assert.equal(session.tidyQuestion, null);
+
+      await session.notYet();
+      assert.deepEqual(session.tidyQuestion, { finished: 1, dailyLogs: 0 });
+    });
+
+    it('is left as it is by an opening that a running timer turns away', async () => {
+      const reopened = makeTask({ id: 'reopened', title: 'Reopened', done: '2026-12-01' });
+      const { session, store } = await openSession({ tasks: [URGENT, reopened], archived: ['reopened'] });
+      session.start();
+      await store.saveTask({ ...reopened, done: null });
+      await session.open();
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent'], archive: ['reopened'] });
+    });
+  });
+
+  describe('“Yes, tidy”', () => {
+    it('archives every finished note, joins every daily log, remembers the yes and says it is done', async () => {
+      const { session, store, plugin } = await openSession({ tasks: [URGENT, FINISHED, LONG_DONE], dailyLogs: OLD_LOGS });
+      const statusBefore = session.getState().status;
+      assert.equal(session.getState().tidied, false);
+      await session.tidy();
+
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent'], archive: ['finished', 'long-done'] });
+      assert.equal(store.logNotes.get('2026-11'), '## 2026-11-29\n\n- 09:00 opened\n\n## 2026-11-30\n\n- 08:15 opened\n');
+      assert.deepEqual(store.trashed, ['2026-11-29', '2026-11-30']);
+      assert.deepEqual(await store.loadDailyLogs(), []);
+      assert.deepEqual(plugin.consent, { answer: 'yes', version: VERSION });
+      assert.equal(session.getState().tidyOffer, null);
+      assert.equal(session.getState().tidied, true);
+      assert.equal(session.saysTidied, true);
+      assert.equal(session.getState().status, statusBefore);
+      assert.equal(session.getState().problem, null);
+    });
+
+    it('leaves an Undo that is still offered, and the status line that announces it', async () => {
+      const { session, store } = await openSession({ tasks: [URGENT, QUICK, FINISHED] });
+      await session.notToday();
+      await session.tidy();
+      assert.equal(session.getState().tidied, true);
+      assert.equal(session.getState().status, 'Back tomorrow');
+      assert.equal(session.getState().canUndo, true);
+
+      await session.undoNotToday();
+      assert.equal((await store.loadTasks()).find((task) => task.id === 'quick')?.reviewOn, null);
+      assert.deepEqual(session.getState().run.map((card) => card.task.id), ['quick', 'urgent']);
+    });
+
+    it('stops saying it is done once the timer starts, and does not say it again afterwards', async () => {
+      const { session } = await openSession({ tasks: [URGENT, FINISHED] });
+      await session.tidy();
+      session.start();
+      assert.equal(session.getState().tidied, false);
+      assert.equal(session.saysTidied, false);
+      await session.didIt();
+      await session.keep(null, '');
+      assert.equal(session.saysTidied, false);
+    });
+
+    it('stops saying it is done after “Another”', async () => {
+      const { session } = await openSession({ tasks: [URGENT, QUICK, FINISHED] });
+      await session.tidy();
+      await session.another();
+      assert.equal(session.getState().tidied, false);
+    });
+
+    it('stops saying it is done once a captured thought changes the tasks', async () => {
+      const { session } = await openSession({ tasks: [URGENT, FINISHED] });
+      await session.tidy();
+      await session.capture('Call the vet');
+      assert.equal(session.getState().tidied, false);
+    });
+
+    it('stops saying it is done when the notes are read again', async () => {
+      const { session } = await openSession({ tasks: [URGENT, FINISHED] });
+      await session.tidy();
+      await session.open();
+      assert.equal(session.getState().tidied, false);
+    });
+
+    it('keeps saying it is done through things that are not the person moving on, like opening a sheet', async () => {
+      const { session } = await openSession({ tasks: [URGENT, FINISHED] });
+      await session.tidy();
+      session.openSheet('look');
+      session.closeSheet();
+      assert.equal(session.getState().tidied, true);
+    });
+
+    it('takes the question away at the press, before the notes have been moved', async () => {
+      const { session } = await openSession({ tasks: [URGENT, FINISHED] });
+      const tidying = session.tidy();
+      assert.equal(session.getState().tidyOffer, null);
+      await tidying;
+    });
+
+    it('leaves the open tasks and the run as they were', async () => {
+      const { session } = await openSession({ tasks: [URGENT, QUICK, FINISHED] });
+      const before = session.getState();
+      await session.tidy();
+      assert.equal(session.getState().run, before.run);
+      assert.equal(session.getState().tasks, before.tasks);
+    });
+
+    it('says so plainly when the vault refuses a move, and still remembers the yes', async () => {
+      const store = new RefusesToTidy({ tasks: [URGENT, FINISHED], dailyLogs: OLD_LOGS, progress: OPENED_TODAY });
+      const { session, plugin } = await openSession({ store });
+      const statusBefore = session.getState().status;
+      await session.tidy();
+
+      assert.equal(session.getState().problem, TIDY_PROBLEM);
+      assert.equal(session.getState().tidied, false);
+      assert.equal(session.getState().status, statusBefore);
+      assert.equal(session.getState().tidyOffer, null);
+      assert.deepEqual(plugin.consent, { answer: 'yes', version: VERSION });
+    });
+
+    it('tidies without a word on later openings, for strays that turn up after the yes', async () => {
+      const { session, store } = await openSession({
+        tasks: [URGENT, FINISHED],
+        dailyLogs: OLD_LOGS,
+        consent: { answer: 'yes', version: '0.3.0' },
+      });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent'], archive: ['finished'] });
+      assert.deepEqual(store.trashed, ['2026-11-29', '2026-11-30']);
+      assert.equal(session.getState().tidyOffer, null);
+      assert.equal(session.getState().tidied, false);
+      assert.equal(session.getState().status, 'One small beginning');
+    });
+
+    it('stays silent on opening when the vault refuses, and does not ask again', async () => {
+      const store = new RefusesToTidy({ tasks: [URGENT, FINISHED], dailyLogs: OLD_LOGS, progress: OPENED_TODAY });
+      const { session } = await openSession({ store, consent: { answer: 'yes', version: VERSION } });
+      assert.equal(session.getState().problem, null);
+      assert.equal(session.getState().tidyOffer, null);
+      assert.equal(session.getState().status, 'One small beginning');
+    });
+  });
+
+  describe('“Not now”', () => {
+    it('moves nothing, remembers the answer with the version, and takes the question away', async () => {
+      const { session, store, plugin } = await openSession({ tasks: [URGENT, FINISHED], dailyLogs: OLD_LOGS });
+      await session.tidyLater();
+      assert.equal(session.getState().tidyOffer, null);
+      assert.deepEqual(plugin.consent, { answer: 'notNow', version: VERSION });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent', 'finished'], archive: [] });
+      assert.deepEqual(store.trashed, []);
+    });
+
+    it('leaves the status line alone, and with it an Undo that is still offered', async () => {
+      const { session } = await openSession({ tasks: [URGENT, QUICK, FINISHED] });
+      await session.notToday();
+      await session.tidyLater();
+      assert.equal(session.getState().status, 'Back tomorrow');
+      assert.equal(session.getState().canUndo, true);
+    });
+
+    it('is not asked again in the same version, is asked once in the next, and then not until the one after', async () => {
+      const { session, plugin } = await openSession({ tasks: [URGENT, FINISHED] });
+      await session.tidyLater();
+      await session.open();
+      assert.equal(session.getState().tidyOffer, null);
+
+      plugin.version = '0.4.1';
+      await session.open();
+      assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+
+      await session.tidyLater();
+      assert.deepEqual(plugin.consent, { answer: 'notNow', version: '0.4.1' });
+      await session.open();
+      assert.equal(session.getState().tidyOffer, null);
+
+      plugin.version = '0.5.0';
+      await session.open();
+      assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+    });
+  });
+
+  describe('asking by command', () => {
+    it('puts the question even after “Not now” in this version', async () => {
+      const { session, store } = await openSession({
+        tasks: [URGENT, FINISHED],
+        consent: { answer: 'notNow', version: VERSION },
+      });
+      assert.equal(session.getState().tidyOffer, null);
+      assert.equal(await session.offerTidy(), true);
+      assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['urgent', 'finished'], archive: [] });
+    });
+
+    it('answers false and shows nothing when there is nothing to tidy', async () => {
+      const { session } = await openSession({ tasks: [URGENT, FINISHED], archived: ['finished'] });
+      assert.equal(await session.offerTidy(), false);
+      assert.equal(session.getState().tidyOffer, null);
+    });
+
+    it('counts the notes as they are now, not as they were on opening', async () => {
+      const { session, store } = await openSession({ tasks: [URGENT, FINISHED, LONG_DONE] });
+      await session.tidyLater();
+      await store.moveTask('finished', 'archive');
+      assert.equal(await session.offerTidy(), true);
+      assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+    });
+
+    it('tidies at once after an earlier yes, and says how it went', async () => {
+      const store = new RefusesToTidy({ tasks: [URGENT, FINISHED], progress: OPENED_TODAY });
+      const refused = await openSession({ store, consent: { answer: 'yes', version: VERSION } });
+      assert.equal(await refused.session.offerTidy(), true);
+      assert.equal(refused.session.getState().problem, TIDY_PROBLEM);
+      assert.equal(refused.session.getState().tidyOffer, null);
+
+      const worked = await openSession({ tasks: [URGENT], consent: { answer: 'yes', version: VERSION } });
+      await worked.store.saveTask(FINISHED);
+      await worked.session.open();
+      await worked.store.moveTask('finished', 'tasks');
+      assert.equal(await worked.session.offerTidy(), true);
+      assert.equal(worked.session.getState().tidied, true);
+      assert.deepEqual(await worked.store.loadShelves(), { tasks: ['urgent'], archive: ['finished'] });
+    });
+
+    it('takes “Tidied” away when it puts the question again', async () => {
+      const { session, store } = await openSession({ tasks: [URGENT, FINISHED, LONG_DONE] });
+      await session.tidy();
+      await store.moveTask('long-done', 'tasks');
+      await session.tidyLater();
+      assert.equal(await session.offerTidy(), true);
+      assert.equal(session.getState().tidied, false);
+      assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });
+    });
+  });
+
+  describe('the log', () => {
+    it('writes a title’s links and tags as plain words, so the log makes no backlink and no tag', async () => {
+      const linked = makeTask({ id: 'linked', title: 'Pay [[Rent|the rent]] #home' });
+      const { session, store } = await openSession({ tasks: [linked] });
+      await session.alreadyDone();
+      await settle();
+      const line = store.log.at(-1)?.line ?? '';
+      assert.equal(line, '12:00 finished “Pay the rent \\#home” (already done)');
+      assert.equal(store.logNotes.get('2026-12')?.includes('[['), false);
+    });
   });
 });

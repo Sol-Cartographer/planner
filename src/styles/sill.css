@@ -85,6 +85,27 @@
     font-size: 14px;
   }
 
+  /*
+   * The name, with the way into Look hung under it. The link is taken out of the bar's layout, so the bar is no
+   * taller with it and the time anchor keeps its width. Its 44 px target reaches up over the name, which presses
+   * nothing itself, and ends a little inside the bar, so its underline stands clear of the band below.
+   */
+  .sill__name {
+    position: relative;
+    display: flex;
+    flex: none;
+  }
+
+  /* Set like the Look at the foot of the screen, with its word under the first letter of the name, past the lamp. */
+  .sill__name-look {
+    position: absolute;
+    bottom: -15px;
+    left: 12px;
+    align-items: flex-end;
+    min-width: 44px;
+    font-size: 13px;
+  }
+
   /* The time anchor. A long appointment name wraps to a second line instead of pushing the brand out. */
   .sill .sill__anchor {
     gap: 6px;

@@ -30,11 +30,28 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 
 ## What is stored where
 
-Plain notes in the vault, in the folder named in settings (default `Focus`): one note per task
-under `tasks/`, with its fields as properties; `appointments.md`; `island.md`; `tray.md` for lines
-added from outside; `timer.md` while a timer runs (its real start and end, so time is reckoned
-from the clock and survives Obsidian closing); a log per day under `log/`. Settings, including the assistant's key, are in
-the plugin's own data file inside the vault.
+Plain notes in the vault, in the folder named in settings (default `Focus`): one note per task,
+with its fields as properties, under `tasks/` while open and `archive/` once finished;
+`appointments.md`; `island.md`; `tray.md` for lines added from outside; `timer.md` while a timer
+runs (its real start and end, so time is reckoned from the clock and survives Obsidian closing);
+a log per month under `log/`, with a heading per day. Settings, including the assistant's key and
+the answer to the tidy question, are in the plugin's own data file inside the vault.
+
+## The two shelves
+
+A task's `done` property says whether it is finished; the folder only follows (`src/core/tidy.ts`).
+
+- **Who reads the archive, and why.** `loadTasks` reads both folders, so `state.tasks` holds
+  finished tasks too. Full's "How it really felt" needs them (it compares the two ratings of
+  finished tasks); a new task's name must not repeat an archived one, or the ids would clash;
+  "Open the note" on a card finished today must find it; and opening looks for a note whose `done`
+  was cleared, to put it back. Ranking, the run and the put-away and waiting lists use open tasks
+  only, and pick them by `done`, never by folder. The island reads `island.md` and no task at all.
+- **Who moves notes.** Only the session: at finish, at open for a reopened note, and for notes
+  from before the tidy after the person says yes (`tidy`, `tidyLater`, `offerTidy`). The stores
+  only carry out one move or one merge at a time and report whether it worked.
+- **What cannot be tested here.** `src/store/vault.ts` is not run by any test; its logic is kept
+  in pure functions (`core/tidy.ts`, `store/lognote.ts`, `store/vaultnotes.ts`) that are.
 
 ## Things that are easy to get wrong
 

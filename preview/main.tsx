@@ -12,6 +12,10 @@
  *   `running`  a "Keep going" timer part-way through
  *   `expired`  a Start made 32 minutes ago, so the question says how long ago
  *   `old`      a timer that ended three hours ago, so the question says "earlier"
+ *
+ * `?tidy=1` opens as a vault from before the tidy: the finished sample tasks
+ * are still among the open ones and three old daily logs exist, so the tidy
+ * question is asked. Without it every note is already in its place.
  */
 import { render } from 'preact';
 
@@ -19,9 +23,10 @@ import { addDays, toDay } from '../src/core/dates.ts';
 import { rewardForKeepingGoing, rewardForStart } from '../src/core/rewards.ts';
 import { FIRST_TIMER_SECONDS } from '../src/core/run.ts';
 import { newTask } from '../src/core/tasks.ts';
+import { NO_TIDY_CONSENT } from '../src/core/tidy.ts';
 import { KEEP_GOING_SECONDS, newSavedTimer } from '../src/core/timer.ts';
 import type { SavedTimer } from '../src/core/timer.ts';
-import type { Task, TaskDraft } from '../src/core/types.ts';
+import type { Day, Task, TaskDraft } from '../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { LayoutId } from '../src/settings.ts';
 import { MemoryStore } from '../src/store/memory.ts';
@@ -38,6 +43,21 @@ const query = new URLSearchParams(location.search);
 
 /** The id of the first sample task, which the saved timers of `?timer=` are on. */
 const FIRST_SAMPLE = 'Reply to the landlord';
+
+/** The ids of the sample tasks that are finished. Their notes are in the archive, except under `?tidy=1`. */
+const FINISHED_SAMPLES = ['Call the bank', 'Open the tax letter'];
+
+/** The version the preview answers the tidy question under. There is no manifest here to read one from. */
+const PREVIEW_VERSION = 'preview';
+
+/** Daily log notes as a version before the tidy left them, for `?tidy=1`. */
+function oldDailyLogs(): Record<Day, string> {
+  return {
+    [addDays(today, -4)]: '- 09:12 opened\n- 09:14 started “Open the tax letter”\n- 09:19 finished “Open the tax letter”\n',
+    [addDays(today, -2)]: '- 10:40 opened\n- 10:42 finished “Call the bank” (already done)\n',
+    [addDays(today, -1)]: '- 08:55 opened\n',
+  };
+}
 
 const MINUTE_MS = 60 * 1000;
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * MINUTE_MS);
@@ -57,9 +77,10 @@ function sampleTimer(which: string | null): SavedTimer | undefined {
   }
 }
 
-const sampleStore = (timer: SavedTimer | undefined) =>
+const sampleStore = (timer: SavedTimer | undefined, untidy: boolean) =>
   new MemoryStore({
   ...(timer && { timer }),
+  ...(untidy ? { dailyLogs: oldDailyLogs() } : { archived: FINISHED_SAMPLES }),
   tasks: [
     sample(FIRST_SAMPLE, {
       title: 'Reply to the landlord',
@@ -102,12 +123,15 @@ const sampleStore = (timer: SavedTimer | undefined) =>
     progress: { timber: 9, stone: 3, lastOpened: addDays(today, -1), energy: 'normal', energyDay: today, comebackPaid: true },
   });
 
-const store = query.has('empty') ? new MemoryStore() : sampleStore(sampleTimer(query.get('timer')));
+const store = query.has('empty') ? new MemoryStore() : sampleStore(sampleTimer(query.get('timer')), query.has('tidy'));
 const look = {
   ...DEFAULT_SETTINGS.look,
   layout: (query.get('layout') as LayoutId | null) ?? DEFAULT_SETTINGS.look.layout,
   theme: query.get('theme') ?? DEFAULT_SETTINGS.look.theme,
 };
+
+/** The answer to the tidy question, kept for as long as the page is open. */
+let tidyConsent = NO_TIDY_CONSENT;
 
 const session = new FocusSession(
   store,
@@ -119,6 +143,11 @@ const session = new FocusSession(
     saveLook: () => undefined,
     assistant: () => null,
     timerStarted: (seconds) => console.info(`[timer started] ${seconds}s`),
+    version: () => PREVIEW_VERSION,
+    tidyConsent: () => tidyConsent,
+    saveTidyConsent: (consent) => {
+      tidyConsent = consent;
+    },
   },
   look,
 );

@@ -40,6 +40,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **The clock is three switches, all on by default: minutes, seconds, and the progress line.**
   The owner wants to see seconds; someone who does not can turn them off (owner, 15 Dec 2026;
   replaces the single "Quiet clock" switch).
+- **Look is in the first screen of every design, and is a command.** Someone who lands in a
+  design they do not like must be able to leave it without hunting; in Folio it was a footer link
+  below the first screen and the owner could not find it (owner's first real use, 15 Dec 2026).
 - **A card says why it is first** when the person gave no reason of their own.
 - **The day's edge is one quiet line** (time until the next fixed thing), not a clock to watch.
 
@@ -61,8 +64,32 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Ringing at the end on iPhone is handed to an Apple Shortcut, and only if the person names
   one in settings.** A plugin cannot schedule a notification while Obsidian is paused.
 - **Finished tasks move to `archive/` and the log is one note per month**, so the vault's graph and
-  search stay the person's own. Focus asks before moving notes that already exist and never
-  changes Obsidian's own settings (owner, 15 Dec 2026; to be built after 0.3.0).
+  search stay the person's own (owner, 15 Dec 2026; built in 0.4.0).
+- **A task is finished when its `done` property says so; the folder only follows.** Everything
+  that reads tasks reads both `tasks/` and `archive/`, so a note in the wrong place is never lost
+  from the planner, and an older version on the other device does no harm.
+- **The note moves at the moment of finishing**, whole and under the same name, so its id and the
+  links to it hold. "`tasks/` is what is open" is then true at once, not from tomorrow. If the
+  move fails the finish still stands and the note stays where it was.
+- **Reopening is done in the note: clear `done`, and Focus puts the note back under `tasks/` the
+  next time it reads the vault**, without asking, because the person has already said so in the
+  note. There is no Undo for finishing on the screens; the Undo there belongs to "Not today",
+  which never finishes anything.
+- **A move never overwrites and never renames.** When both folders hold a note of the same name,
+  the one under `tasks/` is the task and both are left where they are.
+- **Notes that were there before the tidy are moved only after one question, answered yes:** what
+  will move, how many, and that nothing is deleted. Yes is remembered, so strays that turn up
+  later (from a device still on an older version, or a `done` set by hand) are tidied quietly.
+  "Not now" is asked again once in the next version and never sooner; the command "Tidy the Focus
+  folder" is the door in between.
+- **Joining the daily logs deletes nothing.** Each day's lines are written into the month's note
+  first; only then does the emptied daily note go to the vault's own `.trash` folder, whatever the
+  person's delete setting. Joining twice adds nothing twice.
+- **The log is written in plain words.** Links, embeds and tags in a task's title are flattened
+  before they reach the log, so the log never makes a backlink or a tag.
+- **Focus never edits Obsidian's own settings** (`.obsidian/*.json`). Hiding the archive and the
+  log from search and the graph is two settings the README describes and the person makes. Its
+  only file there is the plugin's own data, through Obsidian's plugin API.
 - **No separate app or server for now.** Shortcuts, shared Reminders and the address above cover
   the need; both advisors agreed. Task ids stay stable and rules stay in `src/core` so a later
   one can reuse them.

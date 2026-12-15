@@ -1,4 +1,6 @@
 import type { AiSettings } from './ai/provider.ts';
+import { NO_TIDY_CONSENT } from './core/tidy.ts';
+import type { TidyConsent } from './core/tidy.ts';
 
 /**
  * The home-screen designs. The first three follow the owner's brief for physical depth;
@@ -43,11 +45,13 @@ export interface Settings {
    * the end while Obsidian is paused. Empty for none.
    */
   shortcut: string;
+  /** What the person answered about tidying notes that already existed. */
+  tidy: TidyConsent;
 }
 
 /** A look as an older version saved it: before 0.3.0 the clock was one switch, `quietClock`. */
 type SavedLook = Partial<Look> & { quietClock?: boolean };
-type SavedSettings = Partial<Omit<Settings, 'look'>> & { look?: SavedLook };
+type SavedSettings = Partial<Omit<Settings, 'look' | 'tidy'>> & { look?: SavedLook; tidy?: Partial<TidyConsent> };
 
 const DEFAULT_CLOCK: ClockLook = { minutes: true, seconds: true, line: true };
 
@@ -57,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   folder: 'Focus',
   hardStop: '17:30',
   shortcut: '',
+  tidy: NO_TIDY_CONSENT,
 };
 
 /**
@@ -77,5 +82,6 @@ export function withDefaults(saved: SavedSettings | null | undefined): Settings 
     ...saved,
     look: { ...DEFAULT_SETTINGS.look, ...look, clock: { ...DEFAULT_CLOCK, ...look.clock } },
     ai: { ...DEFAULT_SETTINGS.ai, ...saved?.ai },
+    tidy: { ...NO_TIDY_CONSENT, ...saved?.tidy },
   };
 }

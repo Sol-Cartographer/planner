@@ -6,6 +6,9 @@ import type { CalmModel } from './model.ts';
  * Instrument (Fable): a desk instrument. A glass display holds the card, and
  * everything you press is a key that sits in a well and travels when pushed.
  * Stuck and capture appear on the display itself, as they would on a device.
+ *
+ * Look is offered twice: under the name at the top, where it is on screen
+ * however short the pane is, and in the footer every design keeps.
  */
 export function Instrument({ model }: { model: CalmModel }) {
   const { state, session, primary, runSize } = model;
@@ -13,7 +16,12 @@ export function Instrument({ model }: { model: CalmModel }) {
   return (
     <div class="instrument">
       <header class="instrument__top">
-        <Brand />
+        <div class="instrument__name">
+          <Brand />
+          <button type="button" class="focus-link instrument__look" onClick={() => session.openSheet('look')}>
+            Look
+          </button>
+        </div>
         <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
       </header>
 

@@ -1,3 +1,4 @@
+import type { TidyOffer } from '../core/tidy.ts';
 import type { ClockLook } from '../settings.ts';
 import type { Timer } from './session.ts';
 
@@ -46,4 +47,30 @@ export function rewardText(reward: { timber: number; stone: number }): string {
   if (reward.timber > 0) parts.push(`+${reward.timber} timber`);
   if (reward.stone > 0) parts.push(`+${reward.stone} stone`);
   return parts.join(' · ');
+}
+
+/** What a yes would do with the finished notes still among the open ones: `12 finished tasks move to archive`. */
+function finishedPart(finished: number): string {
+  return finished === 1 ? '1 finished task moves to archive' : `${finished} finished tasks move to archive`;
+}
+
+/** What a yes would do with the logs still kept by day: `9 daily logs are joined into one note per month`. */
+function dailyLogsPart(dailyLogs: number): string {
+  return dailyLogs === 1 ? "1 daily log is joined into its month's note" : `${dailyLogs} daily logs are joined into one note per month`;
+}
+
+/** Where the emptied daily notes go, said because "moved to the trash" could otherwise be taken for deleted. */
+function trashPart(dailyLogs: number): string {
+  return dailyLogs === 1 ? "the emptied daily note goes to the vault's trash" : "the emptied daily notes go to the vault's trash";
+}
+
+/**
+ * The tidy question in full: exactly what would move and how many, and that nothing is deleted.
+ * Only the parts that apply are said, so a count of none is never read out.
+ */
+export function tidyQuestion(offer: TidyOffer): string {
+  const { finished, dailyLogs } = offer;
+  if (dailyLogs === 0) return `${finishedPart(finished)}. Nothing is deleted.`;
+  const moves = finished === 0 ? dailyLogsPart(dailyLogs) : `${finishedPart(finished)}, and ${dailyLogsPart(dailyLogs)}`;
+  return `${moves}. Nothing is deleted: ${trashPart(dailyLogs)}.`;
 }

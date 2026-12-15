@@ -2,6 +2,7 @@ import type { AiProvider } from '../ai/provider.ts';
 import { smallerStep, sortThoughts } from '../ai/assistant.ts';
 import { minuteOfDay } from '../core/alerts.ts';
 import { parseDay, toDay } from '../core/dates.ts';
+import { plainLogLine } from '../core/logline.ts';
 import { isDreaded, rankTasks } from '../core/rank.ts';
 import { applyReward, openDay, payComeback, rewardForFinish, rewardForKeepingGoing, rewardForStart, setEnergy } from '../core/rewards.ts';
 import { RUN_SIZE, buildRun, runLedBy, toCard } from '../core/run.ts';
@@ -16,6 +17,8 @@ import {
   receiveWaiting,
   startTask,
 } from '../core/tasks.ts';
+import { planMoves, shouldAskTidy, tidyOffer } from '../core/tidy.ts';
+import type { TidyConsent, TidyMoves, TidyOffer } from '../core/tidy.ts';
 import { KEEP_GOING_SECONDS, askedLine, newSavedTimer, secondsLeft, timerStanding } from '../core/timer.ts';
 import type { SavedTimer, TimerKind } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
@@ -74,6 +77,10 @@ export interface SessionState {
   problem: string | null;
   /** True while the status line still announces a "Not today" that can be taken back, and the run is as that left it. */
   canUndo: boolean;
+  /** The tidy question to put to the person, or null when there is nothing to ask. */
+  tidyOffer: TidyOffer | null;
+  /** True from a successful "Yes, tidy" until the person does anything else. */
+  tidied: boolean;
 }
 
 /** What the edit sheet hands back. Blank text keeps what was there. */
@@ -100,6 +107,17 @@ export interface Host {
    * something outside itself to ring at the end. It may do nothing, and a failure is ignored.
    */
   timerStarted(seconds: number): void;
+  /** The plugin's version; "Not now" to the tidy question is remembered against it. */
+  version(): string;
+  /** What the person answered about tidying notes that already existed. */
+  tidyConsent(): TidyConsent;
+  saveTidyConsent(consent: TidyConsent): void;
+}
+
+/** The notes that are not where they belong: task notes on the wrong shelf, and logs still kept by day. */
+interface Clutter {
+  moves: TidyMoves;
+  dailyLogs: Day[];
 }
 
 type Listener = () => void;
@@ -121,6 +139,8 @@ const STATUS = {
   edited: 'Card changed',
   notYet: 'Ready when you are',
 } as const;
+
+const TIDY_PROBLEM = 'Some notes could not be moved. They are where they were, and nothing was lost.';
 
 /**
  * Everything the screens do, in one place.
@@ -171,6 +191,8 @@ export class FocusSession {
       sorting: false,
       problem: null,
       canUndo: false,
+      tidyOffer: null,
+      tidied: false,
     };
   }
 
@@ -193,6 +215,21 @@ export class FocusSession {
     if (!this.card) return false;
     const isLast = this.state.position === this.state.run.length - 1;
     return !isLast || this.freshTask() !== undefined;
+  }
+
+  /**
+   * The tidy question as the screen may show it now: only while a card is waiting. It never comes
+   * between the person and a running timer, a win, or "Did you get to it?"; it waits its turn.
+   */
+  get tidyQuestion(): TidyOffer | null {
+    const { ready, phase, tidyOffer: offer } = this.state;
+    return ready && phase === 'card' ? offer : null;
+  }
+
+  /** Whether to say the tidy is done, in the question's place and under the question's own conditions. */
+  get saysTidied(): boolean {
+    const { ready, phase, tidied } = this.state;
+    return ready && phase === 'card' && tidied;
   }
 
   /** The current time, from the host, so screens and tests agree on what "now" is. */
@@ -238,6 +275,8 @@ export class FocusSession {
       timer: null,
       asked: null,
       status: returning ? STATUS.returning : STATUS.first,
+      // Asked afresh below from the notes as they are now, so a reload never shows a stale question.
+      tidyOffer: null,
     });
     this.current = null;
     this.cardShownAt = this.host.now().getTime();
@@ -245,6 +284,7 @@ export class FocusSession {
     if (savedTimer) await this.resume(savedTimer);
     // Thoughts added from outside (a Shortcut, a hand-edited note) become tasks without being asked.
     if (tray.length > 0) await this.sortTray();
+    await this.lookAtShelves();
   }
 
   /** Starts a fresh day when the date has changed since the run was built, for an app left open overnight. */
@@ -468,6 +508,7 @@ export class FocusSession {
 
     const progress = applyReward(this.state.progress, rewardForFinish(card.task));
     await Promise.all([this.saveTask(task), this.store.saveProgress(progress)]);
+    await this.archive(task);
     void this.log(`finished “${task.title}”`);
     this.set({ progress });
     this.advance(STATUS.finished);
@@ -491,6 +532,7 @@ export class FocusSession {
     const task = finishTask(this.latest(card.task), this.state.today);
     const progress = applyReward(this.state.progress, rewardForFinish(card.task));
     await Promise.all([this.saveTask(task), this.store.saveProgress(progress)]);
+    await this.archive(task);
     void this.log(`finished “${task.title}” (already done)`);
     this.set({ progress, timer: null, asked: null });
     this.advance(STATUS.finished);
@@ -782,6 +824,98 @@ export class FocusSession {
     this.topUpRun();
   }
 
+  // --- The tidy ----------------------------------------------------------------
+
+  /**
+   * "Yes, tidy": the notes that were there before the tidy go where they belong, and the answer is
+   * remembered, so strays that turn up later are tidied without another question.
+   */
+  async tidy(): Promise<void> {
+    this.host.saveTidyConsent({ answer: 'yes', version: this.host.version() });
+    // The question goes as soon as it is answered, so a second press cannot start a tidy over the first.
+    this.set({ tidyOffer: null });
+    await this.tidyAndSay(await this.clutter());
+  }
+
+  /**
+   * "Not now": nothing moves, and the question waits for the next version. The status line is left
+   * alone, because a new status would withdraw an Undo the person may still want.
+   */
+  async tidyLater(): Promise<void> {
+    this.host.saveTidyConsent({ answer: 'notNow', version: this.host.version() });
+    this.set({ tidyOffer: null });
+  }
+
+  /**
+   * Puts the question whatever was answered before, for the command that asks on request. After a
+   * yes there is nothing left to ask, so it tidies. Returns false when there is nothing to tidy.
+   */
+  async offerTidy(): Promise<boolean> {
+    const clutter = await this.clutter();
+    const offer = offerFor(clutter);
+    if (offer === null) {
+      this.set({ tidyOffer: null });
+      return false;
+    }
+    if (this.host.tidyConsent().answer === 'yes') await this.tidyAndSay(clutter);
+    // The question and "Tidied" share one place on the page, so asking again takes the older word away.
+    else this.set({ tidyOffer: offer, tidied: false });
+    return true;
+  }
+
+  /**
+   * On opening: puts reopened notes back, then tidies what the person has agreed to, or asks.
+   * A tidy done here says nothing, whether it worked or not; what could not be moved is still read
+   * from where it is and is tried again at the next opening.
+   */
+  private async lookAtShelves(): Promise<void> {
+    const clutter = await this.clutter();
+    // A finished note whose `done` was cleared was reopened by the person, in the note. That is their answer already.
+    for (const id of clutter.moves.toTasks) await this.store.moveTask(id, 'tasks');
+
+    const offer = offerFor(clutter);
+    if (offer === null) return;
+    const consent = this.host.tidyConsent();
+    if (consent.answer === 'yes') await this.tidyUp(clutter);
+    else if (shouldAskTidy(consent, this.host.version())) this.set({ tidyOffer: offer });
+  }
+
+  /** Reads which notes are out of place right now, against the tasks as this session holds them. */
+  private async clutter(): Promise<Clutter> {
+    const [shelves, dailyLogs] = await Promise.all([this.store.loadShelves(), this.store.loadDailyLogs()]);
+    return { moves: planMoves(this.state.tasks, shelves), dailyLogs };
+  }
+
+  /**
+   * Moves every finished note to the archive and joins every daily log into its month, one after
+   * another so two writes never meet in the same month note. False when the store refused any of them.
+   */
+  private async tidyUp({ moves, dailyLogs }: Clutter): Promise<boolean> {
+    let allDone = true;
+    for (const id of moves.toArchive) allDone = (await this.store.moveTask(id, 'archive')) && allDone;
+    for (const day of dailyLogs) allDone = (await this.store.mergeDailyLog(day)) && allDone;
+    return allDone;
+  }
+
+  /**
+   * Tidies because the person asked just now, so they are told how it went: in the question's own
+   * place when it worked, which every screen draws, and never on the status line, which may still
+   * be announcing a "Not today" that can be taken back.
+   */
+  private async tidyAndSay(clutter: Clutter): Promise<void> {
+    const allDone = await this.tidyUp(clutter);
+    if (allDone) this.set({ tidyOffer: null, problem: null, tidied: true });
+    else this.set({ tidyOffer: null, problem: TIDY_PROBLEM });
+  }
+
+  /**
+   * Moves a task's note to the archive as the task is finished. The answer is not looked at: a
+   * note that could not be moved stays where it was and is still read, so the finish stands.
+   */
+  private async archive(task: Task): Promise<void> {
+    await this.store.moveTask(task.id, 'archive');
+  }
+
   // --- Internals -------------------------------------------------------------
 
   /**
@@ -790,13 +924,18 @@ export class FocusSession {
    * anything puts a new status there, or when the timer starts and the line reads "Just this step".
    * It also puts the run and the task back exactly as they were, so it goes as soon as the run or any
    * task changes: taking back an older picture would undo whatever was done since.
+   *
+   * "Tidied" goes by the same rule. It is said until the person does anything else, and each of
+   * those changes is the person doing something else.
    */
   private set(patch: Partial<SessionState>): void {
     const replacesStatus = patch.status !== undefined || patch.phase === 'running';
     const changesWhatUndoRestores = patch.run !== undefined || patch.tasks !== undefined;
-    const withdrawsUndo = (replacesStatus || changesWhatUndoRestores) && patch.canUndo !== true;
+    const movesOn = replacesStatus || changesWhatUndoRestores;
+    const withdrawsUndo = movesOn && patch.canUndo !== true;
+    const withdrawsTidied = movesOn && patch.tidied !== true;
     if (withdrawsUndo) this.undoable = null;
-    this.state = { ...this.state, ...patch, ...(withdrawsUndo && { canUndo: false }) };
+    this.state = { ...this.state, ...patch, ...(withdrawsUndo && { canUndo: false }), ...(withdrawsTidied && { tidied: false }) };
     for (const listener of this.listeners) listener();
   }
 
@@ -857,8 +996,14 @@ export class FocusSession {
   private log(line: string): Promise<void> {
     const now = this.host.now();
     const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    return this.store.appendLog(this.state.today, `${time} ${line}`);
+    // Titles are repeated here as typed; made plain, they never add a backlink or a tag to the vault.
+    return this.store.appendLog(this.state.today, plainLogLine(`${time} ${line}`));
   }
+}
+
+/** The question these out-of-place notes amount to, or null when none of them would be moved by a yes. */
+function offerFor({ moves, dailyLogs }: Clutter): TidyOffer | null {
+  return tidyOffer(moves.toArchive.length, dailyLogs.length);
 }
 
 function combine(a: Reward, b: Reward): Reward {

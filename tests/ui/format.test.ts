@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { clockText, elapsedShare } from '../../src/ui/format.ts';
+import { clockText, elapsedShare, tidyQuestion } from '../../src/ui/format.ts';
 import type { Timer } from '../../src/ui/session.ts';
 
 const timer = (left: number, total = 300): Timer => ({ total, left, kind: 'start' });
@@ -48,5 +48,44 @@ describe('elapsedShare', () => {
     assert.equal(elapsedShare(timer(300)), 0);
     assert.equal(elapsedShare(timer(0)), 1);
     assert.equal(elapsedShare({ total: 1500, left: 750, kind: 'keep-going' }), 0.5);
+  });
+});
+
+describe('tidyQuestion', () => {
+  it('says both moves, how many, and where the emptied daily notes go', () => {
+    assert.equal(
+      tidyQuestion({ finished: 12, dailyLogs: 9 }),
+      "12 finished tasks move to archive, and 9 daily logs are joined into one note per month. Nothing is deleted: the emptied daily notes go to the vault's trash.",
+    );
+  });
+
+  it('says only the finished tasks when there are no daily logs, with no word about the trash', () => {
+    assert.equal(tidyQuestion({ finished: 12, dailyLogs: 0 }), '12 finished tasks move to archive. Nothing is deleted.');
+  });
+
+  it('says only the daily logs when no finished task is out of place', () => {
+    assert.equal(
+      tidyQuestion({ finished: 0, dailyLogs: 9 }),
+      "9 daily logs are joined into one note per month. Nothing is deleted: the emptied daily notes go to the vault's trash.",
+    );
+  });
+
+  it('speaks of one task and one log in the singular', () => {
+    assert.equal(tidyQuestion({ finished: 1, dailyLogs: 0 }), '1 finished task moves to archive. Nothing is deleted.');
+    assert.equal(
+      tidyQuestion({ finished: 0, dailyLogs: 1 }),
+      "1 daily log is joined into its month's note. Nothing is deleted: the emptied daily note goes to the vault's trash.",
+    );
+    assert.equal(
+      tidyQuestion({ finished: 1, dailyLogs: 1 }),
+      "1 finished task moves to archive, and 1 daily log is joined into its month's note. Nothing is deleted: the emptied daily note goes to the vault's trash.",
+    );
+  });
+
+  it('keeps each count with its own noun when one is singular and the other plural', () => {
+    assert.equal(
+      tidyQuestion({ finished: 1, dailyLogs: 3 }),
+      "1 finished task moves to archive, and 3 daily logs are joined into one note per month. Nothing is deleted: the emptied daily notes go to the vault's trash.",
+    );
   });
 });

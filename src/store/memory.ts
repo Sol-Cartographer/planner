@@ -7,19 +7,25 @@
  */
 
 import { newTask } from '../core/tasks.ts';
+import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
+import { carriedLines, logNoteName, withDayLines, withLogLine } from './lognote.ts';
 import type { Store } from './store.ts';
 import { noteIdForTitle } from './tasknote.ts';
 
 /** What a `MemoryStore` starts with; anything left out starts empty. */
 export interface MemorySeed {
   tasks?: Task[];
+  /** Ids of the seeded tasks whose note starts in the archive. The others start on the tasks shelf, whatever their `done`. */
+  archived?: string[];
   tray?: string[];
   appointments?: Appointment[];
   progress?: Progress;
   timer?: SavedTimer;
+  /** Log notes from before the log was kept by month: the day, and the text of that day's note. */
+  dailyLogs?: Record<Day, string>;
 }
 
 export interface LogEntry {
@@ -30,8 +36,15 @@ export interface LogEntry {
 export class MemoryStore implements Store {
   /** Every line passed to `appendLog`, in order, so a test can check what was recorded. */
   readonly log: LogEntry[] = [];
+  /** The month notes of the log as the vault would hold them: note name, then its text. */
+  readonly logNotes = new Map<string, string>();
+  /** The names of the daily log notes put in the trash, in the order they went. */
+  readonly trashed: string[] = [];
 
   private tasks: Task[];
+  /** The ids of the tasks whose note is in the archive; every other task's note is on the tasks shelf. */
+  private readonly archived: Set<string>;
+  private readonly dailyLogs: Map<Day, string>;
   private tray: string[];
   private appointments: Appointment[];
   private progress: Progress;
@@ -39,6 +52,8 @@ export class MemoryStore implements Store {
 
   constructor(seed: MemorySeed = {}) {
     this.tasks = (seed.tasks ?? []).map((task) => ({ ...task }));
+    this.archived = new Set(seed.archived ?? []);
+    this.dailyLogs = new Map(Object.entries(seed.dailyLogs ?? {}));
     this.tray = [...(seed.tray ?? [])];
     this.appointments = (seed.appointments ?? []).map((appointment) => ({ ...appointment }));
     this.progress = { ...(seed.progress ?? DEFAULT_PROGRESS) };
@@ -57,12 +72,29 @@ export class MemoryStore implements Store {
     return { ...task };
   }
 
-  /** Replaces the task with the same id, or adds the task when the id is new. */
+  /**
+   * Replaces the task with the same id, or adds the task when the id is new. A new task's note
+   * starts on the tasks shelf, and saving never moves a note: only `moveTask` does.
+   */
   async saveTask(task: Task): Promise<void> {
     const isKnown = this.tasks.some((existing) => existing.id === task.id);
     this.tasks = isKnown
       ? this.tasks.map((existing) => (existing.id === task.id ? { ...task } : existing))
       : [...this.tasks, { ...task }];
+  }
+
+  async loadShelves(): Promise<Shelves> {
+    const ids = this.tasks.map((task) => task.id);
+    return { tasks: ids.filter((id) => this.shelfOf(id) === 'tasks'), archive: ids.filter((id) => this.shelfOf(id) === 'archive') };
+  }
+
+  /** Moves the task's note to the other shelf. False when there is no such task or its note is already there. */
+  async moveTask(id: string, shelf: Shelf): Promise<boolean> {
+    const isKnown = this.tasks.some((task) => task.id === id);
+    if (!isKnown || this.shelfOf(id) === shelf) return false;
+    if (shelf === 'archive') this.archived.add(id);
+    else this.archived.delete(id);
+    return true;
   }
 
   async loadTray(): Promise<string[]> {
@@ -111,8 +143,34 @@ export class MemoryStore implements Store {
     this.timer = null;
   }
 
+  /** Records the line, and writes it into the month's note as the vault does. */
   async appendLog(day: Day, line: string): Promise<void> {
     this.log.push({ day, line });
+    this.changeLogNote(day, (text) => withLogLine(text, day, line));
+  }
+
+  async loadDailyLogs(): Promise<Day[]> {
+    return [...this.dailyLogs.keys()].sort();
+  }
+
+  /** Carries the day's old note into its month's note and puts the old note in the trash. False when the day has none. */
+  async mergeDailyLog(day: Day): Promise<boolean> {
+    const daily = this.dailyLogs.get(day);
+    if (daily === undefined) return false;
+    this.changeLogNote(day, (text) => withDayLines(text, day, carriedLines(daily)));
+    this.dailyLogs.delete(day);
+    this.trashed.push(day);
+    return true;
+  }
+
+  private shelfOf(id: string): Shelf {
+    return this.archived.has(id) ? 'archive' : 'tasks';
+  }
+
+  /** Rewrites the month note that holds the day, starting from an empty note when there is none yet. */
+  private changeLogNote(day: Day, change: (text: string) => string): void {
+    const name = logNoteName(day);
+    this.logNotes.set(name, change(this.logNotes.get(name) ?? ''));
   }
 }
 

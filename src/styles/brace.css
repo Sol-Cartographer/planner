@@ -64,6 +64,28 @@
     display: none;
   }
 
+  /* The page's name, and beside it the way into Look. On the name's side, so the line under it keeps its width. */
+  .brace__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /*
+   * A plain word, like the ones at the two ends of the row under the brace. It keeps its 44 px target but gives
+   * the height back, so the header is no taller with it; a little more is given back below than above, which
+   * keeps the target inside the top of the pane. Positioned, so the whole target lies over the line beneath it.
+   */
+  .brace__name > .focus-link {
+    position: relative;
+    margin-block: -8px -10px;
+    text-decoration: none;
+  }
+
+  .brace__name > .focus-link:hover {
+    text-decoration: underline;
+  }
+
   .brace__anchor {
     color: var(--text-muted);
     font-size: 14px;

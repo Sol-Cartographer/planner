@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
+import { NO_TIDY_CONSENT } from '../../../src/core/tidy.ts';
 import { newSavedTimer } from '../../../src/core/timer.ts';
 import type { SavedTimer } from '../../../src/core/timer.ts';
 import type { Progress, Task } from '../../../src/core/types.ts';
@@ -52,6 +53,9 @@ async function openSession(options: { tasks?: Task[]; tray?: string[]; layout?: 
       saveLook: () => undefined,
       assistant: () => null,
       timerStarted: () => undefined,
+      version: () => '0.4.0',
+      tidyConsent: () => NO_TIDY_CONSENT,
+      saveTidyConsent: () => undefined,
     },
     { ...DEFAULT_SETTINGS.look, layout: options.layout ?? DEFAULT_SETTINGS.look.layout },
   );

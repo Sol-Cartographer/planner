@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { DEFAULT_MINUTES, finishTask } from '../../src/core/tasks.ts';
+import { planMoves } from '../../src/core/tidy.ts';
 import { newSavedTimer } from '../../src/core/timer.ts';
 import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
 import type { Appointment } from '../../src/core/types.ts';
@@ -104,6 +105,87 @@ describe('MemoryStore', () => {
       await store.saveTask(task);
       task.title = 'Changed after saving';
       assert.equal((await store.loadTasks())[0]?.title, 'Saved');
+    });
+  });
+
+  describe('shelves', () => {
+    const open = makeTask({ id: 'open' });
+    const finished = makeTask({ id: 'finished', done: TODAY });
+    const filed = makeTask({ id: 'filed', done: '2026-12-01' });
+
+    it('starts every note on the tasks shelf, finished or not, except those seeded as archived', async () => {
+      const store = new MemoryStore({ tasks: [open, finished, filed], archived: ['filed'] });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open', 'finished'], archive: ['filed'] });
+    });
+
+    it('loads the tasks of both shelves', async () => {
+      const store = new MemoryStore({ tasks: [open, finished, filed], archived: ['filed'] });
+      assert.deepEqual(await store.loadTasks(), [open, finished, filed]);
+    });
+
+    it('is not changed by later changes to the seed', async () => {
+      const archived = ['filed'];
+      const store = new MemoryStore({ tasks: [open, filed], archived });
+      archived.push('open');
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open'], archive: ['filed'] });
+    });
+
+    it('moves a note to the archive and back, leaving the task as it was', async () => {
+      const store = new MemoryStore({ tasks: [open, finished] });
+      assert.equal(await store.moveTask('finished', 'archive'), true);
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open'], archive: ['finished'] });
+      assert.deepEqual(await store.loadTasks(), [open, finished]);
+
+      assert.equal(await store.moveTask('finished', 'tasks'), true);
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open', 'finished'], archive: [] });
+      assert.deepEqual(await store.loadTasks(), [open, finished]);
+    });
+
+    it('moves nothing, and says so, when there is no such task', async () => {
+      const store = new MemoryStore({ tasks: [open] });
+      assert.equal(await store.moveTask('missing', 'archive'), false);
+      assert.equal(await store.moveTask('missing', 'tasks'), false);
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open'], archive: [] });
+    });
+
+    it('moves nothing, and says so, when the note is already on that shelf', async () => {
+      const store = new MemoryStore({ tasks: [open, filed], archived: ['filed'] });
+      assert.equal(await store.moveTask('open', 'tasks'), false);
+      assert.equal(await store.moveTask('filed', 'archive'), false);
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open'], archive: ['filed'] });
+    });
+
+    it('puts a new task on the tasks shelf, created or saved', async () => {
+      const store = new MemoryStore();
+      const created = await store.createTask({ title: 'Call Sam' }, TODAY);
+      await store.saveTask(makeTask({ id: 'saved', done: TODAY }));
+      assert.deepEqual(await store.loadShelves(), { tasks: [created.id, 'saved'], archive: [] });
+    });
+
+    it('never moves a note by saving its task: finishing leaves it where it is, and so does reopening', async () => {
+      const store = new MemoryStore({ tasks: [open, filed], archived: ['filed'] });
+      await store.saveTask(finishTask(open, TODAY));
+      await store.saveTask({ ...filed, done: null });
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open'], archive: ['filed'] });
+    });
+
+    it('does not reuse the id of an archived task for a new one', async () => {
+      const store = new MemoryStore({ tasks: [makeTask({ id: 'Call Sam', done: TODAY })], archived: ['Call Sam'] });
+      const created = await store.createTask({ title: 'Call Sam' }, TODAY);
+      assert.equal(created.id, 'Call Sam 2');
+      assert.deepEqual(await store.loadShelves(), { tasks: ['Call Sam 2'], archive: ['Call Sam'] });
+    });
+
+    it('has every note on its shelf once the planned moves are made', async () => {
+      const reopened = makeTask({ id: 'reopened' });
+      const store = new MemoryStore({ tasks: [open, finished, filed, reopened], archived: ['filed', 'reopened'] });
+      const moves = planMoves(await store.loadTasks(), await store.loadShelves());
+      assert.deepEqual(moves, { toArchive: ['finished'], toTasks: ['reopened'] });
+
+      for (const id of moves.toArchive) assert.equal(await store.moveTask(id, 'archive'), true);
+      for (const id of moves.toTasks) assert.equal(await store.moveTask(id, 'tasks'), true);
+      assert.deepEqual(await store.loadShelves(), { tasks: ['open', 'reopened'], archive: ['finished', 'filed'] });
+      assert.deepEqual(planMoves(await store.loadTasks(), await store.loadShelves()), { toArchive: [], toTasks: [] });
     });
   });
 
@@ -231,6 +313,100 @@ describe('MemoryStore', () => {
         { day: TODAY, line: '10:42 started Reply to the landlord' },
         { day: TODAY, line: '10:47 finished Reply to the landlord' },
       ]);
+    });
+
+    it('writes each line into its month’s note, under its day', async () => {
+      const store = new MemoryStore();
+      await store.appendLog('2026-12-14', '10:42 started');
+      await store.appendLog(TODAY, '09:01 opened');
+      await store.appendLog('2026-12-14', '23:59 finished');
+      await store.appendLog('2027-01-01', '08:00 opened');
+      assert.deepEqual(
+        [...store.logNotes],
+        [
+          ['2026-12', '## 2026-12-14\n\n- 10:42 started\n- 23:59 finished\n\n## 2026-12-15\n\n- 09:01 opened\n'],
+          ['2027-01', '## 2027-01-01\n\n- 08:00 opened\n'],
+        ],
+      );
+    });
+
+    it('has no month notes and nothing in the trash until something is logged or merged', () => {
+      const store = new MemoryStore({ dailyLogs: { '2026-12-14': '- 10:42 started\n' } });
+      assert.deepEqual([...store.logNotes], []);
+      assert.deepEqual(store.trashed, []);
+    });
+  });
+
+  describe('daily logs from before the log was kept by month', () => {
+    const dailyLogs = {
+      '2026-12-14': '- 10:42 started\n- 10:47 finished\n',
+      '2026-11-30': '- 08:15 opened\n',
+      '2026-12-02': '# A hard day\n\n- 16:00 started\n',
+    };
+
+    it('has none unless seeded', async () => {
+      assert.deepEqual(await new MemoryStore().loadDailyLogs(), []);
+    });
+
+    it('lists the days that still have a note of their own, oldest first', async () => {
+      assert.deepEqual(await new MemoryStore({ dailyLogs }).loadDailyLogs(), ['2026-11-30', '2026-12-02', '2026-12-14']);
+    });
+
+    it('carries a day into its month’s note and puts the day’s note in the trash', async () => {
+      const store = new MemoryStore({ dailyLogs });
+      assert.equal(await store.mergeDailyLog('2026-12-14'), true);
+      assert.deepEqual([...store.logNotes], [['2026-12', '## 2026-12-14\n\n- 10:42 started\n- 10:47 finished\n']]);
+      assert.deepEqual(store.trashed, ['2026-12-14']);
+      assert.deepEqual(await store.loadDailyLogs(), ['2026-11-30', '2026-12-02']);
+    });
+
+    it('carries every day to its own month, in date order whatever order they are merged in', async () => {
+      const store = new MemoryStore({ dailyLogs });
+      for (const day of ['2026-12-14', '2026-11-30', '2026-12-02']) assert.equal(await store.mergeDailyLog(day), true);
+      assert.equal(store.logNotes.get('2026-11'), '## 2026-11-30\n\n- 08:15 opened\n');
+      assert.equal(
+        store.logNotes.get('2026-12'),
+        '## 2026-12-02\n\n- A hard day\n- 16:00 started\n\n## 2026-12-14\n\n- 10:42 started\n- 10:47 finished\n',
+      );
+      assert.deepEqual(store.trashed, ['2026-12-14', '2026-11-30', '2026-12-02']);
+      assert.deepEqual(await store.loadDailyLogs(), []);
+    });
+
+    it('puts a day’s old lines above what has been logged for that day since, so the day reads in time order', async () => {
+      const store = new MemoryStore({ dailyLogs: { [TODAY]: '- 08:00 opened\n- 08:05 started\n' } });
+      await store.appendLog(TODAY, '09:30 started');
+      assert.equal(await store.mergeDailyLog(TODAY), true);
+      await store.appendLog(TODAY, '09:35 finished');
+      assert.equal(store.logNotes.get('2026-12'), `## ${TODAY}\n\n- 08:00 opened\n- 08:05 started\n- 09:30 started\n- 09:35 finished\n`);
+    });
+
+    it('does nothing, and says so, for a day that has no note of its own', async () => {
+      const store = new MemoryStore({ dailyLogs });
+      assert.equal(await store.mergeDailyLog('2026-12-13'), false);
+      assert.deepEqual([...store.logNotes], []);
+      assert.deepEqual(store.trashed, []);
+    });
+
+    it('does not merge the same day twice', async () => {
+      const store = new MemoryStore({ dailyLogs });
+      assert.equal(await store.mergeDailyLog('2026-12-14'), true);
+      const merged = store.logNotes.get('2026-12');
+      assert.equal(await store.mergeDailyLog('2026-12-14'), false);
+      assert.equal(store.logNotes.get('2026-12'), merged);
+      assert.deepEqual(store.trashed, ['2026-12-14']);
+    });
+
+    it('leaves the record of logged lines to what was logged here', async () => {
+      const store = new MemoryStore({ dailyLogs });
+      await store.mergeDailyLog('2026-12-14');
+      assert.deepEqual(store.log, []);
+    });
+
+    it('is not changed by later changes to the seed', async () => {
+      const seeded: Record<string, string> = { '2026-12-14': '- 10:42 started\n' };
+      const store = new MemoryStore({ dailyLogs: seeded });
+      seeded['2026-12-13'] = '- added later\n';
+      assert.deepEqual(await store.loadDailyLogs(), ['2026-12-14']);
     });
   });
 });

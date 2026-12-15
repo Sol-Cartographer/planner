@@ -52,7 +52,8 @@ const PICK_UP_ID = 'focus-brace-pick-up';
  * Brace has no Calm / Full switch and no energy picker. It is one continuous
  * page: the card, then the island, then two folded sections for today and
  * for what is put away. Capture stays in the header, always within reach, and
- * one quiet link at the foot still leads to Look.
+ * so does Look, as a quiet word beside the page's name: the foot, where the
+ * other way into Look is, can be more than a screen down.
  */
 export function Brace({ model }: { model: CalmModel }) {
   const { state, session } = model;
@@ -64,7 +65,12 @@ export function Brace({ model }: { model: CalmModel }) {
     <div class="brace">
       <header class="brace__top">
         <div>
-          <Brand />
+          <div class="brace__name">
+            <Brand />
+            <button type="button" class="focus-link" onClick={() => session.openSheet('look')}>
+              Look
+            </button>
+          </div>
           {model.anchor && <p class="brace__anchor">{model.anchor}</p>}
         </div>
         <button type="button" class="focus-key" onClick={() => session.openSheet('capture')}>
@@ -91,7 +97,7 @@ export function Brace({ model }: { model: CalmModel }) {
       <Today model={model} />
       <PutAway model={model} />
 
-      {/* The only way to another design or theme, now that the page has no footer and no Full mode to hold it. */}
+      {/* The page has no shared footer and no Full mode to hold Look, so it ends with the same link the header keeps. */}
       <p class="brace__foot">
         <button type="button" class="focus-link" onClick={() => session.openSheet('look')}>
           Look

@@ -98,6 +98,8 @@ export function Sill({ model }: { model: CalmModel }) {
 /**
  * The top bar. Its right-hand side is the time anchor, "25 min until Team call
  * (09:30)", and pressing it opens today's appointments with a form to add one.
+ * Under the name on its left is a way into Look, which is on screen however
+ * short the pane is; the one in the last strip of the screen is not.
  */
 function DayBar({ model }: { model: CalmModel }) {
   const { state, session, anchor } = model;
@@ -117,7 +119,12 @@ function DayBar({ model }: { model: CalmModel }) {
   return (
     <>
       <header class="sill__top">
-        <Brand />
+        <div class="sill__name">
+          <Brand />
+          <button type="button" class="focus-link sill__name-look" onClick={() => session.openSheet('look')}>
+            Look
+          </button>
+        </div>
         <button
           type="button"
           class="focus-link sill__anchor"

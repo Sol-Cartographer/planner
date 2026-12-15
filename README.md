@@ -49,6 +49,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 - **Look:** four separate choices, switchable at any time: six designs (Instrument,
   Lantern, Cove, Folio, Sill, Brace), twenty-five colour themes, nine button
   shapes and nine fonts. A theme brings its own font, which you can override.
+  "Look" is at the top of every design, and the command "Focus: Look" opens it from anywhere.
 - **Assistant (optional):** Claude, OpenAI, Gemini or a local model, with your
   own key. It gives a new task its first step, estimate and any date it
   mentions, and makes a step smaller when you are stuck. Without it, the first
@@ -74,12 +75,34 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 
 | Note | Holds |
 |---|---|
-| `tasks/<title>.md` | one task; its fields are the note's properties |
+| `tasks/<title>.md` | one open task; its fields are the note's properties |
+| `archive/<title>.md` | the same note once the task is finished, moved whole |
 | `tray.md` | thoughts added from outside Focus, one bullet each, until it next opens |
 | `appointments.md` | `- 2026-12-15 09:30 Team call`, one per line |
 | `island.md` | timber, stone and today's energy |
 | `timer.md` | the timer that is running, with its real start and end; removed when it ends |
-| `log/<day>.md` | what happened, including how long each start took |
+| `log/<month>.md` | what happened, a heading per day, in plain words with no links |
+
+## Keeping your graph and search your own
+
+Focus keeps its notes in one folder and tidies after itself: a finished task's note moves from
+`tasks/` to `archive/`, and the log is one note per month. To leave a finished task open, clear
+its `done` property; the note goes back to `tasks/` the next time Focus opens.
+
+If you used an earlier version, Focus asks once before moving what is already there, and says
+how many notes. Nothing is deleted: finished notes are moved, and each old daily log is copied
+into its month before the emptied note goes to the vault's `.trash` folder. "Not now" leaves
+everything as it is; the command "Focus: Tidy the Focus folder" asks again whenever you like.
+
+Focus never changes Obsidian's own settings. Two of them, set by you, keep its notes out of
+your way (replace `Focus` with your folder's name if you changed it):
+
+- **Search and suggestions.** Settings, Files and links, Excluded files (under Advanced), Manage:
+  add `Focus/archive` and `Focus/log`. Obsidian then hides those notes in search, the graph and
+  unlinked mentions, and makes them less noticeable in the quick switcher and link suggestions.
+  They stay in the vault and Focus still reads them.
+- **Graph.** Open the graph, then Filters, and put `-path:Focus` in its search box. The graph
+  then shows your notes without any of the planner's, open tasks included.
 
 ## Working on it
 
@@ -91,6 +114,9 @@ npm run preview     # builds the browser preview into build/preview
 npm run build       # builds the plugin into build/plugin
 tools/install.sh "<path to the vault>"
 ```
+
+After `tools/install.sh`, Obsidian goes on running the copy it already loaded. Turn Focus off
+and on again under Settings, Community plugins, or reopen the vault's window, to run the new one.
 
 ## How the code is laid out
 

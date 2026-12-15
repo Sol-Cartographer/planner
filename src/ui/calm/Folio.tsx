@@ -20,6 +20,11 @@ const NOTES_SHOWN = 5;
  * Folio has no Calm / Full switch. The page simply continues below the first
  * spread with the rest of the day, the island and the notes, each as a ruled
  * section that is left out when it has nothing to show.
+ *
+ * Look is offered twice: at the right end of the masthead, where it is on
+ * screen the moment the page opens, and in the footer where every design
+ * keeps it. The footer is a screen or more down this page, and someone who
+ * does not like the design they landed in must not have to hunt for the way out.
  */
 export function Folio({ model }: { model: CalmModel }) {
   const { state, session, primary, island } = model;
@@ -44,9 +49,15 @@ export function Folio({ model }: { model: CalmModel }) {
       <div class="folio__spread">
         <header class="folio__masthead">
           <Brand />
-          <span class="focus-legend">
-            Timber {progress.timber} · Stone {progress.stone}
-          </span>
+          <div class="folio__masthead-end">
+            {/* The spaces inside each half do not break, so a narrow masthead folds the tally at the dot and nowhere else. */}
+            <span class="focus-legend folio__tally">
+              Timber&nbsp;{progress.timber}&nbsp;· Stone&nbsp;{progress.stone}
+            </span>
+            <button type="button" class="focus-link folio__look" onClick={() => session.openSheet('look')}>
+              Look
+            </button>
+          </div>
         </header>
 
         <div class="folio__rule" aria-hidden="true">

@@ -462,6 +462,131 @@
     letter-spacing: inherit;
   }
 
+  /* --- The tidy question --------------------------------------------------- */
+
+  /*
+   * Written straight on the page, in the ink and muted that every theme keeps readable on the
+   * ground, with no panel of its own: it is the top of the page, not a notice laid over it. Its
+   * column and gutter follow the design under it, so its words start where that design's do.
+   */
+  .focus-tidy {
+    --tidy-width: 560px;
+    --tidy-gutter: 16px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(100%, var(--tidy-width));
+    margin: 0 auto;
+    padding: 16px var(--tidy-gutter) 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .focus-tidy__words {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 62ch;
+  }
+
+  .focus-tidy__title {
+    color: var(--ink);
+    font: 600 15px/1.3 var(--font-ui);
+  }
+
+  .focus-tidy .focus-small {
+    color: var(--muted);
+  }
+
+  .focus-tidy__keys {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+
+  /* "Not now" is as easy to hit as the key beside it, though it is drawn as a word. */
+  .focus-tidy__keys > .focus-link {
+    min-height: 46px;
+    margin-bottom: var(--travel);
+    padding: 0 10px;
+    color: var(--muted);
+  }
+
+  /* Instrument's device stands 12px in from the pane and its words 16px inside that. */
+  &[data-layout='instrument'] .focus-tidy {
+    --tidy-width: 454px;
+    --tidy-gutter: 28px;
+  }
+
+  &[data-layout='folio'] .focus-tidy {
+    --tidy-width: 600px;
+    --tidy-gutter: 24px;
+  }
+
+  &[data-layout='sill'] .focus-tidy {
+    --tidy-width: 680px;
+    --tidy-gutter: 20px;
+  }
+
+  /* Brace is a sheet of paper down the middle of the pane; the question is written at its head. */
+  &[data-layout='brace'] .focus-tidy {
+    --tidy-width: 680px;
+    --tidy-gutter: 20px;
+
+    background: var(--body);
+  }
+
+  /* Full is a plate as wide as the pane. These come after the designs' rules: Full keeps the design's attribute. */
+  &[data-mode='full'] .focus-tidy {
+    --tidy-width: 1776px;
+    --tidy-gutter: calc(8px + clamp(10px, 3.6cqi, 28px));
+
+    background: none;
+  }
+
+  @container (min-width: 720px) {
+    &[data-mode='full'] .focus-tidy {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+    }
+  }
+
+  /*
+   * Folio, Sill and Brace are flat pages in Calm: nothing on them is raised. A key with a wall and
+   * a shadow would be the one lifted thing on the page, so here the question's key lies flat too.
+   */
+  &[data-mode='calm']:is([data-layout='folio'], [data-layout='sill'], [data-layout='brace']) .focus-tidy {
+    --travel: 0px;
+
+    .focus-key {
+      border-radius: 8px;
+      background: var(--key);
+      box-shadow: none;
+      font-weight: 500;
+    }
+
+    /* The shared press rule outranks the one above, so its shadow is cancelled by name. */
+    .focus-key:active:not(:disabled) {
+      background: color-mix(in srgb, var(--key) 92%, var(--ink));
+      box-shadow: none;
+    }
+  }
+
+  /* Folio fills nothing but its primary bar; its other keys are words inside hairlines. */
+  &[data-mode='calm'][data-layout='folio'] .focus-tidy {
+    .focus-key,
+    .focus-key:active:not(:disabled) {
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--rule);
+    }
+
+    .focus-key:active:not(:disabled) {
+      background: var(--well);
+    }
+  }
+
   /* --- Bottom sheet ------------------------------------------------------ */
 
   .focus-sheet {

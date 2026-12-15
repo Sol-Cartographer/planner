@@ -3,8 +3,11 @@ import type { App } from 'obsidian';
 
 import { toDay } from '../core/dates.ts';
 import { newTask } from '../core/tasks.ts';
+import { holdsId, otherShelf, withoutShadowed } from '../core/tidy.ts';
+import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
 import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
+import { carriedLines, dailyLogDays, logNoteName, withDayLines, withLogLine } from './lognote.ts';
 import type { Store } from './store.ts';
 import { noteIdForTitle, noteToTask, taskToNote } from './tasknote.ts';
 import type { TaskNote } from './tasknote.ts';
@@ -23,12 +26,16 @@ import {
 /**
  * Focus's data as notes in an Obsidian vault.
  *
- *   <folder>/tasks/<title>.md    one note per task, fields in frontmatter
+ *   <folder>/tasks/<title>.md    one note per open task, fields in frontmatter
+ *   <folder>/archive/<title>.md  the same note once the task is finished
  *   <folder>/tray.md             captured thoughts, one bullet each
  *   <folder>/appointments.md     `- 2026-12-15 09:30 Team call`
  *   <folder>/island.md           timber, stone and today's energy
  *   <folder>/timer.md            the timer running now; there only while one runs
- *   <folder>/log/<day>.md        what happened, one bullet each
+ *   <folder>/log/<month>.md      what happened: a heading per day, one bullet each
+ *
+ * A task's `done` property says whether it is finished; which of the two folders its note is in
+ * only follows that, so tasks are always read from both.
  *
  * Everything is plain Markdown the user can read, edit and link to. A task
  * note's own frontmatter keys are updated in place, so tags or anything else
@@ -44,9 +51,9 @@ export class VaultStore implements Store {
     this.folder = folder;
   }
 
-  /** The vault path of a task's note, for opening it. */
+  /** The vault path of a task's note, for opening it: where it is now, or where it would be made. */
   taskPath(id: string): string {
-    return this.path('tasks', `${id}.md`);
+    return this.taskFile(id)?.path ?? this.shelfPath('tasks', id);
   }
 
   async loadTasks(): Promise<Task[]> {
@@ -60,25 +67,47 @@ export class VaultStore implements Store {
   }
 
   async createTask(draft: TaskDraft, today: Day): Promise<Task> {
-    const taken = new Set(this.taskFiles().map((file) => file.basename));
+    const taken = new Set([...this.shelfIds('tasks'), ...this.shelfIds('archive')]);
     const task = newTask(draft, noteIdForTitle(draft.title, taken), today);
     await this.ensureFolder(this.path('tasks'));
-    await this.app.vault.create(this.taskPath(task.id), composeNote(taskToNote(task)));
+    await this.app.vault.create(this.shelfPath('tasks', task.id), composeNote(taskToNote(task)));
     return task;
   }
 
   async saveTask(task: Task): Promise<void> {
     const note = taskToNote(task);
-    const file = this.file(this.taskPath(task.id));
+    const file = this.taskFile(task.id);
     if (!file) {
       await this.ensureFolder(this.path('tasks'));
-      await this.app.vault.create(this.taskPath(task.id), composeNote(note));
+      await this.app.vault.create(this.shelfPath('tasks', task.id), composeNote(note));
       return;
     }
     await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
       Object.assign(frontmatter, note.frontmatter);
     });
     await this.app.vault.process(file, (content) => withBody(content, note.body));
+  }
+
+  /**
+   * Only the notes that sit directly on a shelf, because those are the only ones `moveTask` can
+   * move. A note the person filed in a subfolder of `tasks/` is still read as a task and its name
+   * still counts as taken, but it is never offered for a move that would fail.
+   */
+  async loadShelves(): Promise<Shelves> {
+    return { tasks: this.namesDirectlyIn(this.path('tasks')), archive: this.namesDirectlyIn(this.path('archive')) };
+  }
+
+  /** Obsidian's own rename does the move, which is what keeps links to the note pointing at it. */
+  async moveTask(id: string, shelf: Shelf): Promise<boolean> {
+    const file = this.file(this.shelfPath(otherShelf(shelf), id));
+    if (!file || holdsId(this.shelfIds(shelf), id)) return false;
+    try {
+      await this.ensureFolder(this.path(shelf));
+      await this.app.fileManager.renameFile(file, this.shelfPath(shelf, id));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async loadTray(): Promise<string[]> {
@@ -147,7 +176,28 @@ export class VaultStore implements Store {
   }
 
   async appendLog(day: Day, line: string): Promise<void> {
-    await this.appendLine(this.path('log', `${day}.md`), `- ${line}`);
+    await this.changeNote(this.monthLogPath(day), (text) => withLogLine(text, day, line));
+  }
+
+  async loadDailyLogs(): Promise<Day[]> {
+    return dailyLogDays(this.namesDirectlyIn(this.path('log')));
+  }
+
+  /**
+   * The day's note goes to the vault's own `.trash` folder, whatever the person chose for deleted
+   * files, so it can always be brought back; and only once its lines are safely in the month's note.
+   */
+  async mergeDailyLog(day: Day): Promise<boolean> {
+    const file = this.file(this.path('log', `${day}.md`));
+    if (!file) return false;
+    try {
+      const lines = carriedLines(await this.app.vault.read(file));
+      if (lines.length > 0) await this.changeNote(this.monthLogPath(day), (text) => withDayLines(text, day, lines));
+      await this.app.vault.trash(file, false);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   // --- File helpers ----------------------------------------------------------
@@ -161,9 +211,37 @@ export class VaultStore implements Store {
     return found instanceof TFile ? found : null;
   }
 
-  private taskFiles(): TFile[] {
-    const prefix = `${this.path('tasks')}/`;
+  private shelfPath(shelf: Shelf, id: string): string {
+    return this.path(shelf, `${id}.md`);
+  }
+
+  private monthLogPath(day: Day): string {
+    return this.path('log', `${logNoteName(day)}.md`);
+  }
+
+  /** The names of the notes in this folder itself, leaving out any in folders inside it. */
+  private namesDirectlyIn(folder: string): string[] {
+    return this.app.vault.getMarkdownFiles().filter((file) => file.parent?.path === folder).map((file) => file.basename);
+  }
+
+  private shelfFiles(shelf: Shelf): TFile[] {
+    const prefix = `${this.path(shelf)}/`;
     return this.app.vault.getMarkdownFiles().filter((file) => file.path.startsWith(prefix));
+  }
+
+  private shelfIds(shelf: Shelf): string[] {
+    return this.shelfFiles(shelf).map((file) => file.basename);
+  }
+
+  /** The task's note on whichever shelf it is; when both hold one, the note under `tasks` is the task. */
+  private taskFile(id: string): TFile | null {
+    return this.file(this.shelfPath('tasks', id)) ?? this.file(this.shelfPath('archive', id));
+  }
+
+  /** Every note that is a task, from both shelves, with an archive note left out when `tasks` has one of the same name. */
+  private taskFiles(): TFile[] {
+    const unshadowed = new Set(withoutShadowed(this.shelfIds('archive'), this.shelfIds('tasks')));
+    return [...this.shelfFiles('tasks'), ...this.shelfFiles('archive').filter((file) => unshadowed.has(file.basename))];
   }
 
   private async readOrEmpty(path: string): Promise<string> {
@@ -180,15 +258,20 @@ export class VaultStore implements Store {
 
   /** Adds one line to a note, creating the note and its folder when needed. */
   private async appendLine(path: string, line: string): Promise<void> {
+    await this.changeNote(path, (content) =>
+      content === '' || content.endsWith('\n') ? `${content}${line}\n` : `${content}\n${line}\n`,
+    );
+  }
+
+  /** Rewrites a note's text, starting from an empty note, made with its folder, when there is none yet. */
+  private async changeNote(path: string, change: (content: string) => string): Promise<void> {
     const file = this.file(path);
     if (!file) {
       await this.ensureFolder(path.slice(0, path.lastIndexOf('/')));
-      await this.app.vault.create(path, `${line}\n`);
+      await this.app.vault.create(path, change(''));
       return;
     }
-    await this.app.vault.process(file, (content) =>
-      content === '' || content.endsWith('\n') ? `${content}${line}\n` : `${content}\n${line}\n`,
-    );
+    await this.app.vault.process(file, change);
   }
 }
 

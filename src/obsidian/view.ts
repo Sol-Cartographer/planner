@@ -68,6 +68,16 @@ export class FocusView extends ItemView {
     await this.session?.capture(thought, source);
   }
 
+  /** Puts the tidy question on screen, or tidies at once after an earlier yes. False when there is nothing to tidy. */
+  async offerTidy(): Promise<boolean> {
+    return (await this.session?.offerTidy()) ?? false;
+  }
+
+  /** Opens Look, the sheet that changes the design, theme, shape and font. */
+  openLook(): void {
+    this.session?.openSheet('look');
+  }
+
   /** Starts a fresh day if the date has changed while the tab was left open. */
   async rollOver(): Promise<void> {
     await this.session?.rollOver();

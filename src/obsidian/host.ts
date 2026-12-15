@@ -3,6 +3,7 @@ import type { App } from 'obsidian';
 
 import { createProvider } from '../ai/index.ts';
 import { handoffAddress } from '../core/handoff.ts';
+import type { TidyConsent } from '../core/tidy.ts';
 import type { AiProvider, PostJson } from '../ai/provider.ts';
 import type { Look, Settings } from '../settings.ts';
 import type { VaultStore } from '../store/vault.ts';
@@ -40,24 +41,32 @@ export function notify(title: string, body: string): void {
   }
 }
 
+/** What the host is given by the plugin, which owns the settings file and knows its own version. */
+export interface HostContext {
+  settings: () => Settings;
+  /** The plugin's version, from its manifest. */
+  version: string;
+  saveLook: (look: Look) => void;
+  saveTidyConsent: (consent: TidyConsent) => void;
+}
+
 /** What a Focus session needs from Obsidian. */
-export function createHost(
-  app: App,
-  store: VaultStore,
-  settings: () => Settings,
-  saveLook: (look: Look) => void,
-): Host {
+export function createHost(app: App, store: VaultStore, context: HostContext): Host {
+  const { settings } = context;
   return {
     now: () => new Date(),
     notify,
     openTask: (id) => void app.workspace.openLinkText(store.taskPath(id), '', 'tab'),
     openNote: (path) => void app.workspace.openLinkText(path, '', 'tab'),
-    saveLook,
+    saveLook: context.saveLook,
     assistant: (): AiProvider | null => createProvider(settings().ai, postJson),
     timerStarted: (seconds) => {
       // Opening the address leaves Obsidian for the Shortcuts app, which sends the person back when it is done.
       const address = handoffAddress(settings().shortcut, Platform.isMobile, seconds);
       if (address !== null) window.open(address);
     },
+    version: () => context.version,
+    tidyConsent: () => settings().tidy,
+    saveTidyConsent: context.saveTidyConsent,
   };
 }

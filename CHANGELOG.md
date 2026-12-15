@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0
+
+The vault tidy: Focus keeps its own folder in order, so your graph and search stay yours.
+
+- **Finished tasks move to `archive/`.** The note moves whole, under the same name, the moment the
+  task is finished. To reopen one, clear its `done` property; Focus puts it back under `tasks/`.
+- **The log is one note per month**, with a heading per day, written in plain words so it never
+  makes a link or a tag.
+- **One question before anything that already exists is moved.** It says how many finished notes
+  and daily logs there are and that nothing is deleted. "Not now" leaves everything alone and is
+  asked again at most once per version; the command "Tidy the Focus folder" asks whenever you like.
+- Focus never changes Obsidian's own settings. The README describes the two that hide the archive
+  and the log from search and the graph.
+- **Look is always in reach.** Every design shows it in its first screen (in Folio it was only at
+  the foot of the page), and the command "Focus: Look" opens it from anywhere.
+
 ## 0.3.0
 
 - **Keep going.** The win screen offers 25 more minutes on the same card, counted and paid like a

@@ -16,6 +16,9 @@ import { VaultStore } from './store/vault.ts';
 /** How often to look for a reminder that has come due. */
 const ALERT_CHECK_MS = 30_000;
 
+/** True both when nothing was ever out of place and when opening the tab has just tidied quietly. */
+const ALREADY_TIDY = 'The Focus folder is already tidy.';
+
 /**
  * Focus for Obsidian.
  *
@@ -32,8 +35,11 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   override async onload(): Promise<void> {
     this.config = withDefaults((await this.loadData()) as Partial<Settings> | null);
     this.store = new VaultStore(this.app, () => this.config.folder);
-    const host = createHost(this.app, this.store, () => this.config, (look) => {
-      void this.updateSettings((settings) => (settings.look = look));
+    const host = createHost(this.app, this.store, {
+      settings: () => this.config,
+      version: this.manifest.version,
+      saveLook: (look) => void this.updateSettings((settings) => (settings.look = look)),
+      saveTidyConsent: (consent) => void this.updateSettings((settings) => (settings.tidy = consent)),
     });
 
     this.registerView(VIEW_TYPE, (leaf) => new FocusView(leaf, { store: this.store, host, settings: () => this.config }));
@@ -60,6 +66,9 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       name: 'Reload from notes',
       callback: () => this.views().forEach((view) => void view.reload()),
     });
+
+    this.addCommand({ id: 'tidy', name: 'Tidy the Focus folder', callback: () => void this.offerTidy() });
+    this.addCommand({ id: 'look', name: 'Look', callback: () => void this.openLook() });
 
     this.registerObsidianProtocolHandler(FOCUS_ACTION, (parameters) => void this.openFromAddress(parameters));
     this.registerInterval(window.setInterval(() => void this.checkAlerts(), ALERT_CHECK_MS));
@@ -88,6 +97,22 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     const leaf = existing ?? this.app.workspace.getLeaf('tab');
     if (!existing) await leaf.setViewState({ type: VIEW_TYPE, active: true });
     await this.app.workspace.revealLeaf(leaf);
+  }
+
+  /**
+   * The command that asks the tidy question whatever was answered before. The question is put in
+   * the Focus tab, so the tab is opened first; with nothing left out of place a notice says so.
+   */
+  private async offerTidy(): Promise<void> {
+    await this.openView();
+    const offered = (await this.views()[0]?.offerTidy()) ?? false;
+    if (!offered) new Notice(ALREADY_TIDY);
+  }
+
+  /** The command that opens Look from anywhere. The sheet is drawn in the Focus tab, so the tab is opened first. */
+  private async openLook(): Promise<void> {
+    await this.openView();
+    this.views()[0]?.openLook();
   }
 
   /**
