@@ -33,7 +33,9 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   there is room and is put away otherwise; the card on screen never moves.
 - **Full mode:** today's run, appointments (with a form to add one), start-by
   dates, how dreaded tasks really felt, the island, and everything put away.
-- **Look:** sixteen colour themes and the three layouts, switchable at any time.
+- **Look:** four separate choices, switchable at any time: six designs (Instrument,
+  Lantern, Cove, Folio, Sill, Brace), twenty-five colour themes, nine button
+  shapes and nine fonts. A theme brings its own font, which you can override.
 - **Assistant (optional):** Claude, OpenAI, Gemini or a local model, with your
   own key. It gives a new task its first step, estimate and any date it
   mentions, and makes a step smaller when you are stuck. Without it, the first

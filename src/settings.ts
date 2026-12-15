@@ -4,7 +4,7 @@ import type { AiSettings } from './ai/provider.ts';
  * The home-screen designs. The first three follow the owner's brief for physical depth;
  * Folio and those after it were each drawn from a blank page.
  */
-export type LayoutId = 'instrument' | 'lantern' | 'cove' | 'folio' | 'brace';
+export type LayoutId = 'instrument' | 'lantern' | 'cove' | 'folio' | 'brace' | 'sill';
 
 /** Everything about how Focus looks. Switchable at any time from the Look sheet. */
 export interface Look {

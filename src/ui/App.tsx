@@ -3,16 +3,21 @@ import { Cove } from './calm/Cove.tsx';
 import { Folio } from './calm/Folio.tsx';
 import { Instrument } from './calm/Instrument.tsx';
 import { Lantern } from './calm/Lantern.tsx';
+import { Sill } from './calm/Sill.tsx';
 import { useCalm } from './calm/model.ts';
 import type { CalmModel } from './calm/model.ts';
 import { Full } from './Full.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { CalmSheets } from './parts.tsx';
+import type { LayoutId } from '../settings.ts';
 import type { FocusSession } from './session.ts';
 import { fontInEffect } from './fonts.ts';
 import { shapeById } from './shapes.ts';
 import { themeById, themeStyle } from './themes.ts';
+
+/** Designs that show "I'm stuck" and Capture inside their own layout instead of as bottom sheets. */
+const DRAWS_OWN_SHEETS: ReadonlySet<LayoutId> = new Set(['instrument', 'sill']);
 
 /**
  * The root of the Focus view. It applies the theme and layout to one wrapping
@@ -51,8 +56,8 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
         )}
       </div>
 
-      {/* Instrument shows stuck and capture on its own display; the other layouts use sheets. */}
-      {state.mode === 'calm' && state.look.layout !== 'instrument' && (
+      {/* Instrument and Sill show stuck and capture in place; the other designs use sheets. */}
+      {state.mode === 'calm' && !DRAWS_OWN_SHEETS.has(state.look.layout) && (
         <CalmSheets model={model} />
       )}
 
@@ -87,6 +92,8 @@ function Calm({ model }: { model: CalmModel }) {
       return <Folio model={model} />;
     case 'brace':
       return <Brace model={model} />;
+    case 'sill':
+      return <Sill model={model} />;
     case 'instrument':
       return <Instrument model={model} />;
   }

@@ -5,8 +5,7 @@ starts here. Keep this file current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- Released: 0.1.0 and 0.1.1 on GitHub (private repo, `main`). 0.2.0 is being finished: see
-  "In flight" below.
+- Released: 0.1.0, 0.1.1 and 0.2.0 on GitHub (private repo, `main`). Nothing is uncommitted.
 - The owner installed 0.1.0 in their vault and could not get going; 0.1.1 fixed the causes. They
   have not yet reinstalled, so nothing after 0.1.0 has been used by a person in Obsidian.
 - Confirmed in the real Obsidian on the Mac: the plugin loads, opens, creates and opens a task.
@@ -14,13 +13,14 @@ starts here. Keep this file current and short; replace it, do not append to it.
   designs other than Instrument, and anything on the iPhone.
 - The assistant has never made a live call.
 
-## In flight
+## Checked only lightly
 
-- Folio and Brace are wired in and looked right in the preview at phone width. Neither has been
-  checked while running, on the win screen, when empty, or in a wide pane.
-- Sill is being built by a worker into `src/ui/calm/Sill.tsx` and `src/styles/sill.css`. When
-  those exist: add it the way `docs/architecture.md` describes, check it, then release 0.2.0.
-- Uncommitted work is everything since 0.1.1.
+- Folio, Sill and Brace (0.2.0) were each built by a worker from its designer's specification in
+  `council/`, and each was looked at once in the preview: the waiting card, at phone width, in one
+  theme. None has been checked while running, on the win screen, when empty, in a wide pane, with
+  the other themes, or with a button shape or font applied. Do that first, starting from
+  `?empty=1`, and fix what it turns up.
+- The button-shape and font choices have tests for their data but were not looked at on screen.
 
 ## What the owner asked for last
 
@@ -35,7 +35,8 @@ script themselves in their own terminal, passing the vault's path, then reloads 
 
 ## Known rough edges
 
-- In a design without the Calm / Full switch (Folio, Brace), the fuller view is reached from
-  "see all" or its own sections; check each still offers the Look sheet.
+- Folio, Sill and Brace have no Calm / Full switch; each carries its own sections instead and
+  keeps a Look link. Sill and Brace also have no energy control, so the day's size cannot be
+  changed from them.
 - The time-until line refreshes only when the screen redraws.
 - `Brace` uses a `ResizeObserver` to draw its brace; watch it in Obsidian on iPhone.
