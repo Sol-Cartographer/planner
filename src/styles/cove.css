@@ -1,0 +1,141 @@
+/*
+ * Cove (Astra): a single soft card. Its top is a small waterscape where a
+ * paper boat crosses to the island as the timer runs; the rest is plain,
+ * rounded and quiet.
+ */
+
+.focus {
+  .cove {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    justify-content: center;
+    width: min(100%, 560px);
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 0 16px 8px;
+    font-family: var(--font-round);
+  }
+
+  .cove__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+  }
+
+  .cove .focus-key {
+    --travel: 3px;
+
+    border-radius: 999px;
+    font-family: var(--font-round);
+  }
+
+  .cove__card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 30px;
+    background: var(--body);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 24px 56px rgb(0 0 0 / 0.28),
+      0 4px 10px rgb(0 0 0 / 0.16);
+  }
+
+  .cove__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px 20px 16px;
+  }
+
+  .cove .focus-face__title {
+    margin-top: 6px;
+    font: 700 28px/34px var(--font-round);
+    letter-spacing: -0.01em;
+  }
+
+  .cove .focus-face__step {
+    margin-top: 6px;
+    padding: 14px 16px;
+    border-top: 0;
+    border-radius: 16px;
+    background: var(--well);
+    box-shadow: inset 0 1px 3px var(--well-shade);
+  }
+
+  .cove .focus-face__step > p:not(.focus-small) {
+    font: 600 18px/24px var(--font-round);
+  }
+
+  .cove__start {
+    --travel: 4px;
+
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-height: 64px;
+    border-radius: 24px;
+    font-size: 18px;
+  }
+
+  .cove__energy {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Chosen energy is outlined, not pushed in, so it cannot be mistaken for a fault light. */
+  .cove .focus-energy__key[aria-pressed='true'] {
+    box-shadow:
+      inset 0 0 0 2px var(--accent),
+      0 var(--travel) 0 var(--key-wall),
+      0 calc(var(--travel) + 6px) 12px -3px var(--cast);
+    transform: none;
+  }
+
+  /* --- The waterscape --------------------------------------------------- */
+
+  .focus-crossing {
+    display: block;
+    width: 100%;
+    height: 108px;
+  }
+
+  .focus-crossing__sky {
+    fill: var(--glass);
+  }
+
+  .focus-crossing__water {
+    fill: color-mix(in srgb, var(--glass) 82%, var(--glass-ink));
+  }
+
+  .focus-crossing__far {
+    fill: color-mix(in srgb, var(--glass) 62%, var(--glass-ink));
+  }
+
+  .focus-crossing__near {
+    fill: color-mix(in srgb, var(--glass) 40%, var(--glass-ink));
+    stroke: color-mix(in srgb, var(--glass) 40%, var(--glass-ink));
+  }
+
+  .focus-crossing__route {
+    stroke: var(--glass-muted);
+    stroke-width: 1.5;
+  }
+
+  .focus-crossing__shore {
+    fill: var(--body);
+  }
+
+  .focus-crossing__boat,
+  .focus-crossing__reflection {
+    fill: var(--glass-ink);
+    transition: transform 1s linear;
+  }
+
+  .focus-crossing__reflection {
+    opacity: 0.35;
+  }
+}

@@ -1,0 +1,287 @@
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+
+import { shortDate } from '../core/dates.ts';
+import { dreadRecord } from '../core/dread.ts';
+import { nextStage, stars, structures } from '../core/island.ts';
+import { isOpen } from '../core/rank.ts';
+import { upcoming } from '../core/startby.ts';
+import type { RunCard } from '../core/types.ts';
+import { Brand } from './calm/Face.tsx';
+import { useSession } from './calm/model.ts';
+import { durationText, minutesText } from './format.ts';
+import { ModeSwitch } from './parts.tsx';
+import { IslandScene } from './scenes.tsx';
+import type { FocusSession, SessionState } from './session.ts';
+
+/** How many rows the two list modules show before they would start to feel like a backlog. */
+const LIST_LIMIT = 4;
+
+const ROLE_LABEL: Record<RunCard['role'], string> = { warmUp: 'Warm-up', main: 'Main', bonus: 'Bonus' };
+
+/**
+ * Full mode: the wider view. Today's run, real appointments, start-by dates,
+ * how dreaded tasks really felt, the island and the tray.
+ */
+export function Full({ session, hardStop }: { session: FocusSession; hardStop: string }) {
+  const state = useSession(session);
+  const waiting = state.tasks.filter((task) => isOpen(task) && task.waitingOn !== null);
+
+  return (
+    <div class="full">
+      <header class="full__top">
+        <Brand />
+        <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
+        <QuickCapture onSave={(thought) => void session.capture(thought)} />
+        <button type="button" class="focus-key" onClick={() => session.openSheet('look')}>
+          Look
+        </button>
+      </header>
+
+      <div class="full__row">
+        <RunModule state={state} session={session} />
+        <ClockModule state={state} hardStop={hardStop} />
+      </div>
+
+      <div class="full__row">
+        <StartByModule state={state} />
+        <FeltModule state={state} />
+        <IslandModule state={state} />
+      </div>
+
+      {waiting.length > 0 && (
+        <Module title="Waiting on others" note="These cannot be started until what you need arrives.">
+          <ul class="full__list">
+            {waiting.map((task) => (
+              <li class="full__line">
+                <div>
+                  <span class="full__strong">{task.title}</span>
+                  <span class="focus-small">From {task.waitingOn}</span>
+                </div>
+                <button type="button" class="focus-key" onClick={() => void session.gotIt(task)}>
+                  Got it
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Module>
+      )}
+
+      <TrayModule state={state} session={session} />
+    </div>
+  );
+}
+
+function Module({
+  title,
+  note,
+  glass = false,
+  wide = false,
+  children,
+}: {
+  title: string;
+  note?: string;
+  glass?: boolean;
+  wide?: boolean;
+  children: ComponentChildren;
+}) {
+  return (
+    <section class={`full__module ${glass ? 'focus-glass' : 'focus-well'}`} data-wide={wide}>
+      <div class="full__head">
+        <h2 class="full__title">{title}</h2>
+        {note && <p class="focus-small">{note}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function QuickCapture({ onSave }: { onSave: (thought: string) => void }) {
+  const [draft, setDraft] = useState('');
+  const submit = (event: Event) => {
+    event.preventDefault();
+    onSave(draft);
+    setDraft('');
+  };
+  return (
+    <form class="focus-well full__capture" onSubmit={submit}>
+      <label class="focus-legend" for="focus-quick-capture">
+        Catch
+      </label>
+      <input
+        id="focus-quick-capture"
+        class="focus-input"
+        type="text"
+        value={draft}
+        placeholder="Anything on your mind"
+        autocomplete="off"
+        onInput={(event) => setDraft(event.currentTarget.value)}
+      />
+      <button type="submit" class="focus-key focus-key--accent">
+        Catch it
+      </button>
+    </form>
+  );
+}
+
+function RunModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  return (
+    <Module title="Today's run" note="Sized by today's energy. Nothing else is asked of today." wide>
+      {state.run.length === 0 ? (
+        <p class="focus-small">Nothing is waiting. Catch a thought and it becomes your first card.</p>
+      ) : (
+        <div class="full__cards">
+          {state.run.map((card, index) => (
+            <article class="full__card" data-current={index === state.position} data-done={index < state.position}>
+              <span class="focus-legend">
+                {index + 1} · {ROLE_LABEL[card.role]} · {minutesText(card.seconds)}
+              </span>
+              <h3 class="full__card-title">{card.task.title}</h3>
+              <p class="full__card-step">{card.step}</p>
+              {card.dreaded && (
+                <p class="focus-small full__flag">
+                  <span class="focus-brand__lamp" aria-hidden="true" />
+                  It keeps slipping, so today it is only a look.
+                </p>
+              )}
+              <button
+                type="button"
+                class={`focus-key ${index === state.position ? 'focus-key--accent' : ''}`}
+                disabled={index < state.position}
+                onClick={() => session.show(index)}
+              >
+                {index < state.position ? 'Done for today' : 'Open'}
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+    </Module>
+  );
+}
+
+function ClockModule({ state, hardStop }: { state: SessionState; hardStop: string }) {
+  const rows = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
+  return (
+    <Module title="On the clock" note="Only real appointments." glass>
+      <ul class="full__list full__clock">
+        {rows.map((appointment) => (
+          <li class="full__time-row">
+            <span class="full__time">{appointment.time}</span>
+            <span>{appointment.title}</span>
+          </li>
+        ))}
+        <li class="full__time-row">
+          <span class="full__time">{hardStop}</span>
+          <span>Hard stop</span>
+        </li>
+      </ul>
+      <p class="focus-small">The run fits around these. Nothing is planned after the hard stop.</p>
+    </Module>
+  );
+}
+
+function StartByModule({ state }: { state: SessionState }) {
+  const rows = upcoming(state.tasks, state.today, LIST_LIMIT);
+  return (
+    <Module title="Start by" note="Worked back from the due date and how long it takes.">
+      {rows.length === 0 ? (
+        <p class="focus-small">Nothing has a due date yet.</p>
+      ) : (
+        <ul class="full__list">
+          {rows.map((row) => (
+            <li class="full__line">
+              <div>
+                <span class="full__strong">{row.task.title}</span>
+                <span class="focus-small">
+                  Due {shortDate(row.task.due as string)} · about {durationText(row.task.minutes)}
+                </span>
+              </div>
+              <span class="full__chip" data-late={row.late}>
+                {row.late ? 'Now' : shortDate(row.startBy)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Module>
+  );
+}
+
+function FeltModule({ state }: { state: SessionState }) {
+  const record = dreadRecord(state.tasks, LIST_LIMIT);
+  return (
+    <Module title="How it really felt" note="What you expected against what it was, out of 10.">
+      {record.entries.length === 0 ? (
+        <p class="focus-small">It fills in as you face things you were dreading.</p>
+      ) : (
+        <div class="full__felt">
+          {record.entries.map((entry) => (
+            <div class="full__felt-row">
+              <span class="full__strong">{entry.title}</span>
+              <Bar label="Expected" value={entry.expected} />
+              <Bar label="Felt" value={entry.felt} accent />
+            </div>
+          ))}
+          <p class="focus-small">
+            Across these you expected {record.averageExpected} and it felt like {record.averageFelt}.
+          </p>
+        </div>
+      )}
+    </Module>
+  );
+}
+
+function Bar({ label, value, accent = false }: { label: string; value: number; accent?: boolean }) {
+  return (
+    <div class="full__bar" role="img" aria-label={`${label}: ${value} out of 10`}>
+      <span class="focus-legend">{label}</span>
+      <div class="full__bar-track">
+        <div class="full__bar-fill" data-accent={accent} style={{ width: `${value * 10}%` }} />
+      </div>
+      <span class="full__bar-value">{value}</span>
+    </div>
+  );
+}
+
+function IslandModule({ state }: { state: SessionState }) {
+  const next = nextStage(state.progress.timber);
+  return (
+    <Module title="The island" note={`Timber ${state.progress.timber} · Stone ${state.progress.stone}`} glass>
+      <IslandScene structures={structures(state.progress.timber)} stars={stars(state.progress.stone)} />
+      <p class="focus-small">
+        {next ? `${next.timberNeeded} timber to the next part of the ${next.structure.name.toLowerCase()}. ` : ''}
+        Nothing here decays. A quiet week just leaves the fire lit.
+      </p>
+    </Module>
+  );
+}
+
+function TrayModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  return (
+    <Module title="The tray" note="Caught, not sorted yet.">
+      {state.tray.length === 0 ? (
+        <p class="focus-small">Empty. Anything you catch lands here.</p>
+      ) : (
+        <ul class="full__tray">
+          {state.tray.map((thought) => (
+            <li class="full__thought">
+              <span>{thought}</span>
+              <button type="button" class="focus-link" onClick={() => void session.makeTask(thought)}>
+                Make a task
+              </button>
+              <button type="button" class="focus-link" aria-label={`Drop “${thought}”`} onClick={() => void session.dropThought(thought)}>
+                Drop
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {state.tray.length > 0 && (
+        <button type="button" class="focus-key" disabled={state.sorting} onClick={() => void session.sortTray()}>
+          {state.sorting ? 'Sorting…' : 'Sort with the assistant'}
+        </button>
+      )}
+    </Module>
+  );
+}

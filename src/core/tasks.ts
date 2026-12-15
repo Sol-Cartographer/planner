@@ -1,0 +1,129 @@
+/**
+ * Creating a task and every change that can be made to one.
+ *
+ * Each function returns a new task and leaves the one it was given untouched,
+ * so a screen can keep showing the old task until the new one is saved.
+ */
+
+import { addDays, parseDay } from './dates.ts';
+import type { Day, Task, TaskDraft } from './types.ts';
+
+/** The estimate given to a task that came without a usable one. */
+export const DEFAULT_MINUTES = 25;
+
+/** The first step given to a task that came without one. Small enough to always be possible. */
+export const DEFAULT_STEP = 'Open it and look for two minutes.';
+
+/** How long "put away" hides a task before it is shown again. */
+export const PUT_AWAY_DAYS = 3;
+
+/** The range of a task estimate: five minutes to eight hours. */
+export const MIN_MINUTES = 5;
+export const MAX_MINUTES = 480;
+
+/** The range of the "how bad" ratings. */
+export const MIN_RATING = 1;
+export const MAX_RATING = 10;
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function roundWithin(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function trimmedOrNull(text: string | null | undefined): string | null {
+  const trimmed = (text ?? '').trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * A usable estimate: a whole number of minutes within the allowed range.
+ * Anything that is not a number becomes the default, so a bad estimate from a
+ * person or a model can never break the ranking.
+ */
+export function cleanMinutes(value: unknown): number {
+  return isFiniteNumber(value) ? roundWithin(value, MIN_MINUTES, MAX_MINUTES) : DEFAULT_MINUTES;
+}
+
+/** A usable rating: a whole number from 1 to 10, or null when the value is not a number. */
+export function cleanRating(value: unknown): number | null {
+  return isFiniteNumber(value) ? roundWithin(value, MIN_RATING, MAX_RATING) : null;
+}
+
+/**
+ * A complete task from a draft.
+ * Every field is filled and tidied here, in one place, so the rest of the app
+ * never meets a half-made task: text is trimmed, the estimate is brought into
+ * range, a missing step becomes the default one, a nameless task takes its id
+ * as title, and a due date that is not a real day is dropped.
+ */
+export function newTask(draft: TaskDraft, id: string, today: Day): Task {
+  return {
+    id,
+    title: trimmedOrNull(draft.title) ?? id,
+    why: trimmedOrNull(draft.why) ?? '',
+    step: trimmedOrNull(draft.step) ?? DEFAULT_STEP,
+    minutes: cleanMinutes(draft.minutes),
+    due: draft.due ? parseDay(draft.due) : null,
+    reviewOn: null,
+    waitingOn: trimmedOrNull(draft.waitingOn),
+    created: today,
+    done: null,
+    deferrals: 0,
+    lastDeferred: null,
+    flaggedDread: false,
+    expected: null,
+    felt: null,
+    starts: 0,
+    lastStarted: null,
+    pickUp: '',
+  };
+}
+
+/**
+ * Counts one skip of the task.
+ * At most one per day: skipping the same card several times in one sitting is
+ * a single act of avoidance and must not mark the task as dreaded on its own.
+ */
+export function deferTask(task: Task, today: Day): Task {
+  if (task.lastDeferred === today) return { ...task };
+  return { ...task, deferrals: task.deferrals + 1, lastDeferred: today };
+}
+
+/**
+ * Hides the task until a review day, `days` from today.
+ * Putting away is a decision, not a skip, so it does not count as a deferral.
+ */
+export function putAway(task: Task, today: Day, days: number = PUT_AWAY_DAYS): Task {
+  return { ...task, reviewOn: addDays(today, days) };
+}
+
+/** Records that a timer was started on the task today. */
+export function startTask(task: Task, today: Day): Task {
+  return { ...task, starts: task.starts + 1, lastStarted: today };
+}
+
+/** Marks the task as finished today. */
+export function finishTask(task: Task, today: Day): Task {
+  return { ...task, done: today };
+}
+
+/**
+ * Clears who the task was waiting on.
+ * Getting what you waited for makes the task active again; it does not finish it.
+ */
+export function receiveWaiting(task: Task): Task {
+  return { ...task, waitingOn: null };
+}
+
+/** Records how bad the user expects the task to feel, 1 to 10. */
+export function rateExpected(task: Task, value: number): Task {
+  return { ...task, expected: cleanRating(value) };
+}
+
+/** Records how the task actually felt, 1 to 10, to set against what was expected. */
+export function rateFelt(task: Task, value: number): Task {
+  return { ...task, felt: cleanRating(value) };
+}

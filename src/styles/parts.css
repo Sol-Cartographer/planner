@@ -1,0 +1,345 @@
+/* The pieces every layout shares. Layouts restyle them; these are the defaults. */
+
+.focus {
+  /* --- Brand ---------------------------------------------------------- */
+
+  .focus-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--text);
+    font: 600 13px/1 var(--font-mono);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .focus-brand__lamp {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow:
+      0 0 0 2px rgb(0 0 0 / 0.14),
+      0 0 8px var(--accent);
+  }
+
+  /* --- Calm / Full switch ---------------------------------------------- */
+
+  .focus-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--well);
+    box-shadow:
+      inset 0 2px 4px var(--well-shade),
+      0 1px 0 var(--body-rim);
+  }
+
+  .focus-switch__side {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 11px;
+    color: var(--muted);
+    font: 600 11px/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .focus-switch__side[aria-pressed='true'] {
+    background: linear-gradient(180deg, var(--key-top), var(--key));
+    box-shadow:
+      inset 0 1px 0 var(--key-rim),
+      0 2px 0 var(--key-wall),
+      0 3px 6px var(--cast);
+    color: var(--ink);
+  }
+
+  /* --- Energy ---------------------------------------------------------- */
+
+  .focus-energy {
+    display: flex;
+    gap: 8px;
+  }
+
+  .focus-energy__key {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  /* Unlit until its key is the one latched down. */
+  .focus-energy__lamp {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+
+  .focus-energy__key[aria-pressed='true'] .focus-energy__lamp {
+    background: var(--accent);
+    box-shadow: 0 0 7px var(--accent);
+  }
+
+  .focus-energy__cards {
+    color: var(--muted);
+    font: 500 12px/1 var(--font-mono);
+  }
+
+  /* --- The card's face -------------------------------------------------- */
+
+  .focus-face {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .focus-face__status {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-muted);
+    font: 500 11px/1.25 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .focus-face__aside {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .focus-face__title {
+    margin-top: 14px;
+    font: 600 30px/1.1 var(--font-ui);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .focus-face__open {
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+  }
+
+  .focus-face__open:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .focus-face__why {
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+
+  .focus-face__clock {
+    margin-top: 8px;
+    font: 500 56px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+  }
+
+  .focus-face__step {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .focus-face__step > p:not(.focus-small) {
+    font: 500 17px/1.35 var(--font-ui);
+  }
+
+  /* A pick-up note can be long; the card shows its start and the note holds the rest. */
+  .focus-face__step > .focus-small {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* --- Stuck, capture, feelings, win ------------------------------------ */
+
+  .focus-stuck {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .focus-stuck__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    color: var(--text);
+    font: 500 15px/1.2 var(--font-ui);
+    transition: background-color 80ms ease-out;
+  }
+
+  .focus-stuck__option:active {
+    background: color-mix(in srgb, var(--text) 16%, transparent);
+  }
+
+  .focus-capture {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .focus-capture__row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .focus-capture__row .focus-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .focus-scale {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .focus-scale__row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .focus-scale__choice {
+    flex: 1;
+    min-height: 44px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    color: var(--text);
+    font: 600 12px/1 var(--font-ui);
+    text-align: center;
+  }
+
+  .focus-scale__choice[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .focus-win {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .focus-win__reward {
+    font: 700 30px/1.1 var(--font-ui);
+    letter-spacing: -0.02em;
+  }
+
+  .focus-win > .focus-key {
+    align-self: stretch;
+    margin-top: 4px;
+  }
+
+  /* --- Actions and footer ------------------------------------------------ */
+
+  .focus-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .focus-actions > .focus-key {
+    flex: 1;
+    padding: 0 6px;
+  }
+
+  .focus-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--muted);
+    font: 500 11px/1.25 var(--font-mono);
+    letter-spacing: 0.1em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .focus-foot .focus-link {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  /* --- Bottom sheet ------------------------------------------------------ */
+
+  .focus-sheet {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .focus-sheet__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.5);
+  }
+
+  .focus-sheet__panel {
+    --text: var(--ink);
+    --text-muted: var(--muted);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(100%, 620px);
+    max-height: 88%;
+    margin: 0 auto;
+    padding: 18px 18px 24px;
+    overflow-y: auto;
+    border-radius: 26px 26px 0 0;
+    background: linear-gradient(180deg, var(--body-top), var(--body));
+    box-shadow:
+      inset 0 1px 0 var(--body-rim),
+      0 -18px 40px rgb(0 0 0 / 0.45);
+    color: var(--ink);
+    animation: focus-rise 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .focus-sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .focus-sheet__title {
+    font: 600 20px/1.2 var(--font-ui);
+    letter-spacing: -0.01em;
+  }
+}
+
+@keyframes focus-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}

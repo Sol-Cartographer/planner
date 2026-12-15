@@ -1,0 +1,12 @@
+/*
+ * Focus styles, in reading order: the shared language first, then the three
+ * Calm layouts, then Full mode and the Look sheet. Every rule is nested under
+ * .focus, so nothing here can reach the rest of Obsidian.
+ */
+@import './base.css';
+@import './parts.css';
+@import './instrument.css';
+@import './lantern.css';
+@import './cove.css';
+@import './full.css';
+@import './look.css';

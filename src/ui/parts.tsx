@@ -1,0 +1,274 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+
+import { STUCK_LABELS } from '../core/stuck.ts';
+import type { Energy, StuckReason } from '../core/types.ts';
+import type { CalmModel } from './calm/model.ts';
+import { rewardText } from './format.ts';
+import type { FocusSession, Mode, Sheet } from './session.ts';
+
+/**
+ * Small pieces shared by every layout. Each layout arranges and styles them
+ * its own way; the behaviour is the same everywhere.
+ */
+
+const ENERGIES: ReadonlyArray<{ id: Energy; label: string; cards: number }> = [
+  { id: 'low', label: 'Low', cards: 1 },
+  { id: 'normal', label: 'Normal', cards: 2 },
+  { id: 'strong', label: 'Strong', cards: 3 },
+];
+
+const STUCK_ORDER: readonly StuckReason[] = ['unclear', 'tooBig', 'scared', 'noEnergy'];
+
+/** How a feeling is asked for: five plain choices, stored as 2 to 10. */
+const FEELINGS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 2, label: 'Barely' },
+  { value: 4, label: 'A bit' },
+  { value: 6, label: 'Medium' },
+  { value: 8, label: 'A lot' },
+  { value: 10, label: 'Awful' },
+];
+
+/** The Calm / Full switch. The selected side sits on a raised thumb. */
+export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+  return (
+    <div class="focus-switch" role="group" aria-label="Mode">
+      {(['calm', 'full'] as const).map((option) => (
+        <button
+          type="button"
+          class="focus-switch__side"
+          aria-pressed={mode === option}
+          onClick={() => onChange(option)}
+        >
+          {option === 'calm' ? 'Calm' : 'Full'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Low, Normal or Strong. The choice sets how many cards today's run holds. */
+export function EnergyPicker({ energy, onChange }: { energy: Energy; onChange: (energy: Energy) => void }) {
+  return (
+    <div class="focus-energy" role="group" aria-label="Energy today">
+      {ENERGIES.map((option) => (
+        <button
+          type="button"
+          class="focus-key focus-energy__key"
+          aria-pressed={energy === option.id}
+          onClick={() => onChange(option.id)}
+        >
+          <span class="focus-energy__lamp" aria-hidden="true" />
+          <span>{option.label}</span>
+          <span class="focus-energy__cards" aria-label={`${option.cards} ${option.cards === 1 ? 'card' : 'cards'}`}>
+            {option.cards}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The four answers to "What is in the way?". */
+export function StuckOptions({ onChoose }: { onChoose: (reason: StuckReason) => void }) {
+  return (
+    <div class="focus-stuck">
+      {STUCK_ORDER.map((reason) => (
+        <button type="button" class="focus-stuck__option" onClick={() => onChoose(reason)}>
+          <span>{STUCK_LABELS[reason].label}</span>
+          <span class="focus-legend">{STUCK_LABELS[reason].hint}</span>
+        </button>
+      ))}
+      <p class="focus-small">Each answer changes the card. None of them is the wrong one.</p>
+    </div>
+  );
+}
+
+/** One field and a Save key. Catching a thought asks for no decisions. */
+export function CaptureForm({ onSave, onCancel }: { onSave: (thought: string) => void; onCancel?: () => void }) {
+  const [draft, setDraft] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), []);
+
+  const submit = (event: Event) => {
+    event.preventDefault();
+    onSave(draft);
+    setDraft('');
+  };
+
+  return (
+    <form class="focus-capture" onSubmit={submit}>
+      <label class="focus-legend" for="focus-capture-input">
+        Catch a thought
+      </label>
+      <div class="focus-capture__row">
+        <input
+          id="focus-capture-input"
+          ref={input}
+          class="focus-input"
+          type="text"
+          value={draft}
+          placeholder="Anything on your mind"
+          autocomplete="off"
+          onInput={(event) => setDraft(event.currentTarget.value)}
+        />
+        <button type="submit" class="focus-key focus-key--accent">
+          Save
+        </button>
+      </div>
+      <p class="focus-small">It waits in the tray and gets sorted later. There is nothing to decide now.</p>
+      {onCancel && (
+        <button type="button" class="focus-link" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
+    </form>
+  );
+}
+
+/** Five choices for how something feels, or is expected to feel. */
+export function FeelingScale({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div class="focus-scale" role="group" aria-label={label}>
+      <span class="focus-legend">{label}</span>
+      <div class="focus-scale__row">
+        {FEELINGS.map((feeling) => (
+          <button
+            type="button"
+            class="focus-scale__choice"
+            aria-pressed={value === feeling.value}
+            onClick={() => onChange(feeling.value)}
+          >
+            {feeling.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Shown after a start or a finish: what was earned, and the two ways to leave the card. */
+export function WinPanel({ model }: { model: CalmModel }) {
+  const { state, card, win, island } = model;
+  return (
+    <div class="focus-win">
+      <span class="focus-legend">That counts</span>
+      <p class="focus-win__reward">{state.reward ? rewardText(state.reward) : 'Done'}</p>
+      <p class="focus-small">
+        {state.reward ? `${state.reward.reason}. ` : ''}
+        {island.nextLine} It stays built whatever tomorrow is like.
+      </p>
+      {card?.dreaded && <FeelingScale label="How did it actually feel?" value={win.felt} onChange={win.setFelt} />}
+      <label class="focus-legend" for="focus-pick-up">
+        Where do you pick this up? (optional)
+      </label>
+      <input
+        id="focus-pick-up"
+        class="focus-input"
+        type="text"
+        value={win.pickUp}
+        placeholder="One line for next time"
+        autocomplete="off"
+        onInput={(event) => win.setPickUp(event.currentTarget.value)}
+      />
+      <button type="button" class="focus-key" onClick={win.finish}>
+        The whole thing is finished
+      </button>
+    </div>
+  );
+}
+
+/** Asked once, before a dreaded task, so the guess can later be set beside how it really felt. */
+export function ExpectedScale({ model }: { model: CalmModel }) {
+  const { card, session, state } = model;
+  if (!card?.dreaded || state.phase !== 'card') return null;
+  const task = state.tasks.find((t) => t.id === card.task.id) ?? card.task;
+  if (task.expected !== null) return null;
+  return <FeelingScale label="How bad do you expect it to feel?" value={null} onChange={(v) => void session.expect(v)} />;
+}
+
+/** A panel that rises from the bottom of the pane. Tapping outside it, or Escape, closes it. */
+export function BottomSheet({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ComponentChildren;
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div class="focus-sheet">
+      <button type="button" class="focus-sheet__backdrop" aria-label="Close" onClick={onClose} />
+      <div class="focus-sheet__panel" role="dialog" aria-label={title}>
+        <div class="focus-sheet__head">
+          <h2 class="focus-sheet__title">{title}</h2>
+          <button type="button" class="focus-link" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The stuck and capture sheets, for the layouts that show them as sheets. */
+export function CalmSheets({ session, sheet }: { session: FocusSession; sheet: Sheet | null }) {
+  if (sheet === 'stuck') {
+    return (
+      <BottomSheet title="What is in the way?" onClose={() => session.closeSheet()}>
+        <StuckOptions onChoose={(reason) => void session.stuck(reason)} />
+      </BottomSheet>
+    );
+  }
+  if (sheet === 'capture') {
+    return (
+      <BottomSheet title="Capture" onClose={() => session.closeSheet()}>
+        <CaptureForm onSave={(thought) => void session.capture(thought)} />
+      </BottomSheet>
+    );
+  }
+  return null;
+}
+
+/** The three small actions under the card. */
+export function SecondaryActions({ model }: { model: CalmModel }) {
+  const { session, card } = model;
+  return (
+    <div class="focus-actions">
+      <button type="button" class="focus-key" disabled={!card} onClick={() => session.openSheet('stuck')}>
+        I'm stuck
+      </button>
+      <button type="button" class="focus-key" disabled={!card} onClick={() => void session.another()}>
+        Another
+      </button>
+      <button type="button" class="focus-key" onClick={() => session.openSheet('capture')}>
+        Capture
+      </button>
+    </div>
+  );
+}
+
+/** What to say when there is no card: either the run is complete, or nothing is waiting at all. */
+export function emptyMessage(model: CalmModel): { title: string; line: string } {
+  return model.state.run.length > 0
+    ? { title: 'Today’s run is done', line: 'Anything more is a bonus. Stopping here is a good day.' }
+    : { title: 'Nothing is waiting', line: 'Catch a thought and it becomes your first card.' };
+}

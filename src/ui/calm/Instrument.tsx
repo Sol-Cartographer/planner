@@ -1,0 +1,64 @@
+import { CaptureForm, EnergyPicker, ModeSwitch, SecondaryActions, StuckOptions } from '../parts.tsx';
+import { Brand, Face, Footer } from './Face.tsx';
+import type { CalmModel } from './model.ts';
+
+/**
+ * Instrument (Fable): a desk instrument. A glass display holds the card, and
+ * everything you press is a key that sits in a well and travels when pushed.
+ * Stuck and capture appear on the display itself, as they would on a device.
+ */
+export function Instrument({ model }: { model: CalmModel }) {
+  const { state, session, primary, runSize } = model;
+
+  return (
+    <div class="instrument">
+      <header class="instrument__top">
+        <Brand />
+        <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
+      </header>
+
+      <section class="focus-glass instrument__display">
+        {state.sheet === 'stuck' ? (
+          <div class="focus-face">
+            <span class="focus-legend">What is in the way?</span>
+            <StuckOptions onChoose={(reason) => void session.stuck(reason)} />
+          </div>
+        ) : state.sheet === 'capture' ? (
+          <div class="focus-face">
+            <CaptureForm onSave={(thought) => void session.capture(thought)} />
+          </div>
+        ) : (
+          <Face model={model} clockIn="body" />
+        )}
+        {state.timer && (
+          <div class="instrument__bar" aria-hidden="true">
+            <div class="instrument__bar-fill" style={{ width: `${model.elapsed * 100}%` }} />
+          </div>
+        )}
+      </section>
+
+      <div class="instrument__energy">
+        <div class="instrument__legend-row focus-legend">
+          <span>Energy today</span>
+          <span>{runSize}</span>
+        </div>
+        <div class="focus-well">
+          <EnergyPicker energy={state.progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
+        </div>
+      </div>
+
+      <div class="focus-well instrument__primary">
+        <button type="button" class="focus-key focus-key--accent instrument__start" onClick={primary.run}>
+          <span class="instrument__start-label">{primary.label}</span>
+          <span class="focus-legend">{primary.hint}</span>
+        </button>
+      </div>
+
+      <div class="focus-well">
+        <SecondaryActions model={model} />
+      </div>
+
+      <Footer model={model} />
+    </div>
+  );
+}

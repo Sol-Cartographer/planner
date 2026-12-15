@@ -1,0 +1,9 @@
+{
+  "id": "focus",
+  "name": "Focus",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.7",
+  "description": "A calm planner: one card at a time, tiny first steps, and an island that only grows.",
+  "author": "Sol-Cartographer",
+  "isDesktopOnly": false
+}

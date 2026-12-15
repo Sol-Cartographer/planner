@@ -1,0 +1,226 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  DEFAULT_MINUTES,
+  DEFAULT_STEP,
+  MAX_MINUTES,
+  MIN_MINUTES,
+  PUT_AWAY_DAYS,
+  cleanMinutes,
+  cleanRating,
+  deferTask,
+  finishTask,
+  newTask,
+  putAway,
+  rateExpected,
+  rateFelt,
+  receiveWaiting,
+  startTask,
+} from '../../src/core/tasks.ts';
+import { TODAY, makeTask } from '../helpers.ts';
+
+const TOMORROW = '2026-12-16';
+
+describe('cleanMinutes', () => {
+  it('rounds to whole minutes', () => {
+    assert.equal(cleanMinutes(24.6), 25);
+  });
+
+  it('keeps the estimate between five minutes and eight hours', () => {
+    assert.equal(cleanMinutes(2), MIN_MINUTES);
+    assert.equal(cleanMinutes(-30), MIN_MINUTES);
+    assert.equal(cleanMinutes(1000), MAX_MINUTES);
+    assert.equal(cleanMinutes(MIN_MINUTES), 5);
+    assert.equal(cleanMinutes(MAX_MINUTES), 480);
+  });
+
+  it('uses the default for anything that is not a number', () => {
+    assert.equal(cleanMinutes(undefined), DEFAULT_MINUTES);
+    assert.equal(cleanMinutes(Number.NaN), DEFAULT_MINUTES);
+    assert.equal(cleanMinutes(Number.POSITIVE_INFINITY), DEFAULT_MINUTES);
+    assert.equal(cleanMinutes('30'), DEFAULT_MINUTES);
+  });
+});
+
+describe('cleanRating', () => {
+  it('rounds and keeps the rating between 1 and 10', () => {
+    assert.equal(cleanRating(6.6), 7);
+    assert.equal(cleanRating(0), 1);
+    assert.equal(cleanRating(11), 10);
+  });
+
+  it('is null for anything that is not a number', () => {
+    assert.equal(cleanRating(null), null);
+    assert.equal(cleanRating(Number.NaN), null);
+    assert.equal(cleanRating('7'), null);
+  });
+});
+
+describe('newTask', () => {
+  it('fills every field of a task made from only a title', () => {
+    assert.deepEqual(newTask({ title: 'Reply to the landlord' }, 'Reply to the landlord', TODAY), {
+      id: 'Reply to the landlord',
+      title: 'Reply to the landlord',
+      why: '',
+      step: DEFAULT_STEP,
+      minutes: DEFAULT_MINUTES,
+      due: null,
+      reviewOn: null,
+      waitingOn: null,
+      created: TODAY,
+      done: null,
+      deferrals: 0,
+      lastDeferred: null,
+      flaggedDread: false,
+      expected: null,
+      felt: null,
+      starts: 0,
+      lastStarted: null,
+      pickUp: '',
+    });
+  });
+
+  it('keeps what the draft gives, trimmed', () => {
+    const task = newTask(
+      {
+        title: '  File the taxes ',
+        why: ' The refund pays the rent. ',
+        step: ' Find last year’s return. ',
+        minutes: 120,
+        due: '2026-12-22',
+        waitingOn: ' Sam ',
+      },
+      'File the taxes',
+      TODAY,
+    );
+    assert.equal(task.title, 'File the taxes');
+    assert.equal(task.why, 'The refund pays the rent.');
+    assert.equal(task.step, 'Find last year’s return.');
+    assert.equal(task.minutes, 120);
+    assert.equal(task.due, '2026-12-22');
+    assert.equal(task.waitingOn, 'Sam');
+  });
+
+  it('rounds the estimate and keeps it in range', () => {
+    assert.equal(newTask({ title: 'A', minutes: 24.6 }, 'A', TODAY).minutes, 25);
+    assert.equal(newTask({ title: 'A', minutes: 1 }, 'A', TODAY).minutes, MIN_MINUTES);
+    assert.equal(newTask({ title: 'A', minutes: 9000 }, 'A', TODAY).minutes, MAX_MINUTES);
+    assert.equal(newTask({ title: 'A', minutes: Number.NaN }, 'A', TODAY).minutes, DEFAULT_MINUTES);
+  });
+
+  it('uses the default step when the step is blank', () => {
+    assert.equal(newTask({ title: 'A', step: '   ' }, 'A', TODAY).step, DEFAULT_STEP);
+  });
+
+  it('takes the id as title when the title is blank', () => {
+    assert.equal(newTask({ title: '  ' }, 'Task', TODAY).title, 'Task');
+  });
+
+  it('treats a blank name to wait on as not waiting', () => {
+    assert.equal(newTask({ title: 'A', waitingOn: ' ' }, 'A', TODAY).waitingOn, null);
+    assert.equal(newTask({ title: 'A', waitingOn: null }, 'A', TODAY).waitingOn, null);
+  });
+
+  it('drops a due date that is not a real day', () => {
+    assert.equal(newTask({ title: 'A', due: 'next Friday' }, 'A', TODAY).due, null);
+    assert.equal(newTask({ title: 'A', due: '2026-02-30' }, 'A', TODAY).due, null);
+    assert.equal(newTask({ title: 'A', due: null }, 'A', TODAY).due, null);
+  });
+});
+
+describe('deferTask', () => {
+  it('adds one deferral and records the day', () => {
+    const deferred = deferTask(makeTask(), TODAY);
+    assert.equal(deferred.deferrals, 1);
+    assert.equal(deferred.lastDeferred, TODAY);
+  });
+
+  it('counts at most one deferral per day', () => {
+    const once = deferTask(makeTask(), TODAY);
+    const twice = deferTask(once, TODAY);
+    assert.equal(twice.deferrals, 1);
+    assert.notEqual(twice, once);
+  });
+
+  it('counts again on a later day', () => {
+    const deferred = deferTask(deferTask(makeTask(), TODAY), TOMORROW);
+    assert.equal(deferred.deferrals, 2);
+    assert.equal(deferred.lastDeferred, TOMORROW);
+  });
+});
+
+describe('putAway', () => {
+  it('hides the task for three days by default', () => {
+    assert.equal(PUT_AWAY_DAYS, 3);
+    assert.equal(putAway(makeTask(), TODAY).reviewOn, '2026-12-18');
+  });
+
+  it('takes another number of days', () => {
+    assert.equal(putAway(makeTask(), TODAY, 20).reviewOn, '2027-01-04');
+  });
+
+  it('does not count as a deferral', () => {
+    assert.equal(putAway(makeTask(), TODAY).deferrals, 0);
+  });
+});
+
+describe('startTask', () => {
+  it('counts the start and records the day', () => {
+    const started = startTask(makeTask({ starts: 2, lastStarted: '2026-12-10' }), TODAY);
+    assert.equal(started.starts, 3);
+    assert.equal(started.lastStarted, TODAY);
+  });
+});
+
+describe('finishTask', () => {
+  it('records the day the task was finished', () => {
+    assert.equal(finishTask(makeTask(), TODAY).done, TODAY);
+  });
+});
+
+describe('receiveWaiting', () => {
+  it('makes the task active again without finishing it', () => {
+    const received = receiveWaiting(makeTask({ waitingOn: 'Sam' }));
+    assert.equal(received.waitingOn, null);
+    assert.equal(received.done, null);
+  });
+});
+
+describe('rateExpected and rateFelt', () => {
+  it('record a rating', () => {
+    assert.equal(rateExpected(makeTask(), 8).expected, 8);
+    assert.equal(rateFelt(makeTask(), 3).felt, 3);
+  });
+
+  it('keep the rating a whole number from 1 to 10', () => {
+    assert.equal(rateExpected(makeTask(), 0).expected, 1);
+    assert.equal(rateExpected(makeTask(), 14).expected, 10);
+    assert.equal(rateFelt(makeTask(), 2.4).felt, 2);
+    assert.equal(rateFelt(makeTask(), -3).felt, 1);
+  });
+
+  it('leave the other rating alone', () => {
+    const rated = rateFelt(rateExpected(makeTask(), 9), 4);
+    assert.equal(rated.expected, 9);
+    assert.equal(rated.felt, 4);
+  });
+});
+
+describe('every change', () => {
+  it('returns a new task and leaves the given one as it was', () => {
+    const task = makeTask({ waitingOn: 'Sam' });
+    const before = { ...task };
+    const changed = [
+      deferTask(task, TODAY),
+      putAway(task, TODAY),
+      startTask(task, TODAY),
+      finishTask(task, TODAY),
+      receiveWaiting(task),
+      rateExpected(task, 5),
+      rateFelt(task, 5),
+    ];
+    for (const result of changed) assert.notEqual(result, task);
+    assert.deepEqual(task, before);
+  });
+});

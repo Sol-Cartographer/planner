@@ -1,0 +1,91 @@
+/**
+ * Calendar-day arithmetic.
+ *
+ * A `Day` is a local calendar day with no time attached. Every calculation here
+ * goes through local noon, because midnight is where daylight-saving changes
+ * bite: a day can be 23 or 25 hours long, and noon is never moved off its date.
+ */
+
+import type { Day } from './types.ts';
+
+const NOON_HOUR = 12;
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/** A day as people write it by hand: four-digit year, then month and date with or without a leading zero. */
+const WRITTEN_DAY = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+
+function pad(value: number, width: number): string {
+  return String(value).padStart(width, '0');
+}
+
+/** Noon on the given day, optionally moved by a number of days. */
+function localNoon(day: Day, daysLater = 0): Date {
+  const year = Number(day.slice(0, 4));
+  const monthIndex = Number(day.slice(5, 7)) - 1;
+  const date = Number(day.slice(8, 10));
+  return new Date(year, monthIndex, date + daysLater, NOON_HOUR);
+}
+
+/**
+ * The local calendar day of a moment, as `YYYY-MM-DD`.
+ * Local, never UTC: late in the evening the UTC date is already tomorrow,
+ * and a planner that is a day ahead of its user is wrong.
+ */
+export function toDay(date: Date): Day {
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
+}
+
+/**
+ * Reads a hand-written day such as `2026-12-05` or `2026-12-5`.
+ * Returns it in the standard form, or null when the text is not a real
+ * calendar date (30 February is refused, not rolled into March), so a typo in
+ * a note can never become a wrong deadline.
+ */
+export function parseDay(text: string): Day | null {
+  const match = WRITTEN_DAY.exec(text.trim());
+  if (match === null) return null;
+
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const date = Number(match[3]);
+  const parsed = new Date(year, monthIndex, date, NOON_HOUR);
+  const isRealDate =
+    parsed.getFullYear() === year && parsed.getMonth() === monthIndex && parsed.getDate() === date;
+  return isRealDate ? toDay(parsed) : null;
+}
+
+/** The day `count` days after `day`; a negative count goes back. */
+export function addDays(day: Day, count: number): Day {
+  return toDay(localNoon(day, count));
+}
+
+/**
+ * Whole days from `from` to `to`: positive when `to` is later, zero for the same day.
+ * Noon to noon is within an hour of a whole number of days even across a
+ * daylight-saving change, so rounding gives the exact count.
+ */
+export function daysBetween(from: Day, to: Day): number {
+  const milliseconds = localNoon(to).getTime() - localNoon(from).getTime();
+  return Math.round(milliseconds / MILLISECONDS_PER_DAY);
+}
+
+/** A day for display, like `22 Dec`. A day that cannot be read is shown as it was written. */
+export function shortDate(day: Day): string {
+  const date = localNoon(day);
+  const monthName = MONTH_NAMES[date.getMonth()];
+  return monthName === undefined ? day : `${date.getDate()} ${monthName}`;
+}
