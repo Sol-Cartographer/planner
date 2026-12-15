@@ -32,7 +32,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 
 Plain notes in the vault, in the folder named in settings (default `Focus`): one note per task
 under `tasks/`, with its fields as properties; `appointments.md`; `island.md`; `tray.md` for lines
-added from outside; a log per day under `log/`. Settings, including the assistant's key, are in
+added from outside; `timer.md` while a timer runs (its real start and end, so time is reckoned
+from the clock and survives Obsidian closing); a log per day under `log/`. Settings, including the assistant's key, are in
 the plugin's own data file inside the vault.
 
 ## Things that are easy to get wrong

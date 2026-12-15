@@ -1,9 +1,10 @@
 import { Modal, Notice, Plugin, Setting } from 'obsidian';
-import type { App } from 'obsidian';
+import type { App, ObsidianProtocolData } from 'obsidian';
 
 import { alertsDue } from './core/alerts.ts';
 import { titleFromText } from './core/capture.ts';
 import { toDay } from './core/dates.ts';
+import { FOCUS_ACTION, thoughtFromAddress } from './core/handoff.ts';
 import { createHost, notify } from './obsidian/host.ts';
 import { FocusSettingTab } from './obsidian/settingstab.ts';
 import type { SettingsOwner } from './obsidian/settingstab.ts';
@@ -19,7 +20,7 @@ const ALERT_CHECK_MS = 30_000;
  * Focus for Obsidian.
  *
  * This file only connects things: the vault-backed store, the view, the
- * settings page, two commands and the reminder check. The planner itself
+ * settings page, the commands, the `obsidian://focus` address and the reminder check. The planner itself
  * lives in `core/` (rules) and `ui/` (screens) and knows nothing of Obsidian.
  */
 export default class FocusPlugin extends Plugin implements SettingsOwner {
@@ -60,7 +61,15 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       callback: () => this.views().forEach((view) => void view.reload()),
     });
 
+    this.registerObsidianProtocolHandler(FOCUS_ACTION, (parameters) => void this.openFromAddress(parameters));
     this.registerInterval(window.setInterval(() => void this.checkAlerts(), ALERT_CHECK_MS));
+  }
+
+  /** `obsidian://focus` opens the planner; with `capture=` the thought it carries is caught as if typed there. */
+  private async openFromAddress(parameters: ObsidianProtocolData): Promise<void> {
+    await this.openView();
+    const thought = thoughtFromAddress(parameters);
+    if (thought !== null) await this.catchThought(thought);
   }
 
   /** Applies a change to the settings, saves it and redraws any open Focus tab. */

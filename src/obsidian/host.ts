@@ -2,6 +2,7 @@ import { Notice, Platform, requestUrl } from 'obsidian';
 import type { App } from 'obsidian';
 
 import { createProvider } from '../ai/index.ts';
+import { handoffAddress } from '../core/handoff.ts';
 import type { AiProvider, PostJson } from '../ai/provider.ts';
 import type { Look, Settings } from '../settings.ts';
 import type { VaultStore } from '../store/vault.ts';
@@ -53,5 +54,10 @@ export function createHost(
     openNote: (path) => void app.workspace.openLinkText(path, '', 'tab'),
     saveLook,
     assistant: (): AiProvider | null => createProvider(settings().ai, postJson),
+    timerStarted: (seconds) => {
+      // Opening the address leaves Obsidian for the Shortcuts app, which sends the person back when it is done.
+      const address = handoffAddress(settings().shortcut, Platform.isMobile, seconds);
+      if (address !== null) window.open(address);
+    },
   };
 }

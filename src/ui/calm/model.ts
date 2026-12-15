@@ -5,8 +5,10 @@ import { nextLine, stars, structures } from '../../core/island.ts';
 import { whyNow } from '../../core/reason.ts';
 import { isAvailable, isOpen } from '../../core/rank.ts';
 import { RUN_SIZE } from '../../core/run.ts';
+import { KEEP_GOING_MINUTES } from '../../core/timer.ts';
+import type { TimerKind } from '../../core/timer.ts';
 import type { RunCard, Structure } from '../../core/types.ts';
-import type { LayoutId } from '../../settings.ts';
+import type { ClockLook, LayoutId } from '../../settings.ts';
 import { clockText, elapsedShare, minutesText, runSizeText } from '../format.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 
@@ -15,7 +17,7 @@ import type { FocusSession, SessionState } from '../session.ts';
  * the rest are what the key does when left to itself.
  */
 export type PrimaryKind = 'catch' | 'back' | RestingKind;
-type RestingKind = 'oneMore' | 'sortTray' | 'capture' | 'start' | 'didIt' | 'moreToDo';
+type RestingKind = 'oneMore' | 'sortTray' | 'capture' | 'start' | 'didIt' | 'moreToDo' | 'gotToIt';
 
 /** The one large action on the Calm screen. Its meaning follows what the user is in the middle of. */
 export interface PrimaryAction {
@@ -23,6 +25,23 @@ export interface PrimaryAction {
   label: string;
   hint: string;
   run: () => void;
+}
+
+/** An action a design may draw as a key of its own, beside the large one. */
+export interface OfferedAction {
+  label: string;
+  hint: string;
+  run: () => void;
+}
+
+/** "Did you get to it?", for a timer found long ended. The yes answer is the large key, `primary`. */
+export interface AskedView {
+  question: string;
+  /** When the start was: "You started this 32 minutes ago." or "You started this earlier." */
+  line: string;
+  /** The same action as `primary`, for a design that draws the two answers side by side. */
+  yes: OfferedAction;
+  no: OfferedAction;
 }
 
 /** One of the small keys under the card. */
@@ -39,12 +58,29 @@ export interface CalmModel {
   session: FocusSession;
   card: RunCard | null;
   primary: PrimaryAction;
+  /**
+   * The short line over the card: the session's own while the card waits, and what the timer is
+   * for while it runs. Not for the `asked` phase, where the question's own line takes its place.
+   */
+  status: string;
+  /** What to call the card's step when a design's own label would be wrong (a Keep going run); null leaves the design's own. */
+  stepLabel: string | null;
   /** The small keys that can do something right now, in the order they are drawn. A key that cannot act is not here. */
   smallKeys: SmallKey[];
-  /** Countdown text while running, otherwise null. */
+  /** Countdown text while running; null when nothing runs or the look asks for no numbers. */
   clock: string | null;
+  /** Whether the design draws its progress line while the timer runs, as the look asks. */
+  showLine: boolean;
   /** Share of the timer elapsed, 0 to 1; 0 when nothing is running. */
   elapsed: number;
+  /** What began the timer that is running or being asked about; null when there is neither. */
+  timerKind: TimerKind | null;
+  /** The question about a timer found long ended; null unless it is being asked. */
+  asked: AskedView | null;
+  /** The no answer as a key beside the large one; null unless the large key is the yes answer. */
+  notYet: OfferedAction | null;
+  /** "Keep going", offered on the win screen only; null everywhere else. */
+  keepGoing: OfferedAction | null;
   /** `Card 1 of 2`, or what to show when there is no card. */
   position: string;
   runSize: string;
@@ -124,15 +160,23 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
   }, [card?.task.id, state.phase]);
 
   const runIds = new Set(state.run.map((c) => c.task.id));
+  const asked = askedView(state, session);
 
   return {
     state,
     session,
     card,
     primary: primaryAction(state, session, card, felt, pickUp, saveThought),
+    status: statusLine(state),
+    stepLabel: stepLabel(state),
     smallKeys: smallKeys(state, card, session.canSwitch),
-    clock: state.timer ? clockText(state.timer, state.look.quietClock) : null,
+    clock: state.timer ? clockText(state.timer, state.look.clock) : null,
+    showLine: state.look.clock.line,
     elapsed: state.timer ? elapsedShare(state.timer) : 0,
+    timerKind: state.timer?.kind ?? state.asked?.kind ?? null,
+    asked,
+    notYet: asked && offersNotYet(state, card) ? asked.no : null,
+    keepGoing: offersKeepGoing(state, card) ? { ...KEEP_GOING, run: () => void session.keepGoing(felt, pickUp) } : null,
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
     putAway: state.tasks.filter((task) => isOpen(task) && !runIds.has(task.id)).length,
@@ -172,6 +216,8 @@ function restingKind(state: SessionState, card: RunCard | null): RestingKind {
       return 'didIt';
     case 'won':
       return 'moreToDo';
+    case 'asked':
+      return 'gotToIt';
   }
 }
 
@@ -191,18 +237,86 @@ export function primaryKind(state: SessionState, card: RunCard | null): PrimaryK
 
 /**
  * The small keys that can do something right now. "I'm stuck" and "Another"
- * need a card that is not yet won, and "Another" a different card to show.
- * Capture is left out when the large key is itself Capture, so the same key is
- * never drawn twice.
+ * need a card that is waiting or being worked on, and "Another" a different
+ * card to show. Capture is left out when the large key is itself Capture, so
+ * the same key is never drawn twice.
  */
 export function smallKeys(state: SessionState, card: RunCard | null, canSwitch: boolean): SmallKey[] {
   // On the win screen the card is already dealt with; being stuck on it or swapping it makes no sense.
-  const onCard = card !== null && state.phase !== 'won';
+  // While "Did you get to it?" is open, the question comes first: it has two answers and needs no third.
+  const onCard = card !== null && (state.phase === 'card' || state.phase === 'running');
   const keys: SmallKey[] = [];
   if (onCard) keys.push('stuck');
   if (onCard && canSwitch) keys.push('another');
   if (restingKind(state, card) !== 'capture') keys.push('capture');
   return keys;
+}
+
+/** What the status row says while a timer runs. A Keep going run is past the first step, so it is not called one. */
+export const RUNNING_STATUS: Record<TimerKind, string> = { start: 'Just this step', 'keep-going': 'Keeping going' };
+
+/** The short line over the card: what the timer is for while it runs, and the session's own line otherwise. */
+export function statusLine(state: SessionState): string {
+  return state.phase === 'running' && state.timer ? RUNNING_STATUS[state.timer.kind] : state.status;
+}
+
+/** Over the step during a Keep going run: by then the step is where the card began, no longer the only thing asked. */
+export const BEGAN_WITH = 'You began with';
+
+/** The step's label when a design's own ("First, only this") would be wrong; null when the design's own stands. */
+export function stepLabel(state: SessionState): string | null {
+  return state.phase === 'running' && state.timer?.kind === 'keep-going' ? BEGAN_WITH : null;
+}
+
+/**
+ * How the clock reads: as digits (`04:59`), which a design may set as large as it likes, or as a
+ * phrase (`5 min left`), which needs a line of ordinary type or it breaks in two.
+ */
+export type ClockForm = 'digits' | 'phrase';
+
+export function clockForm(clock: Pick<ClockLook, 'seconds'>): ClockForm {
+  return clock.seconds ? 'digits' : 'phrase';
+}
+
+/** Whether the Seconds switch can do anything. Seconds alone are never shown (see `clockText`), so only with Minutes on. */
+export function secondsAvailable(clock: Pick<ClockLook, 'minutes'>): boolean {
+  return clock.minutes;
+}
+
+/** The words of "Keep going". The hint names the length, so the key never promises an open-ended stretch. */
+export const KEEP_GOING = { label: 'Keep going', hint: `${KEEP_GOING_MINUTES} more minutes on this` } as const;
+
+/** Whether the win screen offers "Keep going": only there, and only with a card to keep going on. */
+export function offersKeepGoing(state: SessionState, card: RunCard | null): boolean {
+  return card !== null && state.phase === 'won';
+}
+
+/**
+ * The words of the question about a timer found long ended. Yes is believed as said, and no is
+ * "Not yet" because the card is still waiting; neither answer is asked to explain itself.
+ */
+export const ASKED = {
+  question: 'Did you get to it?',
+  yes: { label: 'I did', hint: 'It counts, whenever it happened' },
+  no: { label: 'Not yet', hint: 'The card waits here' },
+} as const;
+
+/**
+ * Whether "Not yet" is drawn beside the large key: only while that key is the yes answer. A sheet
+ * that has borrowed the large key would leave "Not yet" answering a question with no yes beside it.
+ */
+export function offersNotYet(state: SessionState, card: RunCard | null): boolean {
+  return state.phase === 'asked' && primaryKind(state, card) === 'gotToIt';
+}
+
+function askedView(state: SessionState, session: FocusSession): AskedView | null {
+  if (state.phase !== 'asked' || state.asked === null) return null;
+  return {
+    question: ASKED.question,
+    line: state.asked.line,
+    yes: { ...ASKED.yes, run: () => void session.gotToIt() },
+    no: { ...ASKED.no, run: () => void session.notYet() },
+  };
 }
 
 /**
@@ -253,5 +367,7 @@ function primaryAction(
       return { kind, label: 'I did it', hint: 'Or let it run to zero', run: () => void session.didIt() };
     case 'moreToDo':
       return { kind, label: 'More to do', hint: 'Keeps it for another time', run: () => void session.keep(felt, pickUp) };
+    case 'gotToIt':
+      return { kind, ...ASKED.yes, run: () => void session.gotToIt() };
   }
 }

@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
-import type { CalmModel, SmallKey } from './calm/model.ts';
+import type { CalmModel, OfferedAction, SmallKey } from './calm/model.ts';
 import { rewardText } from './format.ts';
 import type { FocusSession, Mode, Sheet } from './session.ts';
 
@@ -165,9 +165,26 @@ export function FeelingScale({
   );
 }
 
-/** Shown after a start or a finish: what was earned, and the two ways to leave the card. */
+/**
+ * A plain key for something the model offers beside the large key: its label over its hint.
+ * It is never the accent and never the largest, so "Keep going" cannot outshine stopping at a
+ * win, and "Not yet" is as easy to press as the yes it stands beside.
+ */
+export function OfferedKey({ action }: { action: OfferedAction }) {
+  return (
+    <button type="button" class="focus-key focus-offer" onClick={action.run}>
+      <span>{action.label}</span>
+      <span class="focus-offer__hint">{action.hint}</span>
+    </button>
+  );
+}
+
+/**
+ * Shown after a start or a finish: what was earned, and the ways on from here that are not the
+ * large key: "It is all finished" and, beside it, "Keep going".
+ */
 export function WinPanel({ model }: { model: CalmModel }) {
-  const { state, card, win, island } = model;
+  const { state, card, win, island, keepGoing } = model;
   return (
     <div class="focus-win">
       <span class="focus-legend">That counts</span>
@@ -189,9 +206,12 @@ export function WinPanel({ model }: { model: CalmModel }) {
         autocomplete="off"
         onInput={(event) => win.setPickUp(event.currentTarget.value)}
       />
-      <button type="button" class="focus-key" onClick={win.finish}>
-        It is all finished
-      </button>
+      <div class="focus-win__ways">
+        <button type="button" class="focus-key" onClick={win.finish}>
+          It is all finished
+        </button>
+        {keepGoing && <OfferedKey action={keepGoing} />}
+      </div>
     </div>
   );
 }

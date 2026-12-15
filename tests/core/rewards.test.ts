@@ -8,6 +8,7 @@ import {
   openDay,
   payComeback,
   rewardForFinish,
+  rewardForKeepingGoing,
   rewardForStart,
   setEnergy,
 } from '../../src/core/rewards.ts';
@@ -59,6 +60,24 @@ describe('rewardForStart', () => {
   it('pays again on the next day', () => {
     const startedYesterday = startTask(makeTask(), YESTERDAY);
     assert.notEqual(rewardForStart(startedYesterday, TODAY), null);
+  });
+});
+
+describe('rewardForKeepingGoing', () => {
+  it('pays what an ordinary start pays, under its own reason', () => {
+    const forStart = rewardForStart(makeTask(), TODAY);
+    assert.deepEqual(rewardForKeepingGoing(), { timber: 1, stone: 0, reason: 'For keeping going' });
+    assert.equal(rewardForKeepingGoing().timber, forStart?.timber);
+  });
+
+  it('pays on a day whose start was already rewarded, where another start would pay nothing', () => {
+    const startedToday = startTask(makeTask(), TODAY);
+    assert.equal(rewardForStart(startedToday, TODAY), null);
+    assert.equal(rewardForKeepingGoing().timber, 1);
+  });
+
+  it('hands out a new reward each time, so changing one cannot change the next', () => {
+    assert.notEqual(rewardForKeepingGoing(), rewardForKeepingGoing());
   });
 });
 

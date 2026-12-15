@@ -3,6 +3,7 @@ import type { App } from 'obsidian';
 
 import { toDay } from '../core/dates.ts';
 import { newTask } from '../core/tasks.ts';
+import type { SavedTimer } from '../core/timer.ts';
 import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 import type { Store } from './store.ts';
 import { noteIdForTitle, noteToTask, taskToNote } from './tasknote.ts';
@@ -10,10 +11,12 @@ import type { TaskNote } from './tasknote.ts';
 import {
   appointmentLine,
   frontmatterToProgress,
+  frontmatterToTimer,
   parseAppointments,
   parseTray,
   progressToFrontmatter,
   removeTrayLine,
+  timerToFrontmatter,
   trayLine,
 } from './vaultnotes.ts';
 
@@ -24,6 +27,7 @@ import {
  *   <folder>/tray.md             captured thoughts, one bullet each
  *   <folder>/appointments.md     `- 2026-12-15 09:30 Team call`
  *   <folder>/island.md           timber, stone and today's energy
+ *   <folder>/timer.md            the timer running now; there only while one runs
  *   <folder>/log/<day>.md        what happened, one bullet each
  *
  * Everything is plain Markdown the user can read, edit and link to. A task
@@ -117,6 +121,31 @@ export class VaultStore implements Store {
     });
   }
 
+  async loadTimer(): Promise<SavedTimer | null> {
+    const { frontmatter } = splitNote(await this.readOrEmpty(this.path('timer.md')));
+    return frontmatterToTimer(frontmatter);
+  }
+
+  async saveTimer(timer: SavedTimer): Promise<void> {
+    const path = this.path('timer.md');
+    const file = this.file(path);
+    const fields = timerToFrontmatter(timer);
+    if (!file) {
+      await this.ensureFolder(this.folder());
+      await this.app.vault.create(path, composeNote({ frontmatter: fields, body: TIMER_NOTE }));
+      return;
+    }
+    await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
+      Object.assign(frontmatter, fields);
+    });
+  }
+
+  /** Deletes the note outright: it is Focus's own bookkeeping, and a copy in the trash for every timer would be litter. */
+  async clearTimer(): Promise<void> {
+    const file = this.file(this.path('timer.md'));
+    if (file) await this.app.vault.delete(file);
+  }
+
   async appendLog(day: Day, line: string): Promise<void> {
     await this.appendLine(this.path('log', `${day}.md`), `- ${line}`);
   }
@@ -165,6 +194,9 @@ export class VaultStore implements Store {
 
 const ISLAND_NOTE =
   'Focus keeps the island here. Timber comes from starting and finishing; stone from facing something you dreaded. Nothing is ever taken away.';
+
+const TIMER_NOTE =
+  'Focus keeps the running timer here, so it knows how much time has really passed when it is opened again. The note goes when the timer ends.';
 
 /** A note's frontmatter and body. Frontmatter that does not parse is treated as absent, never as an error. */
 function splitNote(content: string): { frontmatter: Record<string, unknown> | null; body: string } {

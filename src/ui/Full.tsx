@@ -11,6 +11,7 @@ import { Brand } from './calm/Face.tsx';
 import { useSession } from './calm/model.ts';
 import { durationText, minutesText } from './format.ts';
 import { ModeSwitch } from './parts.tsx';
+import { RUN_CARD_WORDS, runCardOffer } from './runcards.ts';
 import { IslandScene } from './scenes.tsx';
 import type { FocusSession, SessionState } from './session.ts';
 
@@ -121,12 +122,8 @@ function QuickCapture({ onSave }: { onSave: (thought: string) => void }) {
   );
 }
 
-/**
- * Today's cards. A card can be opened only from a card at rest: while a timer runs or a win is
- * waiting for its answer, opening another would stop the one and drop the other without a word.
- */
+/** Today's cards. What each one offers is decided by `runCardOffer`; this only draws it. */
 function RunModule({ state, session }: { state: SessionState; session: FocusSession }) {
-  const atRest = state.phase === 'card';
   return (
     <Module title="Today's run" note="Sized by today's energy. Nothing else is asked of today.">
       {state.run.length === 0 ? (
@@ -146,20 +143,41 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
                   It keeps slipping, so today it is only a look.
                 </p>
               )}
-              <button
-                type="button"
-                class={`focus-key ${index === state.position ? 'focus-key--accent' : ''}`}
-                disabled={index < state.position || !atRest}
-                onClick={() => session.show(index)}
-              >
-                {index < state.position ? 'Done for today' : 'Open'}
-              </button>
+              <RunCardOffered index={index} state={state} session={session} />
             </article>
           ))}
         </div>
       )}
     </Module>
   );
+}
+
+/**
+ * The foot of a run card: the key that opens it, the key that leads back to it in Calm while its
+ * timer, win or question is waiting there, the plain words for a card already dealt with, or
+ * nothing. A key is drawn only when it can do something.
+ */
+function RunCardOffered({ index, state, session }: { index: number; state: SessionState; session: FocusSession }) {
+  const offer = runCardOffer(state, index);
+  const current = index === state.position;
+  switch (offer) {
+    case 'open':
+      return (
+        <button type="button" class={`focus-key ${current ? 'focus-key--accent' : ''}`} onClick={() => session.show(index)}>
+          {RUN_CARD_WORDS.open}
+        </button>
+      );
+    case 'backToIt':
+      return (
+        <button type="button" class="focus-key focus-key--accent" onClick={() => session.setMode('calm')}>
+          {RUN_CARD_WORDS.backToIt}
+        </button>
+      );
+    case 'done':
+      return <p class="focus-small full__card-done">{RUN_CARD_WORDS.done}</p>;
+    case 'none':
+      return null;
+  }
 }
 
 /**

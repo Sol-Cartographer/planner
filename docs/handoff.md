@@ -5,12 +5,12 @@ Keep this file current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- Released: 0.1.0, 0.1.1, 0.2.0 and 0.2.1 on GitHub (private repo, `main`).
+- Released: 0.1.0, 0.1.1, 0.2.0, 0.2.1 and 0.3.0 on GitHub (private repo, `main`).
 - 0.2.1 is the result of walking all six designs and Full from an empty planner, at phone width
-  and wide, and fixing what turned up; see `CHANGELOG.md`. 448 tests pass.
-- 0.3.0 is being built by workers: see `docs/roadmap.md` item 1 and the rulings in
-  `docs/decisions.md`. If this file still says so, check `git status` and `git log` to see how far
-  it got: nothing of 0.3.0 is released until the changelog has a 0.3.0 entry.
+  and wide, and fixing what turned up. 0.3.0 adds "Keep going", the timer saved in the vault and
+  asked about on return, the three clock switches, `obsidian://focus` and the optional Shortcut
+  hand-off; see `CHANGELOG.md`. 584 tests pass.
+- Next is the vault tidy, `docs/roadmap.md` item 2, which the owner has agreed to.
 - The owner has only ever installed 0.1.0. Nothing after it has been used by a person in
   Obsidian, on the Mac or the iPhone.
 - The assistant has never made a live call.
@@ -21,6 +21,11 @@ Keep this file current and short; replace it, do not append to it.
   1280 wide, through capture, Start, running, win, stuck, Another, Not today and Undo, the pencil,
   Look and back; widths from 280 to 1600 and resizing without reload; contrast of every text in
   every state across all 25 themes, by a script in the page.
+- 0.3.0's new screens the same way, using the preview's `?timer=running|expired|old`. The built
+  plugin was also loaded against a stand-in for Obsidian (it starts and registers its view,
+  commands and address); that stand-in is not in the repo.
+- Never run for real: `obsidian://focus` and `capture=`, the Shortcut hand-off and its return,
+  the Timer field on the settings page, and reading and writing `timer.md` in a vault.
 - Not checked anywhere: Obsidian itself (a docked sidebar, the settings page, notifications,
   "Send this line to Focus"), the iPhone, a real touch screen, keyboard-only use, a screen reader,
   the timer reaching zero by itself, the "Sort the tray" state, shapes arch, pebble and square.
@@ -47,6 +52,10 @@ Briefs and replies are in `council/` (briefs 6 and 7 are the review and the time
 
 ## Known rough edges
 
+- Each open view keeps its own copy of the island and writes it whole, so two devices that both
+  pay a reward before syncing can overwrite one another's timber.
+- "Reload from notes", or midnight passing, while the win screen is up drops back to the card.
+- If `timer.md` cannot be written, that start's reward is not paid (the note is the claim).
 - Folio, Sill and Brace have no Calm / Full switch; Sill and Brace have no energy control.
 - In Sill a card kept with "More to do" cannot be reopened the same day.
 - Full's two-column sets are balanced by the browser, so a module can change column as lists grow.

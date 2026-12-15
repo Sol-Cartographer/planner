@@ -116,8 +116,8 @@
     letter-spacing: -0.02em;
   }
 
-  /* "5 min left" is a phrase; at the size of the digits it would break over two lines. */
-  .folio[data-quiet-clock='true'] .focus-face__clock {
+  /* "25 min left" is a phrase; at the size of the digits it would break over two lines, so it is set like the title. */
+  .folio .focus-face__clock[data-form='phrase'] {
     font-size: clamp(32px, 9cqi, 46px);
     line-height: 1.08;
   }
@@ -254,8 +254,13 @@
     font: 600 44px/1.1 var(--font-serif);
   }
 
-  /* An outlined bar, set like the primary bar and inverting the same way when pressed. */
-  .folio .focus-win > .focus-key {
+  /*
+   * An outlined bar, set like the primary bar and inverting the same way when pressed. It is
+   * every key that stands beside the primary bar without being it: the ways on from a win, and
+   * "Not yet" under the yes.
+   */
+  .folio .focus-win__ways > .focus-key,
+  .folio__side > .focus-offer {
     justify-content: flex-start;
     min-height: 56px;
     padding: 0 20px;
@@ -267,9 +272,36 @@
       color 60ms linear;
   }
 
-  .folio .focus-win > .focus-key:active:not(:disabled) {
+  .folio .focus-win__ways > .focus-key:active:not(:disabled),
+  .folio__side > .focus-offer:active:not(:disabled) {
     background: var(--ink);
     color: var(--body);
+  }
+
+  /* An offered key is set as the primary bar is: its label on the left edge, its hint at the right. */
+  .folio .focus-key.focus-offer {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 8px;
+  }
+
+  .folio .focus-offer > :first-child {
+    flex: none;
+  }
+
+  .folio .focus-offer__hint {
+    text-align: right;
+  }
+
+  /* Pressed, the bar is ink, so the hint takes the paper colour with the label. */
+  .folio .focus-offer:active:not(:disabled) > .focus-offer__hint {
+    color: inherit;
+  }
+
+  .folio__side > .focus-offer {
+    width: 100%;
+    margin-top: 8px;
   }
 
   .folio .focus-input {

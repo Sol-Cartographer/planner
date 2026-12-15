@@ -3,6 +3,10 @@ import { afterEach, describe, it } from 'node:test';
 
 import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
+import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
+import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
+import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
+import type { SavedTimer } from '../../src/core/timer.ts';
 import type { Progress, Task } from '../../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
@@ -19,15 +23,32 @@ const OPENED_TODAY: Progress = { timber: 0, stone: 0, lastOpened: TODAY, energy:
 
 const sessions: FocusSession[] = [];
 
-/** A session over the given tasks, with the notifications it sends collected for inspection. */
-async function openSession(options: { tasks?: Task[]; tray?: string[]; progress?: Progress; assistant?: AiProvider | null } = {}) {
+interface SessionOptions {
+  tasks?: Task[];
+  tray?: string[];
+  progress?: Progress;
+  assistant?: AiProvider | null;
+  /** A timer already in the store, as an earlier opening or the other device left it. */
+  timer?: SavedTimer;
+  /** A store to open over in place of a new one, for a second view of the same notes. */
+  store?: MemoryStore;
+  /** What the host does when told a timer started; by default it only notes the seconds. */
+  timerStarted?: (seconds: number) => void;
+}
+
+/** A session over the given tasks, with the notifications it sends and the hand-offs it makes collected for inspection. */
+async function openSession(options: SessionOptions = {}) {
   const clock = makeClock();
   const notices: string[] = [];
-  const store = new MemoryStore({
-    tasks: options.tasks ?? [],
-    tray: options.tray ?? [],
-    progress: options.progress ?? OPENED_TODAY,
-  });
+  const handoffs: number[] = [];
+  const store =
+    options.store ??
+    new MemoryStore({
+      tasks: options.tasks ?? [],
+      tray: options.tray ?? [],
+      progress: options.progress ?? OPENED_TODAY,
+      ...(options.timer && { timer: options.timer }),
+    });
   const session = new FocusSession(
     store,
     {
@@ -37,13 +58,31 @@ async function openSession(options: { tasks?: Task[]; tray?: string[]; progress?
       openNote: () => undefined,
       saveLook: () => undefined,
       assistant: () => options.assistant ?? null,
+      timerStarted: options.timerStarted ?? ((seconds) => handoffs.push(seconds)),
     },
     DEFAULT_SETTINGS.look,
   );
   sessions.push(session);
   await session.open();
-  return { session, store, clock, notices };
+  return { session, store, clock, notices, handoffs };
 }
+
+/** Lets everything a tick or a key press set going finish: saving, paying, the next screen. */
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+/** A store that takes a moment to write the timer, as a vault does, so the order of things can be tested. */
+class SlowToSaveTimer extends MemoryStore {
+  override async saveTimer(timer: SavedTimer): Promise<void> {
+    await settle();
+    await super.saveTimer(timer);
+  }
+}
+
+/** The instant the test clock starts at, and instants a number of minutes before it. */
+const NOON = new Date(`${TODAY}T12:00:00`);
+const minutesBeforeNoon = (minutes: number) => new Date(NOON.getTime() - minutes * 60 * 1000);
+
+const GRACE_SECONDS = 10 * 60;
 
 // A started timer holds an interval; closing every session lets the test run end.
 afterEach(() => {
@@ -86,7 +125,7 @@ describe('a card', () => {
 
     clock.advance(180);
     session.tick();
-    await Promise.resolve();
+    await settle();
     assert.equal(session.getState().phase, 'won');
     assert.deepEqual(notices, ['Time is up']);
   });
@@ -501,15 +540,475 @@ describe('editing a card', () => {
   });
 });
 
-describe('a timer nobody came back to', () => {
-  it('is set aside quietly instead of being celebrated hours later', async () => {
-    const { session, clock, notices } = await openSession({ tasks: [URGENT] });
+describe('keep going', () => {
+  /** A session on the win screen of its one card, the first start already paid. */
+  async function onWinScreen() {
+    const opened = await openSession({ tasks: [URGENT] });
+    opened.session.start();
+    await opened.session.didIt();
+    return opened;
+  }
+
+  it('starts a 25-minute timer on the same card and says which kind it is', async () => {
+    const { session } = await onWinScreen();
+    await session.keepGoing();
+    const { phase, timer } = session.getState();
+    assert.equal(phase, 'running');
+    assert.deepEqual(timer, { total: 25 * 60, left: 25 * 60, kind: 'keep-going' });
+    assert.equal(session.card?.task.id, 'urgent');
+  });
+
+  it('marks an ordinary timer as a start', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
     session.start();
-    clock.advance(300 + 60 * 60);
-    session.tick();
+    assert.equal(session.getState().timer?.kind, 'start');
+  });
+
+  it('is there only on the win screen', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    await session.keepGoing();
     assert.equal(session.getState().phase, 'card');
-    assert.equal(session.getState().timer, null);
-    assert.equal(session.getState().progress.timber, 0);
+
+    session.start();
+    await session.keepGoing();
+    assert.equal(session.getState().timer?.kind, 'start');
+  });
+
+  it('is counted as a start and written to the log', async () => {
+    const { session, store } = await onWinScreen();
+    await session.keepGoing();
+    const saved = (await store.loadTasks()).find((task) => task.id === 'urgent');
+    assert.equal(saved?.starts, 2);
+    assert.equal(saved?.lastStarted, TODAY);
+    assert.ok(store.log.some((entry) => entry.line.endsWith('kept going on “Urgent”')));
+  });
+
+  it('pays what a start pays when it ends in a win, though today’s start was already paid', async () => {
+    const { session } = await onWinScreen();
+    assert.equal(session.getState().progress.timber, 1);
+
+    await session.keepGoing();
+    assert.equal(session.getState().progress.timber, 1);
+    assert.equal(session.getState().reward, null);
+
+    await session.didIt();
+    assert.equal(session.getState().phase, 'won');
+    assert.equal(session.getState().progress.timber, 2);
+    assert.deepEqual(session.getState().reward, { timber: 1, stone: 0, reason: 'For keeping going' });
+  });
+
+  it('pays when it runs to zero, and can be chosen again from the win screen that follows', async () => {
+    const { session, clock } = await onWinScreen();
+    await session.keepGoing();
+    clock.advance(25 * 60);
+    session.tick();
+    await settle();
+    assert.equal(session.getState().phase, 'won');
+    assert.equal(session.getState().progress.timber, 2);
+
+    await session.keepGoing();
+    assert.equal(session.getState().phase, 'running');
+    await session.didIt();
+    assert.equal(session.getState().progress.timber, 3);
+  });
+
+  it('pays nothing when it is abandoned', async () => {
+    const { session } = await onWinScreen();
+    await session.keepGoing();
+    await session.notToday();
+    assert.equal(session.getState().progress.timber, 1);
+  });
+
+  it('saves the feeling and the pick-up note chosen on the win screen before continuing', async () => {
+    const { session, store } = await onWinScreen();
+    await session.keepGoing(4, 'Second paragraph.');
+    const saved = (await store.loadTasks()).find((task) => task.id === 'urgent');
+    assert.equal(saved?.felt, 4);
+    assert.equal(saved?.pickUp, 'Second paragraph.');
+  });
+});
+
+describe('the saved timer', () => {
+  it('is written at Start with its real start and end, its length, its kind and the reward it may pay', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    session.start();
+    const saved = await store.loadTimer();
+    assert.equal(saved?.task, 'urgent');
+    assert.equal(saved?.kind, 'start');
+    assert.equal(saved?.startedAt, NOON.toISOString());
+    assert.equal(saved?.endsAt, new Date(NOON.getTime() + FIRST_TIMER_SECONDS * 1000).toISOString());
+    assert.equal(saved?.seconds, FIRST_TIMER_SECONDS);
+    assert.deepEqual(saved?.reward, { timber: 1, stone: 0, reason: 'For starting' });
+    assert.ok(saved?.session);
+  });
+
+  it('is written at Keep going too, as a timer of its own', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    session.start();
+    const first = await store.loadTimer();
+    await session.didIt();
+    await session.keepGoing();
+    const second = await store.loadTimer();
+    assert.equal(second?.kind, 'keep-going');
+    assert.equal(second?.seconds, KEEP_GOING_SECONDS);
+    assert.notEqual(second?.session, first?.session);
+  });
+
+  it('is removed when the timer ends in a win', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.didIt();
+    assert.equal(await store.loadTimer(), null);
+  });
+
+  const waysOut: [string, (session: FocusSession) => Promise<void> | void][] = [
+    ['put away', (session) => session.notToday()],
+    ['finished another way', (session) => session.alreadyDone()],
+    ['switched from', (session) => session.another()],
+    ['passed over for a later card', (session) => session.show(1)],
+    ['made smaller', (session) => session.stuck('tooBig')],
+  ];
+  for (const [how, leave] of waysOut) {
+    it(`is removed when its card is ${how}, and its start is not paid`, async () => {
+      const { session, store } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+      session.start();
+      await leave(session);
+      await settle();
+      assert.equal(await store.loadTimer(), null);
+      assert.equal(session.getState().timer, null);
+
+      // Only finishing pays here; the start that was given up never does.
+      const finished = how === 'finished another way';
+      assert.equal(session.getState().progress.timber, finished ? 2 : 0);
+    });
+  }
+
+  it('resumes on opening with the time that is really left, on its own card', async () => {
+    const timer = newSavedTimer('urgent', 'keep-going', minutesBeforeNoon(10), KEEP_GOING_SECONDS, rewardForKeepingGoing());
+    const { session, notices } = await openSession({ tasks: [URGENT, QUICK], timer });
+    const { phase, timer: shown, run } = session.getState();
+    assert.equal(phase, 'running');
+    assert.deepEqual(shown, { total: KEEP_GOING_SECONDS, left: 15 * 60, kind: 'keep-going' });
+    assert.equal(session.card?.task.id, 'urgent');
+    assert.deepEqual(run.map((card) => card.task.id), ['urgent', 'quick']);
     assert.deepEqual(notices, []);
+  });
+
+  it('goes on counting after it resumes, and pays when it ends in a win', async () => {
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(2), FIRST_TIMER_SECONDS, rewardForStart(URGENT, TODAY));
+    const { session, store, clock } = await openSession({ tasks: [URGENT], timer });
+    clock.advance(60);
+    session.tick();
+    assert.equal(session.getState().timer?.left, 120);
+
+    await session.didIt();
+    assert.equal(session.getState().progress.timber, 1);
+    assert.equal(await store.loadTimer(), null);
+  });
+
+  it('is a win when it is found only just ended, as if it had been watched to zero', async () => {
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(8), FIRST_TIMER_SECONDS, rewardForStart(URGENT, TODAY));
+    const { session, notices } = await openSession({ tasks: [URGENT], timer });
+    await settle();
+    assert.equal(session.getState().phase, 'won');
+    assert.equal(session.getState().progress.timber, 1);
+    assert.deepEqual(notices, ['Time is up']);
+  });
+
+  it('is forgotten without a word when its task is gone', async () => {
+    const timer = newSavedTimer('deleted', 'start', minutesBeforeNoon(2), FIRST_TIMER_SECONDS, null);
+    const { session, store, notices } = await openSession({ tasks: [URGENT], timer });
+    assert.equal(session.getState().phase, 'card');
+    assert.equal(session.getState().asked, null);
+    assert.equal(await store.loadTimer(), null);
+    assert.deepEqual(notices, []);
+  });
+
+  it('is forgotten without a word when its task is already done', async () => {
+    const done = makeTask({ id: 'done', done: TODAY });
+    const timer = newSavedTimer('done', 'start', minutesBeforeNoon(60), FIRST_TIMER_SECONDS, rewardForStart(done, TODAY));
+    const { session, store } = await openSession({ tasks: [URGENT, done], timer });
+    assert.equal(session.getState().phase, 'card');
+    assert.equal(session.card?.task.id, 'urgent');
+    assert.equal(await store.loadTimer(), null);
+    assert.equal(session.getState().progress.timber, 0);
+  });
+
+  it('pays its reward once, however many views of the same notes saw it running', async () => {
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(2), FIRST_TIMER_SECONDS, rewardForStart(URGENT, TODAY));
+    const first = await openSession({ tasks: [URGENT], timer });
+    const second = await openSession({ store: first.store });
+    assert.equal(second.session.getState().phase, 'running');
+
+    await first.session.didIt();
+    await second.session.didIt();
+    assert.equal((await first.store.loadProgress()).timber, 1);
+    assert.equal(second.session.getState().reward, null);
+  });
+
+  it('leaves a different timer alone when one has taken its place in the notes, and takes no reward for it', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+    session.start();
+    const fromTheOtherDevice = newSavedTimer('urgent', 'start', minutesBeforeNoon(1), FIRST_TIMER_SECONDS, rewardForStart(URGENT, TODAY));
+    await store.saveTimer(fromTheOtherDevice);
+
+    await session.didIt();
+    assert.equal(session.getState().phase, 'won');
+    assert.equal(session.getState().progress.timber, 0);
+    assert.deepEqual(await store.loadTimer(), fromTheOtherDevice);
+  });
+
+  it('pays even when “I did it” comes before the timer has been written', async () => {
+    const store = new SlowToSaveTimer({ tasks: [URGENT], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    session.start();
+    await session.didIt();
+    assert.equal(session.getState().progress.timber, 1);
+    assert.equal(await store.loadTimer(), null);
+  });
+
+  it('is not picked up again once it was paid', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.didIt();
+    await session.open();
+    assert.equal(session.getState().phase, 'card');
+    assert.equal((await store.loadProgress()).timber, 1);
+  });
+});
+
+describe('“Did you get to it?”', () => {
+  /** A session whose five-minute timer was found an hour after it ended, by a tick after the device slept. */
+  async function foundLongEnded(tasks: Task[] = [URGENT]) {
+    const opened = await openSession({ tasks });
+    opened.session.start();
+    opened.clock.advance(FIRST_TIMER_SECONDS + 60 * 60);
+    opened.session.tick();
+    return opened;
+  }
+
+  it('is asked when a tick finds the timer long ended, and nothing is celebrated or paid yet', async () => {
+    const { session, store, notices } = await foundLongEnded();
+    const { phase, timer, asked, progress } = session.getState();
+    assert.equal(phase, 'asked');
+    assert.equal(timer, null);
+    assert.deepEqual(asked, { kind: 'start', line: 'You started this 65 minutes ago.' });
+    assert.equal(progress.timber, 0);
+    assert.deepEqual(notices, []);
+    assert.notEqual(await store.loadTimer(), null);
+  });
+
+  it('is not asked within the grace: a timer that reaches zero while watched goes straight to the win screen', async () => {
+    const { session, clock } = await openSession({ tasks: [URGENT] });
+    session.start();
+    clock.advance(FIRST_TIMER_SECONDS + GRACE_SECONDS);
+    session.tick();
+    await settle();
+    assert.equal(session.getState().phase, 'won');
+  });
+
+  it('is asked just past the grace', async () => {
+    const { session, clock } = await openSession({ tasks: [URGENT] });
+    session.start();
+    clock.advance(FIRST_TIMER_SECONDS + GRACE_SECONDS + 1);
+    session.tick();
+    assert.equal(session.getState().phase, 'asked');
+  });
+
+  it('is asked on opening, from the saved timer, with the minutes since the start', async () => {
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(32), FIRST_TIMER_SECONDS, rewardForStart(URGENT, TODAY));
+    const { session, notices } = await openSession({ tasks: [URGENT, QUICK], timer });
+    assert.equal(session.getState().phase, 'asked');
+    assert.equal(session.card?.task.id, 'urgent');
+    assert.equal(session.getState().asked?.line, 'You started this 32 minutes ago.');
+    assert.deepEqual(notices, []);
+  });
+
+  it('says only “earlier” after ninety minutes', async () => {
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(3 * 60), FIRST_TIMER_SECONDS, null);
+    const { session } = await openSession({ tasks: [URGENT], timer });
+    assert.equal(session.getState().asked?.line, 'You started this earlier.');
+  });
+
+  it('says only “earlier” on another day, and is asked again when the day rolls over', async () => {
+    const { session, clock } = await foundLongEnded();
+    clock.advance(24 * 60 * 60);
+    await session.rollOver();
+    assert.equal(session.getState().phase, 'asked');
+    assert.equal(session.getState().asked?.line, 'You started this earlier.');
+  });
+
+  it('“I did” pays the start and shows the win screen, where Keep going is offered', async () => {
+    const { session, store } = await foundLongEnded();
+    await session.gotToIt();
+    const { phase, asked, progress, reward } = session.getState();
+    assert.equal(phase, 'won');
+    assert.equal(asked, null);
+    assert.equal(progress.timber, 1);
+    assert.equal(reward?.reason, 'For starting');
+    assert.equal(await store.loadTimer(), null);
+
+    await session.keepGoing();
+    assert.equal(session.getState().timer?.kind, 'keep-going');
+  });
+
+  it('“Not yet” puts the card back to waiting, with a neutral line and nothing paid', async () => {
+    const { session, store } = await foundLongEnded();
+    await session.notYet();
+    const { phase, asked, status, progress } = session.getState();
+    assert.equal(phase, 'card');
+    assert.equal(asked, null);
+    assert.equal(status, 'Ready when you are');
+    assert.equal(progress.timber, 0);
+    assert.equal(session.card?.task.id, 'urgent');
+    assert.equal(await store.loadTimer(), null);
+
+    await session.gotToIt();
+    assert.equal(session.getState().phase, 'card');
+  });
+
+  it('asks about a Keep going timer in the same way, and yes pays for keeping going', async () => {
+    const { session, clock } = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.didIt();
+    await session.keepGoing();
+    clock.advance(KEEP_GOING_SECONDS + 20 * 60);
+    session.tick();
+    assert.deepEqual(session.getState().asked, { kind: 'keep-going', line: 'You started this 45 minutes ago.' });
+
+    await session.gotToIt();
+    assert.equal(session.getState().reward?.reason, 'For keeping going');
+    assert.equal(session.getState().progress.timber, 2);
+  });
+
+  it('has no answers outside the question', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.gotToIt();
+    await session.notYet();
+    assert.equal(session.getState().phase, 'running');
+    assert.equal(session.getState().progress.timber, 0);
+  });
+
+  describe('while it is open', () => {
+    it('Start does nothing, so the reward in question is not thrown away unanswered', async () => {
+      const { session, store } = await foundLongEnded();
+      session.start();
+      assert.equal(session.getState().phase, 'asked');
+      assert.equal((await store.loadTasks()).find((task) => task.id === 'urgent')?.starts, 1);
+
+      await session.gotToIt();
+      assert.equal(session.getState().progress.timber, 1);
+    });
+
+    it('a caught thought becomes a task and the question stays', async () => {
+      const { session, store } = await foundLongEnded();
+      await session.capture('Call Sam');
+      assert.equal(session.getState().phase, 'asked');
+      assert.equal(session.card?.task.id, 'urgent');
+      assert.ok((await store.loadTasks()).some((task) => task.title === 'Call Sam'));
+    });
+
+    it('“Another” counts as not yet: the card is switched, nothing is paid and the question is closed', async () => {
+      const { session, store } = await foundLongEnded([URGENT, QUICK, LATER]);
+      const asked = session.card?.task.id;
+      await session.another();
+      const { phase, asked: question, progress } = session.getState();
+      assert.equal(phase, 'card');
+      assert.equal(question, null);
+      assert.notEqual(session.card?.task.id, asked);
+      assert.equal(progress.timber, 0);
+      assert.equal(await store.loadTimer(), null);
+    });
+
+    it('“Not today” counts as not yet and puts the card away as it always does', async () => {
+      const { session, store } = await foundLongEnded();
+      await session.notToday();
+      assert.equal(session.getState().phase, 'card');
+      assert.equal(session.getState().asked, null);
+      assert.equal(session.getState().canUndo, true);
+      assert.equal(session.card, null);
+      assert.equal(session.getState().progress.timber, 0);
+      assert.equal(await store.loadTimer(), null);
+    });
+
+    it('“I’m stuck” counts as not yet and makes the card smaller', async () => {
+      const { session, store } = await foundLongEnded();
+      await session.stuck('tooBig');
+      assert.equal(session.getState().phase, 'card');
+      assert.equal(session.getState().asked, null);
+      assert.equal(session.getState().status, 'Made smaller');
+      assert.equal(await store.loadTimer(), null);
+    });
+
+    it('“already done” finishes the task and pays for finishing', async () => {
+      const { session, store } = await foundLongEnded();
+      await session.alreadyDone();
+      assert.equal(session.getState().asked, null);
+      assert.equal((await store.loadTasks()).find((task) => task.id === 'urgent')?.done, TODAY);
+      assert.equal(session.getState().progress.timber, 2);
+      assert.equal(await store.loadTimer(), null);
+    });
+
+    it('reading the notes again asks again, from the saved timer', async () => {
+      const { session } = await foundLongEnded();
+      await session.open();
+      assert.equal(session.getState().phase, 'asked');
+      assert.equal(session.card?.task.id, 'urgent');
+    });
+  });
+});
+
+describe('telling the host a timer started', () => {
+  it('happens at Start and at Keep going, with the seconds', async () => {
+    const { session, handoffs } = await openSession({ tasks: [URGENT] });
+    session.start();
+    await settle();
+    assert.deepEqual(handoffs, [FIRST_TIMER_SECONDS]);
+
+    await session.didIt();
+    await session.keepGoing();
+    await settle();
+    assert.deepEqual(handoffs, [FIRST_TIMER_SECONDS, KEEP_GOING_SECONDS]);
+  });
+
+  it('happens only once the timer is saved, since the hand-off may take the person out of the app', async () => {
+    const store = new SlowToSaveTimer({ tasks: [URGENT], progress: OPENED_TODAY });
+    const savedWhenTold: (SavedTimer | null)[] = [];
+    const { session } = await openSession({
+      store,
+      timerStarted: () => void store.loadTimer().then((timer) => savedWhenTold.push(timer)),
+    });
+    session.start();
+    assert.equal(savedWhenTold.length, 0);
+
+    await settle();
+    await settle();
+    assert.equal(savedWhenTold.length, 1);
+    assert.equal(savedWhenTold[0]?.task, 'urgent');
+  });
+
+  it('does not happen for a timer that is only picked up again', async () => {
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(2), FIRST_TIMER_SECONDS, null);
+    const { session, handoffs } = await openSession({ tasks: [URGENT], timer });
+    await settle();
+    assert.equal(session.getState().phase, 'running');
+    assert.deepEqual(handoffs, []);
+  });
+
+  it('changes nothing when the host fails', async () => {
+    const { session, store } = await openSession({
+      tasks: [URGENT],
+      timerStarted: () => {
+        throw new Error('No such Shortcut.');
+      },
+    });
+    session.start();
+    await settle();
+    assert.equal(session.getState().phase, 'running');
+    assert.notEqual(await store.loadTimer(), null);
+
+    await session.didIt();
+    assert.equal(session.getState().progress.timber, 1);
   });
 });

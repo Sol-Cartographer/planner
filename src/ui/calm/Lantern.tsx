@@ -1,4 +1,4 @@
-import { EnergyPicker, ModeSwitch, SecondaryActions } from '../parts.tsx';
+import { EnergyPicker, ModeSwitch, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { Filament } from '../scenes.tsx';
 import { Brand, Face, Footer } from './Face.tsx';
 import type { CalmModel } from './model.ts';
@@ -28,7 +28,7 @@ export function Lantern({ model }: { model: CalmModel }) {
         {/* The dock ties the seal to the slab's lower edge, however tall the stage is. */}
         <div class="lantern__dock">
           <section class="focus-glass lantern__slab">
-            <Filament elapsed={model.elapsed} />
+            {model.showLine && <Filament elapsed={model.elapsed} />}
             <Face model={model} clockIn="body" />
           </section>
           <span class="lantern__notch" aria-hidden="true" />
@@ -39,6 +39,7 @@ export function Lantern({ model }: { model: CalmModel }) {
       </div>
 
       <p class="focus-legend lantern__hint">{primary.hint}</p>
+      {model.notYet && <OfferedKey action={model.notYet} />}
       <SecondaryActions model={model} />
       <Footer model={model} />
     </div>

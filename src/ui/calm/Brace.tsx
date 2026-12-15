@@ -5,12 +5,12 @@ import { daysBetween, shortDate } from '../../core/dates.ts';
 import { isOpen } from '../../core/rank.ts';
 import type { Day, Progress, RunCard, Task } from '../../core/types.ts';
 import { durationText, minutesText, rewardText } from '../format.ts';
-import { ExpectedScale, FeelingScale, SecondaryActions } from '../parts.tsx';
+import { ExpectedScale, FeelingScale, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
 import type { FocusSession, Timer } from '../session.ts';
 import { Brand, noteName } from './Face.tsx';
 import { emptyMessage } from './model.ts';
-import type { CalmModel } from './model.ts';
+import type { AskedView, CalmModel } from './model.ts';
 
 /** The brace is drawn in a gutter this wide with a line this heavy, both in CSS pixels. */
 const GUTTER = 16;
@@ -39,6 +39,7 @@ const PUT_AWAY_SHOWN = 8;
 /** Under "Just look for 2 minutes" the usual hint would only say the length a second time. */
 const ONLY_A_LOOK_HINT = 'Then you may stop';
 
+const KEEP_GOING_HINT_ID = 'focus-brace-keep-going';
 const LEAVE_OFF_ID = 'focus-brace-leave-off';
 const PICK_UP_ID = 'focus-brace-pick-up';
 
@@ -105,8 +106,9 @@ export function Brace({ model }: { model: CalmModel }) {
 /**
  * The card. Whatever it is showing, the brace gathers two things: a line to
  * read and something to press. Waiting, that is the first step and Start;
- * after "I did it", what was earned and the two ways to leave the card; with
- * no card, what to say about that and the way to add one.
+ * after "I did it", what was earned and the ways on from there; asked about a
+ * timer found long ended, the question and its two answers; with no card,
+ * what to say about that and the way to add one.
  *
  * The braced pair stays one element through all of these, so the trace can
  * run on to the foot of the brace when the step is won instead of starting
@@ -116,6 +118,9 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
   const { state, session, card } = model;
   const won = card !== null && state.phase === 'won';
   const running = card !== null && state.phase === 'running';
+  const asked = card !== null ? model.asked : null;
+  // The card as it waits or runs: the only times its left-off line, its quiet row and its context are drawn.
+  const open = card !== null && !won && asked === null;
   const [leavingOff, setLeavingOff] = useState(false);
 
   // The leave-off line starts closed for every win.
@@ -123,17 +128,21 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
 
   return (
     <section class="brace__card">
-      <p class="brace__status">
-        <span>{won ? 'That counts' : running ? 'Just this step' : state.status}</span>
-        {state.canUndo && (
-          <button type="button" class="focus-link" onClick={() => void session.undoNotToday()}>
-            Undo
-          </button>
-        )}
-      </p>
+      {card && asked ? (
+        <AskedAbout model={model} card={card} asked={asked} />
+      ) : (
+        <p class="brace__status">
+          <span>{won ? 'That counts' : model.status}</span>
+          {state.canUndo && (
+            <button type="button" class="focus-link" onClick={() => void session.undoNotToday()}>
+              Undo
+            </button>
+          )}
+        </p>
+      )}
 
       {/* Kept while the timer runs: it is where to begin, and taking it away would move the step and the key. */}
-      {card && !won && card.task.pickUp && (
+      {card && open && card.task.pickUp && (
         <div class="brace__left-off">
           <span class="brace__label">You left off here</span>
           <p>{card.task.pickUp}</p>
@@ -141,20 +150,28 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
       )}
 
       <Braced
-        traced={won ? 1 : running && state.timer ? tracedShare(state.timer) : null}
+        // A won step is traced to the foot whatever the look says: that is the win's mark, not a measure of time.
+        traced={won ? 1 : running && state.timer && model.showLine ? tracedShare(state.timer) : null}
         earned={earned}
         upper={
           !card ? (
             <Nothing model={model} />
           ) : won ? (
             <Reward model={model} card={card} />
+          ) : asked ? (
+            <p class="brace__lead">{asked.question}</p>
           ) : (
-            <p class="brace__lead">{card.step}</p>
+            <>
+              {model.stepLabel && <span class="brace__label">{model.stepLabel}</span>}
+              <p class="brace__lead">{card.step}</p>
+            </>
           )
         }
         lower={
           won ? (
-            <div class="focus-actions">
+            // Three keys of one size, with what "Keep going" means said beside it and not in it: stopping, in
+            // either of its two forms, is drawn no smaller than carrying on.
+            <div class="brace__ways-on">
               <button type="button" class="focus-key" onClick={model.win.finish}>
                 Finished
               </button>
@@ -167,9 +184,22 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
               >
                 More to do
               </button>
+              {model.keepGoing && (
+                <>
+                  <button type="button" class="focus-key" aria-describedby={KEEP_GOING_HINT_ID} onClick={model.keepGoing.run}>
+                    {model.keepGoing.label}
+                  </button>
+                  <span id={KEEP_GOING_HINT_ID} class="brace__note">
+                    {model.keepGoing.hint}
+                  </span>
+                </>
+              )}
             </div>
           ) : (
-            <PrimaryKey model={model} />
+            <div class="brace__answers">
+              <PrimaryKey model={model} />
+              {model.notYet && <OfferedKey action={model.notYet} />}
+            </div>
           )
         }
       />
@@ -177,7 +207,7 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
       {won && leavingOff && <LeaveOff model={model} />}
 
       {/* The row keeps its height when the links give way to the reassurance, so nothing below moves when the clock starts. */}
-      {card && !won && (
+      {open && (
         <div class="brace__quiet">
           {running ? (
             <p>Stopping when it reaches zero counts as a win.</p>
@@ -194,11 +224,30 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
         </div>
       )}
 
-      {card && <Context model={model} card={card} />}
+      {/* While the question is asked the title stands above it, so it is not said again here. */}
+      {card && !asked && <Context model={model} card={card} />}
 
       {/* Below everything the brace gathers: it goes away once answered, and must not move the step or the key when it does. */}
       <ExpectedScale model={model} />
     </section>
+  );
+}
+
+/**
+ * What stands above the brace while "Did you get to it?" is asked: the task,
+ * so the question's "it" has a name, and when it was started. They take the
+ * place of the status line, which is from before the timer and would be stale.
+ */
+function AskedAbout({ model, card, asked }: { model: CalmModel; card: RunCard; asked: AskedView }) {
+  return (
+    <div class="brace__asked">
+      <h1 class="brace__title">
+        <button type="button" class="brace__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
+          {card.task.title}
+        </button>
+      </h1>
+      <p class="brace__note">{asked.line}</p>
+    </div>
   );
 }
 

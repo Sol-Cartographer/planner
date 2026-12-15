@@ -1,12 +1,14 @@
 import { ExpectedScale, WinPanel } from '../parts.tsx';
-import { emptyMessage } from './model.ts';
-import type { CalmModel } from './model.ts';
+import type { RunCard } from '../../core/types.ts';
+import { clockForm, emptyMessage } from './model.ts';
+import type { AskedView, CalmModel } from './model.ts';
 
 /**
  * The face of the card: status, title, why it matters and the first step.
  *
  * Every layout shows this same content. `clockIn` says where the countdown
- * goes while the timer runs: as its own line in the body, or in the status row.
+ * goes while the timer runs: as its own line in the body, or in the status
+ * row. With no numbers wanted there is no countdown, and its place closes up.
  */
 export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | 'status' }) {
   const { state, session, card, clock, position } = model;
@@ -35,16 +37,19 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
     );
   }
 
+  if (model.asked) return <AskedFace model={model} card={card} asked={model.asked} />;
+
   const running = state.phase === 'running';
+  const clockInStatus = running && clockIn === 'status' && clock !== null;
   return (
     <div class="focus-face" data-running={running}>
       <div class="focus-face__status">
         <span>
-          {running ? 'Just this step' : state.status}
+          {model.status}
           <UndoNotToday model={model} />
         </span>
         <span class="focus-face__aside" aria-live="off">
-          {running && clockIn === 'status' ? clock : position}
+          {clockInStatus ? clock : position}
         </span>
       </div>
 
@@ -69,14 +74,14 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
         </button>
       )}
 
-      {running && clockIn === 'body' && (
-        <div class="focus-face__clock" role="timer" aria-live="off">
+      {running && clockIn === 'body' && clock !== null && (
+        <div class="focus-face__clock" role="timer" aria-live="off" data-form={clockForm(state.look.clock)}>
           {clock}
         </div>
       )}
 
       <div class="focus-face__step">
-        <span class="focus-legend">{card.dreaded && card.task.starts === 0 ? 'Only a look' : 'First, only this'}</span>
+        <span class="focus-legend">{model.stepLabel ?? (card.dreaded && card.task.starts === 0 ? 'Only a look' : 'First, only this')}</span>
         <p>{card.step}</p>
         {card.task.pickUp && !running && <p class="focus-small">Last time: {card.task.pickUp}</p>}
         {running && <p class="focus-small">Stopping when it reaches zero counts as a win.</p>}
@@ -94,6 +99,30 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * "Did you get to it?", in the card's place: the task, when it was started, and the question,
+ * which stands where the first step would so that it is the line nearest the keys. The two
+ * answers are the design's own keys, so they are not drawn here. There is no status row: the
+ * session's last line is from before the timer and would be stale.
+ */
+function AskedFace({ model, card, asked }: { model: CalmModel; card: RunCard; asked: AskedView }) {
+  return (
+    <div class="focus-face" data-asked="true">
+      <div class="focus-face__heading">
+        <h1 class="focus-face__title">
+          <button type="button" class="focus-face__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
+            {card.task.title}
+          </button>
+        </h1>
+      </div>
+      <div class="focus-face__step">
+        <p class="focus-small">{asked.line}</p>
+        <p>{asked.question}</p>
+      </div>
     </div>
   );
 }

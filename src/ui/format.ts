@@ -1,8 +1,14 @@
+import type { ClockLook } from '../settings.ts';
 import type { Timer } from './session.ts';
 
-/** `04:59`, or `5 min left` when the user has asked for a clock that does not tick. */
-export function clockText(timer: Timer, quiet: boolean): string {
-  if (quiet) {
+/**
+ * The time left as the clock switches ask for it: `04:59` with minutes and seconds, `5 min left`
+ * with minutes only, and null when no numbers are wanted. Seconds alone mean nothing (a count of
+ * seconds with no minutes cannot be read as a time), so seconds on with minutes off also gives null.
+ */
+export function clockText(timer: Timer, clock: Pick<ClockLook, 'minutes' | 'seconds'>): string | null {
+  if (!clock.minutes) return null;
+  if (!clock.seconds) {
     const minutes = Math.ceil(timer.left / 60);
     return minutes <= 1 ? 'Last minute' : `${minutes} min left`;
   }

@@ -1,4 +1,5 @@
-import type { LayoutId, Look } from '../settings.ts';
+import type { ClockLook, LayoutId, Look } from '../settings.ts';
+import { secondsAvailable } from './calm/model.ts';
 import { BottomSheet } from './parts.tsx';
 import { DESIGNED_FONT_ID, FONTS, THEME_FONT_ID } from './fonts.ts';
 import { DESIGNED_SHAPE_ID, SHAPES } from './shapes.ts';
@@ -13,8 +14,12 @@ const LAYOUTS: ReadonlyArray<{ id: LayoutId; name: string; by: string; idea: str
   { id: 'brace', name: 'Brace', by: 'Astra', idea: 'A printer’s brace gathers the first step and the Start key, and is traced as you work.' },
 ];
 
-/** Where layout, colour theme and the quiet clock are chosen. Changes apply at once. */
+/** Where layout, colour theme, shape, font and the clock's three switches are chosen. Changes apply at once. */
 export function LookSheet({ look, onChange, onClose }: { look: Look; onChange: (look: Look) => void; onClose: () => void }) {
+  const { clock } = look;
+  const setClock = (change: Partial<ClockLook>) => onChange({ ...look, clock: { ...clock, ...change } });
+  const seconds = secondsAvailable(clock);
+
   return (
     <BottomSheet title="Look" onClose={onClose}>
       <div class="look">
@@ -86,19 +91,46 @@ export function LookSheet({ look, onChange, onClose }: { look: Look; onChange: (
           ))}
         </div>
 
-        <label class="look__toggle">
-          <input
-            type="checkbox"
-            checked={look.quietClock}
-            onChange={(event) => onChange({ ...look, quietClock: event.currentTarget.checked })}
+        <span class="focus-legend">Clock</span>
+        <div class="look__clock">
+          <Toggle label="Minutes" note="The time left, as a number." on={clock.minutes} onChange={(minutes) => setClock({ minutes })} />
+          {/* Shown off while it cannot act, and it comes back as it was left when Minutes is turned on again. */}
+          <Toggle
+            label="Seconds"
+            note={seconds ? '04:59, where minutes alone would say 5 min left.' : 'Needs Minutes. Seconds alone say nothing.'}
+            on={seconds && clock.seconds}
+            unavailable={!seconds}
+            onChange={(on) => setClock({ seconds: on })}
           />
-          <span>
-            Quiet clock
-            <span class="focus-small">Shows minutes left instead of ticking seconds.</span>
-          </span>
-        </label>
+          <Toggle label="Progress line" note="The design’s own drawing of the time passing." on={clock.line} onChange={(line) => setClock({ line })} />
+        </div>
       </div>
     </BottomSheet>
+  );
+}
+
+/** One switch with its name and a line saying what it does. The whole row is the target, not only the box. */
+function Toggle({
+  label,
+  note,
+  on,
+  unavailable = false,
+  onChange,
+}: {
+  label: string;
+  note: string;
+  on: boolean;
+  unavailable?: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label class="look__toggle" data-unavailable={unavailable}>
+      <input type="checkbox" checked={on} disabled={unavailable} onChange={(event) => onChange(event.currentTarget.checked)} />
+      <span>
+        {label}
+        <span class="focus-small">{note}</span>
+      </span>
+    </label>
   );
 }
 

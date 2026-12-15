@@ -1,3 +1,4 @@
+import type { SavedTimer } from '../core/timer.ts';
 import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 
 /**
@@ -22,6 +23,13 @@ export interface Store {
 
   loadProgress(): Promise<Progress>;
   saveProgress(progress: Progress): Promise<void>;
+
+  /** The timer that was running when the planner was last seen, or null. There is at most one. */
+  loadTimer(): Promise<SavedTimer | null>;
+  /** Keeps the running timer, in place of any kept before. */
+  saveTimer(timer: SavedTimer): Promise<void>;
+  /** Forgets the kept timer. Nothing happens when there is none. */
+  clearTimer(): Promise<void>;
 
   /** Adds one line to the day's log, for example "10:42 started Reply to the landlord". */
   appendLog(day: Day, line: string): Promise<void>;

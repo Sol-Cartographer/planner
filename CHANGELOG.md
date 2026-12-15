@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+- **Keep going.** The win screen offers 25 more minutes on the same card, counted and paid like a
+  start. Stopping at the win is still a win.
+- **The timer goes by the real clock and is kept in the vault.** Reopen Obsidian, on either
+  device, and it shows the true time left.
+- **"Did you get to it?"** A timer that ended while you were away asks once, and takes your word:
+  yes pays and shows the win screen, "Not yet" puts the card back without comment. This replaces
+  setting the card aside in silence.
+- **The clock is three switches** in the Look sheet: minutes, seconds and the progress line, all
+  on to begin with. They replace "Quiet clock".
+- **`obsidian://focus`** opens Focus from a Home Screen icon or a Shortcut, and with `capture=`
+  adds a thought.
+- **Optional, for iPhone:** name an Apple Shortcut in settings and Start hands it the timer's
+  length, so the phone's own Clock can ring while Obsidian is paused.
+- In Full, a card that is running or being asked about offers a way back to it, not a dead key.
+
 ## 0.2.1
 
 Every design was walked from an empty planner, at phone width and in a wide pane, and what that

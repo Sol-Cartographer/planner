@@ -23,6 +23,19 @@ On an iPhone the steps are the same, in the Obsidian app. If your vault syncs
 through iCloud and Focus is already installed on your Mac, it is already on the
 phone: open the vault there, go to Settings, Community plugins, and turn it on.
 
+## On an iPhone
+
+- **One tap to open.** Focus answers to the address `obsidian://focus`. In the Shortcuts app,
+  make a shortcut with the single action "Open URLs" set to that address and add it to the Home
+  Screen. `obsidian://focus?capture=Call%20the%20bank` opens Focus and adds the thought.
+- **A timer that rings.** iOS pauses Obsidian when you leave it, so Focus cannot ring by itself.
+  Make a shortcut, named for example `Focus bell`, that receives text and runs "Start Timer" for
+  that many seconds. Put its name in Focus's settings under Timer. Start then hands it the
+  timer's length and comes straight back; the phone's own Clock rings at the end.
+- **Coming back.** The running timer is kept in the vault with its real start and end, so
+  reopening Obsidian shows the true time left. If it ended while you were away, Focus asks once,
+  "Did you get to it?", and takes your word.
+
 ## What it does
 
 - **Calm mode:** one card, a Start key (5 minutes by default), "I'm stuck",
@@ -65,6 +78,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 | `tray.md` | thoughts added from outside Focus, one bullet each, until it next opens |
 | `appointments.md` | `- 2026-12-15 09:30 Team call`, one per line |
 | `island.md` | timber, stone and today's energy |
+| `timer.md` | the timer that is running, with its real start and end; removed when it ends |
 | `log/<day>.md` | what happened, including how long each start took |
 
 ## Working on it

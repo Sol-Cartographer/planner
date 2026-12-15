@@ -80,3 +80,14 @@ export function buildRun(tasks: readonly Task[], energy: Energy, today: Day): Ru
   if (bonus !== undefined) cards.push(toCard(bonus, 'bonus'));
   return cards;
 }
+
+/**
+ * The run with this task's card first, for a timer that was already running on it when the planner
+ * was opened. A card already in the run moves to the front. A task from outside the run takes the
+ * front and the last card gives way, so the run stays the size today's energy allows.
+ */
+export function runLedBy(run: readonly RunCard[], task: Task): RunCard[] {
+  const own = run.find((card) => card.task.id === task.id);
+  if (own !== undefined) return [own, ...run.filter((card) => card !== own)];
+  return [toCard(task, 'main'), ...run.slice(0, Math.max(0, run.length - 1))];
+}

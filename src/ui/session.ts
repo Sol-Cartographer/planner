@@ -3,8 +3,8 @@ import { smallerStep, sortThoughts } from '../ai/assistant.ts';
 import { minuteOfDay } from '../core/alerts.ts';
 import { parseDay, toDay } from '../core/dates.ts';
 import { isDreaded, rankTasks } from '../core/rank.ts';
-import { applyReward, openDay, payComeback, rewardForFinish, rewardForStart, setEnergy } from '../core/rewards.ts';
-import { RUN_SIZE, buildRun, toCard } from '../core/run.ts';
+import { applyReward, openDay, payComeback, rewardForFinish, rewardForKeepingGoing, rewardForStart, setEnergy } from '../core/rewards.ts';
+import { RUN_SIZE, buildRun, runLedBy, toCard } from '../core/run.ts';
 import { respondToStuck } from '../core/stuck.ts';
 import {
   cleanMinutes,
@@ -16,19 +16,34 @@ import {
   receiveWaiting,
   startTask,
 } from '../core/tasks.ts';
+import { KEEP_GOING_SECONDS, askedLine, newSavedTimer, secondsLeft, timerStanding } from '../core/timer.ts';
+import type { SavedTimer, TimerKind } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Day, Energy, Progress, Reward, RunCard, StuckReason, Task, TaskDraft } from '../core/types.ts';
 import type { Look } from '../settings.ts';
 import type { Store } from '../store/store.ts';
 
 export type Mode = 'calm' | 'full';
-/** Where the current card is in its small life: waiting, being worked on, or just won. */
-export type Phase = 'card' | 'running' | 'won';
+/**
+ * Where the current card is in its small life: waiting, being worked on, just won, or `asked`:
+ * its timer was found long ended with nobody watching, and the person is asked whether they got to it.
+ */
+export type Phase = 'card' | 'running' | 'won' | 'asked';
 export type Sheet = 'stuck' | 'capture' | 'look' | 'edit';
 
 export interface Timer {
   total: number;
   left: number;
+  /** Whether Start or "Keep going" began it, so a screen can word the running card to match. */
+  kind: TimerKind;
+}
+
+/** What the screens need to ask "Did you get to it?". */
+export interface Asked {
+  /** The kind of timer being asked about. */
+  kind: TimerKind;
+  /** When the start was, as far as it is kind to say: "You started this 32 minutes ago." or "You started this earlier." */
+  line: string;
 }
 
 export interface SessionState {
@@ -47,6 +62,8 @@ export interface SessionState {
   /** Index of the card on screen; equal to `run.length` when the run is complete. */
   position: number;
   timer: Timer | null;
+  /** Set exactly while `phase` is `asked`. */
+  asked: Asked | null;
   /** The short line above the title. */
   status: string;
   /** What the last win paid, shown on the win screen. */
@@ -78,14 +95,16 @@ export interface Host {
   saveLook(look: Look): void;
   /** The configured language model, or null when the user has not set one up. */
   assistant(): AiProvider | null;
+  /**
+   * Told once a timer of this many seconds has begun and been saved, so the app can arrange for
+   * something outside itself to ring at the end. It may do nothing, and a failure is ignored.
+   */
+  timerStarted(seconds: number): void;
 }
 
 type Listener = () => void;
 
 const TICK_MS = 1000;
-
-/** A timer found to have ended longer ago than this was abandoned, not finished. */
-const STALE_TIMER_MS = 10 * 60 * 1000;
 
 const STATUS = {
   first: 'One small beginning',
@@ -100,6 +119,7 @@ const STATUS = {
   finished: 'Finished. That one is done.',
   kept: 'Kept for later',
   edited: 'Card changed',
+  notYet: 'Ready when you are',
 } as const;
 
 /**
@@ -113,9 +133,13 @@ export class FocusSession {
   private state: SessionState;
   private readonly listeners = new Set<Listener>();
   private interval: ReturnType<typeof setInterval> | null = null;
-  private timerEndsAt = 0;
-  /** The reward for the start in progress; paid when the timer ends, never at the press of Start. */
-  private pendingStartReward: Reward | null = null;
+  /**
+   * The timer in progress or being asked about, as it is kept in the store. It carries the reward
+   * for this start, which is paid when the timer ends in a win and never at the press of Start.
+   */
+  private current: SavedTimer | null = null;
+  /** Settles once the store has `current`, so the reward is never looked for before it was written. */
+  private timerSaved: Promise<void> = Promise.resolve();
   /** Tasks the user passed over with "Another" this session, so they are not offered straight back. */
   private readonly passedOver = new Set<string>();
   private cardShownAt = 0;
@@ -141,6 +165,7 @@ export class FocusSession {
       run: [],
       position: 0,
       timer: null,
+      asked: null,
       status: STATUS.first,
       reward: null,
       sorting: false,
@@ -185,15 +210,17 @@ export class FocusSession {
   /**
    * Loads everything and builds today's run. Safe to call again to pick up changes made in the vault,
    * except while a timer is running: rebuilding the run then would pull the card out from under the user.
+   * A timer that was running when the planner was last seen is picked up where real time has left it.
    */
   async open(): Promise<void> {
     if (this.state.phase === 'running') return;
     const today = toDay(this.host.now());
-    const [tasks, tray, appointments, saved] = await Promise.all([
+    const [tasks, tray, appointments, saved, savedTimer] = await Promise.all([
       this.store.loadTasks(),
       this.store.loadTray(),
       this.store.loadAppointments(today),
       this.store.loadProgress(),
+      this.store.loadTimer(),
     ]);
     const { progress, returning } = openDay(saved, today);
     await this.store.saveProgress(progress);
@@ -208,10 +235,14 @@ export class FocusSession {
       run: buildRun(tasks, progress.energy, today),
       position: 0,
       phase: 'card',
+      timer: null,
+      asked: null,
       status: returning ? STATUS.returning : STATUS.first,
     });
+    this.current = null;
     this.cardShownAt = this.host.now().getTime();
     void this.log(`opened · layout ${this.state.look.layout}`);
+    if (savedTimer) await this.resume(savedTimer);
     // Thoughts added from outside (a Shortcut, a hand-edited note) become tasks without being asked.
     if (tray.length > 0) await this.sortTray();
   }
@@ -226,7 +257,29 @@ export class FocusSession {
     this.set({ tray: await this.store.loadTray() });
   }
 
-  /** Stops the timer. Call when the view is closed. */
+  /**
+   * Picks up a timer kept by an earlier opening, or by the other device. Its card comes to the front
+   * and the ordinary tick decides the rest from real time: still running, just ended, or long ended.
+   * A timer whose task is gone or done has nothing to return to and is forgotten without a word.
+   */
+  private async resume(saved: SavedTimer): Promise<void> {
+    const task = this.state.tasks.find((candidate) => candidate.id === saved.task);
+    if (!task || task.done !== null) {
+      await this.store.clearTimer();
+      return;
+    }
+    this.current = saved;
+    this.set({
+      run: runLedBy(this.state.run, task),
+      position: 0,
+      phase: 'running',
+      timer: { total: saved.seconds, left: secondsLeft(saved, this.host.now()), kind: saved.kind },
+    });
+    this.startTicking();
+    this.tick();
+  }
+
+  /** Stops the countdown; the saved timer stays, so the next opening picks it up. Call when the view is closed. */
   close(): void {
     this.stopTimer();
     this.listeners.clear();
@@ -257,41 +310,98 @@ export class FocusSession {
 
   // --- The card --------------------------------------------------------------
 
-  /** Starts the card's timer. The wait since the card appeared is logged, to compare layouts. */
+  /**
+   * Starts the card's timer. The wait since the card appeared is logged, to compare layouts.
+   * While "Did you get to it?" is open the press does nothing: the question holds a reward, and a
+   * fresh start would throw it away unanswered.
+   */
   start(): void {
     const card = this.card;
-    if (!card) return;
+    if (!card || this.state.phase === 'asked') return;
 
     const task = this.latest(card.task);
-    this.pendingStartReward = rewardForStart(task, this.state.today);
+    const reward = rewardForStart(task, this.state.today);
     const waited = Math.round((this.host.now().getTime() - this.cardShownAt) / 1000);
     void this.log(`started “${task.title}” after ${waited}s · layout ${this.state.look.layout}`);
     void this.saveTask(startTask(task, this.state.today));
-
-    this.timerEndsAt = this.host.now().getTime() + card.seconds * 1000;
-    this.set({ phase: 'running', sheet: null, timer: { total: card.seconds, left: card.seconds } });
-    this.stopTimer();
-    this.interval = setInterval(() => this.tick(), TICK_MS);
+    this.beginTimer(task, 'start', card.seconds, reward);
   }
 
-  /** Advances the countdown from the wall clock, so a sleeping tab or phone cannot stretch it. */
+  /**
+   * From the win screen: a longer timer on the same card. It is counted as a start and pays what a
+   * start pays, when it ends in a win. What the win screen had collected is saved first, because the
+   * screen is about to be replaced by the running card.
+   */
+  async keepGoing(felt: number | null = null, pickUp = ''): Promise<void> {
+    const card = this.card;
+    if (!card || this.state.phase !== 'won') return;
+
+    let task = this.latest(card.task);
+    if (felt !== null) task = rateFelt(task, felt);
+    task = { ...task, pickUp: pickUp.trim() || task.pickUp };
+    void this.log(`kept going on “${task.title}”`);
+    await this.saveTask(startTask(task, this.state.today));
+    this.beginTimer(task, 'keep-going', KEEP_GOING_SECONDS, rewardForKeepingGoing());
+  }
+
+  /** Begins a timer of real time on the card's task: kept in the store first, then counted down on screen. */
+  private beginTimer(task: Task, kind: TimerKind, seconds: number, reward: Reward | null): void {
+    const timer = newSavedTimer(task.id, kind, this.host.now(), seconds, reward);
+    this.current = timer;
+    this.timerSaved = this.store.saveTimer(timer).catch(() => undefined);
+    void this.timerSaved.then(() => this.handOff(seconds));
+    this.set({ phase: 'running', sheet: null, reward: null, timer: { total: seconds, left: seconds, kind } });
+    this.startTicking();
+  }
+
+  /** Lets the host arrange a ring at the end. Whatever goes wrong there, the timer here runs on. */
+  private handOff(seconds: number): void {
+    try {
+      this.host.timerStarted(seconds);
+    } catch {
+      // The hand-off is a convenience on top of the timer, never a condition of it.
+    }
+  }
+
+  /**
+   * Advances the countdown from the wall clock, so a sleeping tab or phone cannot stretch it. A timer
+   * seen reaching zero is a win. One found long past its end proves nothing either way, so the person is asked.
+   */
   tick(): void {
     const timer = this.state.timer;
-    if (!timer) return;
-    const now = this.host.now().getTime();
-    const left = Math.max(0, Math.ceil((this.timerEndsAt - now) / 1000));
-    if (left === 0 && now - this.timerEndsAt > STALE_TIMER_MS) {
-      // The laptop slept or the user walked away. An elapsed timer proves nothing, so nothing is celebrated.
-      this.stopTimer();
-      this.pendingStartReward = null;
-      this.set({ phase: 'card', timer: null, status: STATUS.returning });
-    } else if (left === 0) {
+    const current = this.current;
+    if (!timer || !current) return;
+    const now = this.host.now();
+    const standing = timerStanding(current, now);
+    if (standing === 'unattended') {
+      this.ask(current, now);
+    } else if (standing === 'ended') {
       const title = this.card?.task.title ?? 'Focus';
       this.host.notify('Time is up', `${title}. Stopping here counts.`);
       void this.win('ran to zero');
-    } else if (left !== timer.left) {
-      this.set({ timer: { ...timer, left } });
+    } else {
+      const left = secondsLeft(current, now);
+      if (left !== timer.left) this.set({ timer: { ...timer, left } });
     }
+  }
+
+  /** Puts "Did you get to it?" on the card. The saved timer stays until the question is answered. */
+  private ask(timer: SavedTimer, now: Date): void {
+    this.stopTimer();
+    this.set({ phase: 'asked', timer: null, asked: { kind: timer.kind, line: askedLine(timer, now) } });
+  }
+
+  /** Answers "Did you get to it?" with yes: the start is paid and the win screen shown, as if seen to zero. */
+  async gotToIt(): Promise<void> {
+    if (this.state.phase === 'asked') await this.win('got to it');
+  }
+
+  /** Answers "Did you get to it?" with no: the card waits again, with nothing said about it and nothing paid. */
+  async notYet(): Promise<void> {
+    if (this.state.phase !== 'asked') return;
+    await this.abandonTimer();
+    this.cardShownAt = this.host.now().getTime();
+    this.set({ phase: 'card', asked: null, status: STATUS.notYet });
   }
 
   /** "I did it": the step is done. Whether the whole task is finished is asked on the win screen. */
@@ -302,8 +412,7 @@ export class FocusSession {
   /** Pays for the start and shows the win screen. Stopping at zero is as much a win as stopping early. */
   private async win(how: string): Promise<void> {
     this.stopTimer();
-    const forStart = this.pendingStartReward;
-    this.pendingStartReward = null;
+    const forStart = await this.claimReward();
 
     // `payComeback` adds its own reward to the progress it returns; only the start reward is applied here.
     const afterStart = forStart ? applyReward(this.state.progress, forStart) : this.state.progress;
@@ -311,9 +420,42 @@ export class FocusSession {
     const progress = comeback.progress;
     const reward = forStart && comeback.reward ? combine(forStart, comeback.reward) : (forStart ?? comeback.reward);
 
-    await this.store.saveProgress(progress);
+    // A win that pays nothing writes nothing: this view's copy of the island may be older than the note.
+    if (reward) await this.store.saveProgress(progress);
     void this.log(`${how} · “${this.card?.task.title ?? ''}”`);
-    this.set({ phase: 'won', timer: null, progress, reward });
+    this.set({ phase: 'won', timer: null, asked: null, progress, reward });
+  }
+
+  /**
+   * Takes the reward of the timer in progress, once. The saved timer is the claim ticket: it is
+   * removed as the reward is taken, so the same session id can never be paid again, by this view
+   * after a reopening or by the other device. If the ticket is already gone, the question was
+   * answered elsewhere and nothing is owed here.
+   */
+  private async claimReward(): Promise<Reward | null> {
+    const current = this.current;
+    this.current = null;
+    if (!current) return null;
+    await this.timerSaved;
+    const saved = await this.store.loadTimer();
+    if (saved?.session !== current.session) return null;
+    await this.store.clearTimer();
+    return saved.reward;
+  }
+
+  /**
+   * Gives up the timer in progress or being asked about, and its reward with it: the card was put
+   * away, finished another way, made smaller or switched from. The saved copy goes too, unless a
+   * newer timer has taken its place.
+   */
+  private async abandonTimer(): Promise<void> {
+    this.stopTimer();
+    const current = this.current;
+    this.current = null;
+    if (!current) return;
+    await this.timerSaved;
+    const saved = await this.store.loadTimer();
+    if (saved?.session === current.session) await this.store.clearTimer();
   }
 
   /** From the win screen: the whole task is finished. */
@@ -345,13 +487,12 @@ export class FocusSession {
   async alreadyDone(): Promise<void> {
     const card = this.card;
     if (!card) return;
-    this.stopTimer();
-    this.pendingStartReward = null;
+    await this.abandonTimer();
     const task = finishTask(this.latest(card.task), this.state.today);
     const progress = applyReward(this.state.progress, rewardForFinish(card.task));
     await Promise.all([this.saveTask(task), this.store.saveProgress(progress)]);
     void this.log(`finished “${task.title}” (already done)`);
-    this.set({ progress, timer: null });
+    this.set({ progress, timer: null, asked: null });
     this.advance(STATUS.finished);
   }
 
@@ -362,8 +503,7 @@ export class FocusSession {
   async notToday(): Promise<void> {
     const card = this.card;
     if (!card) return;
-    this.stopTimer();
-    this.pendingStartReward = null;
+    await this.abandonTimer();
     const before = this.latest(card.task);
     const asItWas = { run: this.state.run, position: this.state.position, task: before };
     await this.saveTask(putAway(deferTask(before, this.state.today), this.state.today));
@@ -373,6 +513,7 @@ export class FocusSession {
       run: this.state.run.filter((c) => c.task.id !== card.task.id),
       phase: 'card',
       timer: null,
+      asked: null,
       sheet: null,
       status: STATUS.putAway,
       canUndo: true,
@@ -439,8 +580,7 @@ export class FocusSession {
     // Switching is not counted against the task: it can mean a missing document, no privacy or no time.
     const { run, position } = this.state;
     const fresh = this.freshTask();
-    this.stopTimer();
-    this.pendingStartReward = null;
+    await this.abandonTimer();
     this.passedOver.add(card.task.id);
 
     // Cards before `position` are finished or kept, and are never brought back.
@@ -448,7 +588,7 @@ export class FocusSession {
       ? run.map((c, index) => (index === position ? toCard(fresh, card.role) : c))
       : [...run.slice(0, position), ...run.slice(position + 1), card];
     this.cardShownAt = this.host.now().getTime();
-    this.set({ run: reordered, phase: 'card', timer: null, sheet: null, status: STATUS.another });
+    this.set({ run: reordered, phase: 'card', timer: null, asked: null, sheet: null, status: STATUS.another });
   }
 
   /** The best task outside the run that has not been passed over this session: what "Another" brings in. */
@@ -484,11 +624,10 @@ export class FocusSession {
     const { run, position } = this.state;
     const card = run[chosen];
     if (!card || chosen < position) return;
-    this.stopTimer();
-    this.pendingStartReward = null;
+    void this.abandonTimer();
     this.cardShownAt = this.host.now().getTime();
     const reordered = [...run.slice(0, position), card, ...run.slice(position, chosen), ...run.slice(chosen + 1)];
-    this.set({ run: reordered, phase: 'card', timer: null, mode: 'calm', sheet: null, status: STATUS.next });
+    this.set({ run: reordered, phase: 'card', timer: null, asked: null, mode: 'calm', sheet: null, status: STATUS.next });
   }
 
   openTask(id: string): void {
@@ -518,8 +657,7 @@ export class FocusSession {
   async stuck(reason: StuckReason): Promise<void> {
     const card = this.card;
     if (!card) return;
-    this.stopTimer();
-    this.pendingStartReward = null;
+    await this.abandonTimer();
 
     const response = respondToStuck(reason);
     let step = response.step;
@@ -535,7 +673,7 @@ export class FocusSession {
       await this.saveTask(task);
     }
     this.replaceCard({ ...card, task, step, seconds: response.seconds, dreaded: isDreaded(task) });
-    this.set({ phase: 'card', timer: null, sheet: null, status: STATUS.smaller });
+    this.set({ phase: 'card', timer: null, asked: null, sheet: null, status: STATUS.smaller });
     if (response.energy) await this.setEnergyQuietly(response.energy);
   }
 
@@ -660,6 +798,11 @@ export class FocusSession {
     if (withdrawsUndo) this.undoable = null;
     this.state = { ...this.state, ...patch, ...(withdrawsUndo && { canUndo: false }) };
     for (const listener of this.listeners) listener();
+  }
+
+  private startTicking(): void {
+    this.stopTimer();
+    this.interval = setInterval(() => this.tick(), TICK_MS);
   }
 
   private stopTimer(): void {

@@ -257,6 +257,17 @@
     letter-spacing: -0.04em;
   }
 
+  /* "25 min left" is a phrase; at the size of the digits it would break over two lines, and in a docked sidebar it gives a little more. */
+  .focus-face__clock[data-form='phrase'] {
+    font-size: clamp(22px, 9cqi, 30px);
+    letter-spacing: -0.02em;
+  }
+
+  /* "Did you get to it?" has no status row above the title, so the title starts at the top of the face. */
+  .focus-face[data-asked='true'] > .focus-face__heading {
+    margin-top: 0;
+  }
+
   .focus-face__step {
     display: flex;
     flex-direction: column;
@@ -385,9 +396,35 @@
     letter-spacing: -0.02em;
   }
 
-  .focus-win > .focus-key {
-    align-self: stretch;
+  /*
+   * The ways on from a win that are not the large key. They share a row where each has room for
+   * its words and stack where they do not, and are the same size either way: neither stopping
+   * nor carrying on is drawn as the better answer.
+   */
+  .focus-win__ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 4px;
+  }
+
+  .focus-win__ways > .focus-key {
+    flex: 1 1 168px;
+    min-height: 54px;
+  }
+
+  /* --- A key the model offers beside the large one: label over hint ------- */
+
+  .focus-offer {
+    flex-direction: column;
+    gap: 3px;
+    padding-block: 8px;
+  }
+
+  .focus-offer__hint {
+    color: var(--muted-on-key);
+    font: 500 12px/1.25 var(--font-ui);
+    text-wrap: balance;
   }
 
   /* --- Actions and footer ------------------------------------------------ */

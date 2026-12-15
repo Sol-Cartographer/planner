@@ -232,6 +232,47 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The large key, and under it "Not yet" while the question is asked. */
+  .brace__answers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* An offered key keeps the large key's left edge, so the two answers are read down one line. */
+  .brace .focus-offer {
+    align-items: flex-start;
+    padding: 8px 18px;
+    text-align: left;
+  }
+
+  .brace .focus-offer__hint {
+    font: 400 13px/18px var(--font-ui);
+  }
+
+  /*
+   * The ways on from a win, in two columns: the two ways to leave, then "Keep going" under the
+   * first of them with its hint in the cell beside it. Every key is the same size.
+   */
+  .brace__ways-on {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .brace__ways-on > .focus-key {
+    padding-inline: 10px;
+  }
+
+  /* --- Above the brace while "Did you get to it?" is asked ------------------- */
+
+  .brace__asked {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   /* --- Beneath the brace ---------------------------------------------------- */
 
   .brace__quiet {
@@ -464,6 +505,11 @@
 
   .brace__row[aria-current='true'] > :first-child {
     font-weight: 600;
+  }
+
+  /* While the timer runs, a win waits or a question is asked, a later card is still a line to read, so it is not faded. */
+  button.brace__row:disabled {
+    opacity: 1;
   }
 
   button.brace__row:hover:not(:disabled) > :first-child {

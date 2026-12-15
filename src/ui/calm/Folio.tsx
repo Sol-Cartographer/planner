@@ -3,7 +3,7 @@ import { useRef } from 'preact/hooks';
 
 import { isOpen } from '../../core/rank.ts';
 import type { Task } from '../../core/types.ts';
-import { EnergyPicker, SecondaryActions } from '../parts.tsx';
+import { EnergyPicker, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
 import { Brand, Face, Footer, noteName } from './Face.tsx';
 import type { CalmModel } from './model.ts';
@@ -40,8 +40,7 @@ export function Folio({ model }: { model: CalmModel }) {
   };
 
   return (
-    // The quiet clock is a phrase, not digits, so the stylesheet needs to know to set it smaller.
-    <div class="folio" ref={page} data-quiet-clock={state.look.quietClock}>
+    <div class="folio" ref={page}>
       <div class="folio__spread">
         <header class="folio__masthead">
           <Brand />
@@ -51,7 +50,7 @@ export function Folio({ model }: { model: CalmModel }) {
         </header>
 
         <div class="folio__rule" aria-hidden="true">
-          {running && <div class="folio__progress" style={{ width: `${model.elapsed * 100}%` }} />}
+          {running && model.showLine && <div class="folio__progress" style={{ width: `${model.elapsed * 100}%` }} />}
         </div>
 
         <div class="folio__body">
@@ -64,6 +63,7 @@ export function Folio({ model }: { model: CalmModel }) {
               <span class="folio__primary-label">{primary.label}</span>
               <span class="focus-legend">{primary.hint}</span>
             </button>
+            {model.notYet && <OfferedKey action={model.notYet} />}
 
             <SecondaryActions model={model} />
 

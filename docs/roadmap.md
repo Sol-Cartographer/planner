@@ -2,9 +2,8 @@
 
 ## Next, in order
 
-1. **0.3.0, being built:** "Keep going" (25 minutes on the same card), the running timer saved to
-   the vault and asked about on return, the clock as three switches, the `obsidian://focus`
-   address, and the optional Shortcut hand-off at Start. Rulings are in `docs/decisions.md`.
+1. **Done in 0.3.0:** "Keep going", the saved timer and its question, the clock switches, the
+   `obsidian://focus` address and the Shortcut hand-off. None of it has run in Obsidian yet.
 2. **Vault tidy (owner said yes):** finished tasks move to `archive/`, the log becomes one note
    per month, an in-app question before moving what already exists, and a line in the README on
    Obsidian's "Excluded files" and the graph filter `-path:Focus`.

@@ -1,4 +1,4 @@
-import { CaptureInPlace, EnergyPicker, ModeSwitch, SecondaryActions, StuckOptions } from '../parts.tsx';
+import { CaptureInPlace, EnergyPicker, ModeSwitch, OfferedKey, SecondaryActions, StuckOptions } from '../parts.tsx';
 import { Brand, Face, Footer } from './Face.tsx';
 import type { CalmModel } from './model.ts';
 
@@ -30,7 +30,7 @@ export function Instrument({ model }: { model: CalmModel }) {
         ) : (
           <Face model={model} clockIn="body" />
         )}
-        {state.timer && (
+        {state.timer && model.showLine && (
           <div class="instrument__bar" aria-hidden="true">
             <div class="instrument__bar-fill" style={{ width: `${model.elapsed * 100}%` }} />
           </div>
@@ -52,6 +52,8 @@ export function Instrument({ model }: { model: CalmModel }) {
           <span class="instrument__start-label">{primary.label}</span>
           <span class="focus-legend">{primary.hint}</span>
         </button>
+        {/* The no answer shares the well with the yes, so the two are read as one pair. */}
+        {model.notYet && <OfferedKey action={model.notYet} />}
       </div>
 
       {/* A well with no key in it would be an empty socket, so it goes when the keys do. */}

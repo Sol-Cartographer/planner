@@ -7,6 +7,7 @@ import {
   LOOK_ONLY_SECONDS,
   RUN_SIZE,
   buildRun,
+  runLedBy,
   toCard,
 } from '../../src/core/run.ts';
 import type { RunCard } from '../../src/core/types.ts';
@@ -130,5 +131,33 @@ describe('buildRun', () => {
     const dreaded = makeTask({ id: 'dreaded', flaggedDread: true, due: TODAY });
     const [card] = buildRun([dreaded], 'low', TODAY);
     assert.deepEqual(card, toCard(dreaded, 'main'));
+  });
+});
+
+describe('runLedBy', () => {
+  const quick = makeTask({ id: 'quick', minutes: 5 });
+  const main = makeTask({ id: 'main', due: TODAY });
+  const outside = makeTask({ id: 'outside', minutes: 60 });
+  const run = [toCard(quick, 'warmUp'), toCard(main, 'main')];
+
+  it('moves a card of the run to the front and keeps the others in their order', () => {
+    assert.deepEqual(outline(runLedBy(run, main)), ['main:main', 'warmUp:quick']);
+  });
+
+  it('leaves the run as it is when the card is already first', () => {
+    assert.deepEqual(runLedBy(run, quick), run);
+  });
+
+  it('puts a task from outside the run first, and the last card gives way so the run keeps its size', () => {
+    assert.deepEqual(outline(runLedBy(run, outside)), ['main:outside', 'warmUp:quick']);
+  });
+
+  it('makes a run of one card when there was none', () => {
+    assert.deepEqual(outline(runLedBy([], outside)), ['main:outside']);
+  });
+
+  it('leaves the given run as it was', () => {
+    runLedBy(run, main);
+    assert.deepEqual(outline(run), ['warmUp:quick', 'main:main']);
   });
 });

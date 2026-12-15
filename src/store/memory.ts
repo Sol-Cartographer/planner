@@ -7,6 +7,7 @@
  */
 
 import { newTask } from '../core/tasks.ts';
+import type { SavedTimer } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 import type { Store } from './store.ts';
@@ -18,6 +19,7 @@ export interface MemorySeed {
   tray?: string[];
   appointments?: Appointment[];
   progress?: Progress;
+  timer?: SavedTimer;
 }
 
 export interface LogEntry {
@@ -33,12 +35,14 @@ export class MemoryStore implements Store {
   private tray: string[];
   private appointments: Appointment[];
   private progress: Progress;
+  private timer: SavedTimer | null;
 
   constructor(seed: MemorySeed = {}) {
     this.tasks = (seed.tasks ?? []).map((task) => ({ ...task }));
     this.tray = [...(seed.tray ?? [])];
     this.appointments = (seed.appointments ?? []).map((appointment) => ({ ...appointment }));
     this.progress = { ...(seed.progress ?? DEFAULT_PROGRESS) };
+    this.timer = copyTimer(seed.timer ?? null);
   }
 
   async loadTasks(): Promise<Task[]> {
@@ -95,7 +99,24 @@ export class MemoryStore implements Store {
     this.progress = { ...progress };
   }
 
+  async loadTimer(): Promise<SavedTimer | null> {
+    return copyTimer(this.timer);
+  }
+
+  async saveTimer(timer: SavedTimer): Promise<void> {
+    this.timer = copyTimer(timer);
+  }
+
+  async clearTimer(): Promise<void> {
+    this.timer = null;
+  }
+
   async appendLog(day: Day, line: string): Promise<void> {
     this.log.push({ day, line });
   }
+}
+
+/** A timer and the reward inside it, copied, so neither side can change the other's. */
+function copyTimer(timer: SavedTimer | null): SavedTimer | null {
+  return timer === null ? null : { ...timer, reward: timer.reward === null ? null : { ...timer.reward } };
 }

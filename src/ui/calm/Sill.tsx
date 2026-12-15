@@ -5,10 +5,10 @@ import { isOpen } from '../../core/rank.ts';
 import { LOOK_ONLY_SECONDS } from '../../core/run.ts';
 import type { Day, Reward, RunCard, Structure, Task } from '../../core/types.ts';
 import { durationText } from '../format.ts';
-import { CaptureInPlace, ExpectedScale, FeelingScale, SecondaryActions, StuckOptions, WinPanel } from '../parts.tsx';
+import { CaptureInPlace, ExpectedScale, FeelingScale, OfferedKey, SecondaryActions, StuckOptions, WinPanel } from '../parts.tsx';
 import { Brand, noteName } from './Face.tsx';
 import { emptyMessage } from './model.ts';
-import type { CalmModel } from './model.ts';
+import type { AskedView, CalmModel } from './model.ts';
 
 const SECONDS_PER_MINUTE = 60;
 
@@ -74,6 +74,8 @@ export function Sill({ model }: { model: CalmModel }) {
         <Empty model={model} />
       ) : state.phase === 'won' ? (
         <Won model={model} card={card} />
+      ) : model.asked ? (
+        <Asked model={model} card={card} asked={model.asked} />
       ) : (
         // Keyed, so a different card is new content that arrives, not the old words edited in place.
         <Card key={card.task.id} model={model} card={card} />
@@ -243,7 +245,7 @@ function Card({ model, card }: { model: CalmModel; card: RunCard }) {
         <div class="sill__light">
           <Words model={model} card={card} />
         </div>
-        {running && (
+        {running && model.showLine && (
           // The daylight: the same words again in the glass colours, uncovered from the left as time passes.
           <div class="sill__light sill__light--glass" style={sweepStyle(model)} aria-hidden="true">
             <Words model={model} card={card} />
@@ -301,7 +303,7 @@ function StatusLine({ model, due }: { model: CalmModel; due: Day | null }) {
   return (
     <div class="sill__status">
       <span>
-        {state.phase === 'running' ? 'Just this step' : state.status}
+        {model.status}
         {state.canUndo && (
           <button type="button" class="focus-link sill__undo" onClick={() => void session.undoNotToday()}>
             Undo
@@ -315,21 +317,27 @@ function StatusLine({ model, due }: { model: CalmModel; due: Day | null }) {
 
 /**
  * What the lit sill says: a small label, the first step set large, and, while
- * the timer runs, the countdown in the label's place. It is rendered twice
- * while running, once in each colouring, so it must hold only words.
+ * the timer runs, the countdown in the label's place. The label is drawn all
+ * the same when no numbers are wanted, so the line is never left empty, and
+ * beside the countdown when the model has words of its own for the step, so a
+ * Keep going run does not set its first step large as if it were the task.
+ * It is rendered twice while running, once in each colouring, so it must hold
+ * only words.
  */
 function Words({ model, card }: { model: CalmModel; card: RunCard }) {
   const running = model.state.phase === 'running';
+  const clock = running ? model.clock : null;
 
   return (
     <>
-      {running ? (
-        <div class="sill__label sill__clock" role="timer" aria-live="off">
-          {model.clock}
-        </div>
-      ) : (
-        <span class="focus-legend sill__label">{stepLabel(card)}</span>
-      )}
+      <div class="sill__label">
+        {clock !== null && (
+          <span class="sill__clock" role="timer" aria-live="off">
+            {clock}
+          </span>
+        )}
+        {(clock === null || model.stepLabel !== null) && <span class="focus-legend">{model.stepLabel ?? stepLabel(card)}</span>}
+      </div>
       <p class="sill__step">{card.step}</p>
       {/* Takes the row the two quiet links leave, so the sill keeps its height when Start is pressed. */}
       {running && <p class="focus-small sill__assure">Stopping when it reaches zero counts as a win.</p>}
@@ -402,12 +410,54 @@ function Primary({ model }: { model: CalmModel }) {
   );
 }
 
+// --- The question about a timer found long ended ----------------------------
+
+/**
+ * "Did you get to it?": the ledge keeps only the task's name, and the lit sill
+ * asks the question in the type the first step would have, under the line
+ * saying when the start was. The yes is the primary bar and "Not yet" stands
+ * under it. Capture can still be opened in the sill, and then borrows the bar.
+ */
+function Asked({ model, card, asked }: { model: CalmModel; card: RunCard; asked: AskedView }) {
+  const panel = inlinePanel(model);
+
+  return (
+    <>
+      <section class="sill__ledge">
+        <h1 class="sill__title">
+          <button type="button" class="sill__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
+            {card.task.title}
+          </button>
+        </h1>
+      </section>
+
+      <div class="sill__stage" data-tools={panel !== null}>
+        <div class="sill__light">
+          <span class="focus-small sill__label">{asked.line}</span>
+          <p class="sill__step">{asked.question}</p>
+        </div>
+        {panel && <div class="sill__tools">{panel}</div>}
+        <div class="sill__primary">
+          <Primary model={model} />
+        </div>
+        {model.notYet && (
+          <div class="sill__not-yet">
+            <OfferedKey action={model.notYet} />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 // --- Win and empty: one band in place of the two ----------------------------
 
 /**
  * The win: one glass band, in the colours the daylight has just carried
  * across the sill. It holds both ways to leave the card: "It is all finished",
  * and the primary action, which here is "More to do" and saves the pick-up line.
+ * "Keep going" stands beside them as the one plain key, so that leaving is not
+ * the lesser choice.
  */
 function Won({ model, card }: { model: CalmModel; card: RunCard }) {
   const { state } = model;

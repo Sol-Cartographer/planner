@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { DEFAULT_MINUTES, finishTask } from '../../src/core/tasks.ts';
+import { newSavedTimer } from '../../src/core/timer.ts';
 import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
 import type { Appointment } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
@@ -180,6 +181,44 @@ describe('MemoryStore', () => {
       const store = new MemoryStore();
       (await store.loadProgress()).timber = 50;
       assert.equal(DEFAULT_PROGRESS.timber, 0);
+    });
+  });
+
+  describe('the running timer', () => {
+    const timer = newSavedTimer('seeded', 'start', new Date(`${TODAY}T12:00:00`), 300, { timber: 1, stone: 0, reason: 'For starting' });
+
+    it('is absent until one is saved', async () => {
+      assert.equal(await new MemoryStore().loadTimer(), null);
+    });
+
+    it('starts with the one it was seeded with', async () => {
+      assert.deepEqual(await new MemoryStore({ timer }).loadTimer(), timer);
+    });
+
+    it('keeps one timer: a newer one takes the place of the older', async () => {
+      const store = new MemoryStore({ timer });
+      const newer = newSavedTimer('seeded', 'keep-going', new Date(`${TODAY}T12:10:00`), 1500, null);
+      await store.saveTimer(newer);
+      assert.deepEqual(await store.loadTimer(), newer);
+    });
+
+    it('forgets the timer when it is cleared, and clearing nothing is not an error', async () => {
+      const store = new MemoryStore({ timer });
+      await store.clearTimer();
+      await store.clearTimer();
+      assert.equal(await store.loadTimer(), null);
+    });
+
+    it('hands out and keeps copies, the reward included', async () => {
+      const store = new MemoryStore();
+      const mine = newSavedTimer('seeded', 'start', new Date(`${TODAY}T12:00:00`), 300, { timber: 1, stone: 0, reason: 'For starting' });
+      await store.saveTimer(mine);
+      mine.reward!.timber = 99;
+
+      const loaded = await store.loadTimer();
+      assert.equal(loaded?.reward?.timber, 1);
+      loaded!.reward!.timber = 50;
+      assert.equal((await store.loadTimer())?.reward?.timber, 1);
     });
   });
 

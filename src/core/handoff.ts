@@ -1,0 +1,47 @@
+/**
+ * Focus's own address, and the address that hands a timer to an Apple Shortcut.
+ *
+ * A plugin cannot ring while Obsidian is paused, which on a phone is whenever
+ * another app is in front. A Shortcut can: it is given the timer's length,
+ * sets its own alarm, and sends the person straight back to Focus.
+ */
+
+/** The action Obsidian is asked to route to Focus: `obsidian://focus`. */
+export const FOCUS_ACTION = 'focus';
+
+/** The one address of Focus, for a Home Screen icon or a Shortcut. */
+export const FOCUS_ADDRESS = `obsidian://${FOCUS_ACTION}`;
+
+/** The parameter of the address that carries a thought to catch: `obsidian://focus?capture=Call%20Sam`. */
+export const CAPTURE_PARAMETER = 'capture';
+
+const RUN_SHORTCUT = 'shortcuts://x-callback-url/run-shortcut';
+
+/** The address that runs the named Shortcut with the timer's length in seconds as its text, then returns to Focus. */
+export function shortcutAddress(name: string, seconds: number): string {
+  const values = [
+    `name=${encodeURIComponent(name)}`,
+    'input=text',
+    `text=${encodeURIComponent(String(seconds))}`,
+    `x-success=${encodeURIComponent(FOCUS_ADDRESS)}`,
+  ];
+  return `${RUN_SHORTCUT}?${values.join('&')}`;
+}
+
+/**
+ * The address to open when a timer starts, or null when there is nothing to hand off: no Shortcut
+ * was named, or this is a computer, where Obsidian keeps running and rings by itself.
+ */
+export function handoffAddress(shortcut: string, onMobile: boolean, seconds: number): string | null {
+  const name = shortcut.trim();
+  return name === '' || !onMobile ? null : shortcutAddress(name, seconds);
+}
+
+/**
+ * The thought carried by an opened address, or null when it carries none. Obsidian reports a
+ * parameter written without a value as the text "true", which nobody meant as a thought.
+ */
+export function thoughtFromAddress(parameters: Record<string, string | undefined>): string | null {
+  const thought = (parameters[CAPTURE_PARAMETER] ?? '').trim();
+  return thought === '' || thought === 'true' ? null : thought;
+}

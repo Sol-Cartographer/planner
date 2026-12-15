@@ -1,11 +1,28 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
+import { newSavedTimer } from '../../../src/core/timer.ts';
+import type { SavedTimer } from '../../../src/core/timer.ts';
 import type { Progress, Task } from '../../../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../../../src/settings.ts';
 import type { LayoutId } from '../../../src/settings.ts';
 import { MemoryStore } from '../../../src/store/memory.ts';
-import { emptyMessage, primaryKind, smallKeys } from '../../../src/ui/calm/model.ts';
+import {
+  ASKED,
+  BEGAN_WITH,
+  KEEP_GOING,
+  RUNNING_STATUS,
+  clockForm,
+  emptyMessage,
+  offersKeepGoing,
+  offersNotYet,
+  primaryKind,
+  secondsAvailable,
+  smallKeys,
+  statusLine,
+  stepLabel,
+} from '../../../src/ui/calm/model.ts';
+import { clockText } from '../../../src/ui/format.ts';
 import { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY, makeTask } from '../../helpers.ts';
 
@@ -18,8 +35,13 @@ const LATER = makeTask({ id: 'later', title: 'Later', minutes: 60 });
 const sessions: FocusSession[] = [];
 
 /** An opened session over the given tasks, at noon on `TODAY`, drawn in the given design. */
-async function openSession(options: { tasks?: Task[]; tray?: string[]; layout?: LayoutId } = {}): Promise<FocusSession> {
-  const store = new MemoryStore({ tasks: options.tasks ?? [], tray: options.tray ?? [], progress: OPENED_TODAY });
+async function openSession(options: { tasks?: Task[]; tray?: string[]; layout?: LayoutId; timer?: SavedTimer } = {}): Promise<FocusSession> {
+  const store = new MemoryStore({
+    tasks: options.tasks ?? [],
+    tray: options.tray ?? [],
+    progress: OPENED_TODAY,
+    ...(options.timer && { timer: options.timer }),
+  });
   const session = new FocusSession(
     store,
     {
@@ -29,6 +51,7 @@ async function openSession(options: { tasks?: Task[]; tray?: string[]; layout?: 
       openNote: () => undefined,
       saveLook: () => undefined,
       assistant: () => null,
+      timerStarted: () => undefined,
     },
     { ...DEFAULT_SETTINGS.look, layout: options.layout ?? DEFAULT_SETTINGS.look.layout },
   );
@@ -108,6 +131,177 @@ describe('the small keys', () => {
     session.openSheet('capture');
     assert.equal(kindOf(session), 'catch');
     assert.deepEqual(keysOf(session), []);
+  });
+});
+
+describe('Keep going', () => {
+  const offered = (session: FocusSession) => offersKeepGoing(session.getState(), session.card);
+
+  it('is offered on the win screen, beside a large key that still says “More to do”', async () => {
+    const session = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.didIt();
+    assert.equal(offered(session), true);
+    assert.equal(kindOf(session), 'moreToDo');
+  });
+
+  it('is not offered on a waiting card, while the timer runs, or with no card', async () => {
+    const session = await openSession({ tasks: [URGENT] });
+    assert.equal(offered(session), false);
+    session.start();
+    assert.equal(offered(session), false);
+
+    const empty = await openSession();
+    assert.equal(offered(empty), false);
+  });
+
+  it('is offered again on the win screen that follows it', async () => {
+    const session = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.didIt();
+    await session.keepGoing();
+    assert.equal(offered(session), false);
+    await session.didIt();
+    assert.equal(offered(session), true);
+  });
+
+  it('names its length, so the key never promises an open-ended stretch', () => {
+    assert.deepEqual(KEEP_GOING, { label: 'Keep going', hint: '25 more minutes on this' });
+  });
+});
+
+describe('“Did you get to it?”', () => {
+  /** A session opened on a timer that ended long before noon, which is therefore asked about. */
+  const openAsked = (tasks: Task[] = [URGENT, QUICK]) =>
+    openSession({ tasks, timer: newSavedTimer('urgent', 'start', new Date(`${TODAY}T11:00:00`), 300, null) });
+
+  it('makes the large key the yes answer', async () => {
+    const session = await openAsked();
+    assert.equal(session.getState().phase, 'asked');
+    assert.equal(kindOf(session), 'gotToIt');
+  });
+
+  it('leaves only Capture among the small keys: the question has its two answers and needs no third', async () => {
+    const session = await openAsked();
+    assert.equal(session.canSwitch, true);
+    assert.deepEqual(keysOf(session), ['capture']);
+  });
+
+  it('does not offer Keep going until the answer is yes', async () => {
+    const session = await openAsked();
+    assert.equal(offersKeepGoing(session.getState(), session.card), false);
+    await session.gotToIt();
+    assert.equal(offersKeepGoing(session.getState(), session.card), true);
+  });
+
+  it('gives back the ordinary keys after “Not yet”', async () => {
+    const session = await openAsked();
+    await session.notYet();
+    assert.equal(kindOf(session), 'start');
+    assert.deepEqual(keysOf(session), ['stuck', 'another', 'capture']);
+  });
+
+  it('asks in plain words, with answers that explain nothing away', () => {
+    assert.equal(ASKED.question, 'Did you get to it?');
+    assert.equal(ASKED.yes.label, 'I did');
+    assert.equal(ASKED.no.label, 'Not yet');
+  });
+});
+
+describe('“Not yet” as a key beside the large one', () => {
+  const openAsked = (layout: LayoutId) =>
+    openSession({ tasks: [URGENT, QUICK], layout, timer: newSavedTimer('urgent', 'start', new Date(`${TODAY}T11:00:00`), 300, null) });
+  const offered = (session: FocusSession) => offersNotYet(session.getState(), session.card);
+
+  it('is drawn while the question is asked and the large key is the yes', async () => {
+    const session = await openAsked('instrument');
+    assert.equal(offered(session), true);
+  });
+
+  it('is not drawn on a waiting card, while a timer runs, or on the win screen', async () => {
+    const session = await openSession({ tasks: [URGENT] });
+    assert.equal(offered(session), false);
+    session.start();
+    assert.equal(offered(session), false);
+    await session.didIt();
+    assert.equal(offered(session), false);
+  });
+
+  for (const layout of IN_PLACE_DESIGNS) {
+    it(`goes while capture has borrowed the large key in ${layout}, and comes back with the yes`, async () => {
+      const session = await openAsked(layout);
+      session.openSheet('capture');
+      assert.equal(kindOf(session), 'catch');
+      assert.equal(offered(session), false);
+      session.closeSheet();
+      assert.equal(offered(session), true);
+    });
+  }
+
+  it('goes while another sheet has made the large key the way back', async () => {
+    const session = await openAsked('lantern');
+    session.openSheet('look');
+    assert.equal(kindOf(session), 'back');
+    assert.equal(offered(session), false);
+  });
+
+  it('is gone once either answer is given', async () => {
+    const yes = await openAsked('instrument');
+    await yes.gotToIt();
+    assert.equal(offered(yes), false);
+
+    const no = await openAsked('instrument');
+    await no.notYet();
+    assert.equal(offered(no), false);
+  });
+});
+
+describe('what the card says while a timer runs', () => {
+  it('calls a Start “Just this step”, over the design’s own label for the step', async () => {
+    const session = await openSession({ tasks: [URGENT] });
+    session.start();
+    assert.equal(statusLine(session.getState()), 'Just this step');
+    assert.equal(stepLabel(session.getState()), null);
+  });
+
+  it('does not call a Keep going run a step, and says the step is where the card began', async () => {
+    const session = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.didIt();
+    await session.keepGoing();
+    assert.equal(session.getState().timer?.kind, 'keep-going');
+    assert.equal(statusLine(session.getState()), RUNNING_STATUS['keep-going']);
+    assert.doesNotMatch(statusLine(session.getState()), /step/i);
+    assert.equal(stepLabel(session.getState()), BEGAN_WITH);
+  });
+
+  it('leaves the session’s own line and the design’s own label alone when nothing runs', async () => {
+    const session = await openSession({ tasks: [URGENT] });
+    assert.equal(statusLine(session.getState()), session.getState().status);
+    assert.equal(stepLabel(session.getState()), null);
+
+    session.start();
+    await session.didIt();
+    assert.equal(statusLine(session.getState()), session.getState().status);
+    assert.equal(stepLabel(session.getState()), null);
+  });
+});
+
+describe('the clock switches', () => {
+  const timer = { total: 1500, left: 1499, kind: 'keep-going' } as const;
+
+  it('read as digits with seconds and as a phrase without, matching the text that is shown', () => {
+    assert.equal(clockForm({ seconds: true }), 'digits');
+    assert.equal(clockText(timer, { minutes: true, seconds: true }), '24:59');
+    assert.equal(clockForm({ seconds: false }), 'phrase');
+    assert.equal(clockText(timer, { minutes: true, seconds: false }), '25 min left');
+  });
+
+  it('make Seconds available exactly when switching it would change what is shown', () => {
+    for (const minutes of [true, false]) {
+      const changes = clockText(timer, { minutes, seconds: true }) !== clockText(timer, { minutes, seconds: false });
+      assert.equal(secondsAvailable({ minutes }), changes);
+    }
   });
 });
 

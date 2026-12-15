@@ -19,7 +19,7 @@ export interface SettingsOwner {
   updateSettings(change: (settings: Settings) => void): Promise<void>;
 }
 
-/** Focus's page in Obsidian's settings: the assistant, the folder and the hard stop. */
+/** Focus's page in Obsidian's settings: the assistant, the folder, the hard stop and the Shortcut run at Start. */
 export class FocusSettingTab extends PluginSettingTab {
   private readonly owner: SettingsOwner;
 
@@ -99,6 +99,15 @@ export class FocusSettingTab extends PluginSettingTab {
       .setDesc('The time after which nothing is planned, as HH:MM. Appointments go in appointments.md, one per line: - 2026-12-15 09:30 Team call')
       .addText((text) =>
         text.setPlaceholder('17:30').setValue(settings.hardStop).onChange((value) => this.owner.updateSettings((s) => (s.hardStop = value.trim()))),
+      );
+
+    new Setting(containerEl).setName('Timer').setHeading();
+
+    new Setting(containerEl)
+      .setName('Shortcut to run at Start')
+      .setDesc('On iPhone and iPad, the name of an Apple Shortcut that is given the timer’s length in seconds, so it can ring at the end while Obsidian is paused; leave empty for none.')
+      .addText((text) =>
+        text.setValue(settings.shortcut).onChange((value) => this.owner.updateSettings((s) => (s.shortcut = value.trim()))),
       );
   }
 }
