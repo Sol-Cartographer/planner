@@ -34,6 +34,7 @@ async function openSession(options: { tasks?: Task[]; tray?: string[]; progress?
       now: clock.now,
       notify: (title) => notices.push(title),
       openTask: () => undefined,
+      openNote: () => undefined,
       saveLook: () => undefined,
       assistant: () => options.assistant ?? null,
     },
@@ -134,13 +135,129 @@ describe('a card', () => {
   });
 });
 
+describe('leaving a card without a timer', () => {
+  it('“already done” finishes the task, pays for finishing and moves on', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.alreadyDone();
+    assert.equal((await store.loadTasks()).find((task) => task.id === 'quick')?.done, TODAY);
+    assert.equal(session.getState().progress.timber, 2);
+    assert.equal(session.card?.task.id, 'urgent');
+  });
+
+  it('“not today” puts the task away until tomorrow and takes its card out of the run', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.notToday();
+    const put = (await store.loadTasks()).find((task) => task.id === 'quick');
+    assert.equal(put?.reviewOn, '2026-12-16');
+    assert.equal(put?.deferrals, 1);
+    assert.deepEqual(session.getState().run.map((card) => card.task.id), ['urgent']);
+    assert.equal(session.getState().status, 'Back tomorrow');
+  });
+
+  it('“not today” can be undone, restoring the task and the run exactly', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.notToday();
+    assert.equal(session.getState().canUndo, true);
+    await session.undoNotToday();
+    const restored = (await store.loadTasks()).find((task) => task.id === 'quick');
+    assert.equal(restored?.reviewOn, null);
+    assert.equal(restored?.deferrals, 0);
+    assert.deepEqual(session.getState().run.map((card) => card.task.id), ['quick', 'urgent']);
+    assert.equal(session.getState().canUndo, false);
+  });
+
+  it('the chance to undo ends with the next action', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.notToday();
+    session.start();
+    assert.equal(session.getState().canUndo, false);
+  });
+});
+
+describe('tasks that arrive during the day', () => {
+  it('tops the run up to the size the day’s energy allows, without moving the card on screen', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    assert.equal(session.getState().run.length, 1);
+    await session.capture('Call the vet');
+    assert.deepEqual(session.getState().run.map((card) => card.task.title), ['Urgent', 'Call the vet']);
+    assert.equal(session.card?.task.id, 'urgent');
+    assert.equal(session.getState().status, 'Saved. It is in today’s run.');
+  });
+
+  it('brings a put-away task into today when asked, clearing its review date', async () => {
+    const away = makeTask({ id: 'away', title: 'Away', reviewOn: '2026-12-20' });
+    const { session, store } = await openSession({ tasks: [URGENT, away] });
+    await session.bringToday(away);
+    assert.deepEqual(session.getState().run.map((card) => card.task.id), ['urgent', 'away']);
+    assert.equal((await store.loadTasks()).find((task) => task.id === 'away')?.reviewOn, null);
+  });
+});
+
+describe('staying steady', () => {
+  it('does not rebuild the run while a timer is running', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    session.start();
+    await store.createTask({ title: 'Something new', due: TODAY }, TODAY);
+    await session.open();
+    assert.equal(session.getState().phase, 'running');
+    assert.equal(session.getState().run.length, 1);
+  });
+
+  it('starts a fresh day when the date changes while the tab is open', async () => {
+    const { session, clock } = await openSession({ tasks: [URGENT] });
+    await session.rollOver();
+    assert.equal(session.getState().today, TODAY);
+
+    clock.advance(24 * 60 * 60);
+    await session.rollOver();
+    assert.equal(session.getState().today, '2026-12-16');
+  });
+});
+
+describe('appointments', () => {
+  it('adds one for today with the time padded', async () => {
+    const { session, store } = await openSession();
+    assert.equal(await session.addAppointment('9:05', ' Dentist '), true);
+    assert.deepEqual(await store.loadAppointments(TODAY), [{ day: TODAY, time: '09:05', title: 'Dentist' }]);
+  });
+
+  it('refuses a time that is not a time, or an empty title', async () => {
+    const { session } = await openSession();
+    assert.equal(await session.addAppointment('later', 'Dentist'), false);
+    assert.equal(await session.addAppointment('09:05', '  '), false);
+    assert.deepEqual(session.getState().appointments, []);
+  });
+});
+
 describe('another', () => {
-  it('counts one deferral and offers a task that is not already in the run', async () => {
+  it('offers a task that is not already in the run, without counting the switch as avoidance', async () => {
     const { session, store } = await openSession({ tasks: [URGENT, QUICK, LATER] });
     await session.another();
     assert.equal(session.card?.task.id, 'later');
     const passed = (await store.loadTasks()).find((task) => task.id === 'quick');
-    assert.equal(passed?.deferrals, 1);
+    assert.equal(passed?.deferrals, 0);
+  });
+
+  it('moves the card behind the ones still to come when nothing outside the run is left', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.another();
+    assert.deepEqual(session.getState().run.map((card) => card.task.id), ['urgent', 'quick']);
+    assert.equal(session.card?.task.id, 'urgent');
+  });
+
+  it('changes nothing and counts nothing when there is nothing to switch to', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    await session.another();
+    assert.equal(session.card?.task.id, 'urgent');
+    assert.equal((await store.loadTasks())[0]?.deferrals, 0);
+    assert.equal(session.getState().status, 'Nothing else is waiting');
+  });
+
+  it('never brings back a card that was already finished', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.alreadyDone();
+    await session.another();
+    assert.equal(session.card?.task.id, 'urgent');
   });
 });
 
@@ -167,35 +284,98 @@ describe('stuck', () => {
   });
 });
 
-describe('the tray', () => {
-  it('catches a thought without creating a task', async () => {
+describe('capture', () => {
+  it('makes the first thought of an empty day the first card, so capture is never a dead end', async () => {
     const { session, store } = await openSession();
     await session.capture('  call the vet  ');
-    assert.deepEqual(await store.loadTray(), ['call the vet']);
-    assert.equal(session.getState().tasks.length, 0);
+    assert.equal(session.card?.task.title, 'call the vet');
+    assert.equal(session.card?.step, 'Find the number for the vet. You can stop there.');
+    assert.deepEqual(await store.loadTray(), []);
+    assert.equal(session.getState().status, 'Your first card');
   });
 
-  it('makes a task from a thought and gives an empty day its first card', async () => {
-    const { session, store } = await openSession({ tray: ['Call the vet'] });
+  it('is just as true the third time: every thought becomes a task and the card stays put', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    await session.capture('one');
+    await session.capture('two');
+    await session.capture('three');
+    assert.equal(session.getState().tasks.length, 4);
+    assert.equal(session.card?.task.id, 'urgent');
+    assert.equal(session.getState().status, 'Saved. 2 put away.');
+  });
+
+  it('remembers the note a thought was sent from', async () => {
+    const { session } = await openSession();
+    await session.capture('Check the lease', 'Projects/Flat.md');
+    assert.equal(session.card?.task.source, 'Projects/Flat.md');
+  });
+
+  it('uses the assistant for the first step when one is set up, and falls back to the thought as written', async () => {
+    const reply = JSON.stringify([{ title: 'Call the vet', step: 'Find the number.', minutes: 10 }]);
+    const helpful: AiProvider = { id: 'local', complete: () => Promise.resolve(reply) };
+    const first = await openSession({ assistant: helpful });
+    await first.session.capture('vet!!');
+    assert.equal(first.session.card?.step, 'Find the number.');
+
+    const failing: AiProvider = { id: 'local', complete: () => Promise.reject(new AiError('offline')) };
+    const second = await openSession({ assistant: failing });
+    await second.session.capture('Call the vet');
+    assert.equal(second.session.card?.task.title, 'Call the vet');
+  });
+});
+
+describe('the tray', () => {
+  it('is swept into tasks on opening, for thoughts added from outside the app', async () => {
+    const { session, store } = await openSession({ tray: ['Call the vet', 'Renew the gym'] });
+    assert.deepEqual(await store.loadTray(), []);
+    assert.deepEqual(session.getState().tasks.map((task) => task.title), ['Call the vet', 'Renew the gym']);
+    assert.notEqual(session.card, null);
+  });
+
+  it('keeps every thought when the assistant fails while sorting, and says why', async () => {
+    const assistant: AiProvider = { id: 'local', complete: () => Promise.reject(new AiError('No key is set.')) };
+    const { session, store } = await openSession({ tray: ['vet!!'], assistant });
+    assert.deepEqual(await store.loadTray(), ['vet!!']);
+    assert.equal(session.getState().problem, 'No key is set.');
+  });
+
+  it('turns one thought into a task on request', async () => {
+    const assistant: AiProvider = { id: 'local', complete: () => Promise.reject(new AiError('offline')) };
+    const { session, store } = await openSession({ tray: ['Call the vet'], assistant });
     await session.makeTask('Call the vet');
     assert.deepEqual(await store.loadTray(), []);
     assert.equal(session.card?.task.title, 'Call the vet');
   });
+});
 
-  it('sorts the tray with the assistant, then empties it', async () => {
-    const reply = JSON.stringify([{ title: 'Call the vet', step: 'Find the number.', minutes: 10 }]);
-    const assistant: AiProvider = { id: 'local', complete: () => Promise.resolve(reply) };
-    const { session, store } = await openSession({ tray: ['vet!!'], assistant });
-    await session.sortTray();
-    assert.deepEqual(await store.loadTray(), []);
-    assert.equal(session.getState().tasks[0]?.step, 'Find the number.');
+describe('editing a card', () => {
+  it('changes the title, step, due date and estimate, and keeps blanks as they were', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    await session.edit({ title: 'Really urgent', step: '', due: '2026-12-20', minutes: 40 });
+    const saved = (await store.loadTasks())[0];
+    assert.equal(saved?.title, 'Really urgent');
+    assert.equal(saved?.step, 'Open the file.');
+    assert.equal(saved?.due, '2026-12-20');
+    assert.equal(saved?.minutes, 40);
+    assert.equal(session.card?.task.title, 'Really urgent');
   });
 
-  it('keeps every thought when sorting fails, and says why', async () => {
-    const assistant: AiProvider = { id: 'local', complete: () => Promise.reject(new AiError('No key is set.')) };
-    const { session, store } = await openSession({ tray: ['vet!!'], assistant });
-    await session.sortTray();
-    assert.deepEqual(await store.loadTray(), ['vet!!']);
-    assert.equal(session.getState().problem, 'No key is set.');
+  it('clears the due date when it is left blank', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT] });
+    await session.edit({ title: 'Urgent', step: 'Open the file.', due: '', minutes: 25 });
+    assert.equal((await store.loadTasks())[0]?.due, null);
+  });
+});
+
+describe('a timer nobody came back to', () => {
+  it('is set aside quietly instead of being celebrated hours later', async () => {
+    const { session, clock, notices } = await openSession({ tasks: [URGENT] });
+    session.start();
+    clock.advance(300 + 60 * 60);
+    session.tick();
+    assert.equal(session.getState().phase, 'card');
+    assert.equal(session.getState().timer, null);
+    assert.equal(session.getState().progress.timber, 0);
+    assert.deepEqual(notices, []);
   });
 });

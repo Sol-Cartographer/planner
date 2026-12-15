@@ -6,7 +6,7 @@ import { dreadRecord } from '../core/dread.ts';
 import { nextStage, stars, structures } from '../core/island.ts';
 import { isOpen } from '../core/rank.ts';
 import { upcoming } from '../core/startby.ts';
-import type { RunCard } from '../core/types.ts';
+import type { Day, RunCard, Task } from '../core/types.ts';
 import { Brand } from './calm/Face.tsx';
 import { useSession } from './calm/model.ts';
 import { durationText, minutesText } from './format.ts';
@@ -16,6 +16,9 @@ import type { FocusSession, SessionState } from './session.ts';
 
 /** How many rows the two list modules show before they would start to feel like a backlog. */
 const LIST_LIMIT = 4;
+
+/** How many put-away tasks to list; the rest stay as notes, out of sight. */
+const PUT_AWAY_LIMIT = 8;
 
 const ROLE_LABEL: Record<RunCard['role'], string> = { warmUp: 'Warm-up', main: 'Main', bonus: 'Bonus' };
 
@@ -40,7 +43,7 @@ export function Full({ session, hardStop }: { session: FocusSession; hardStop: s
 
       <div class="full__row">
         <RunModule state={state} session={session} />
-        <ClockModule state={state} hardStop={hardStop} />
+        <ClockModule state={state} session={session} hardStop={hardStop} />
       </div>
 
       <div class="full__row">
@@ -68,6 +71,7 @@ export function Full({ session, hardStop }: { session: FocusSession; hardStop: s
       )}
 
       <TrayModule state={state} session={session} />
+      <PutAwayModule state={state} session={session} />
     </div>
   );
 }
@@ -160,8 +164,18 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
   );
 }
 
-function ClockModule({ state, hardStop }: { state: SessionState; hardStop: string }) {
+function ClockModule({ state, session, hardStop }: { state: SessionState; session: FocusSession; hardStop: string }) {
   const rows = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
+  const [time, setTime] = useState('');
+  const [title, setTitle] = useState('');
+  const add = async (event: Event) => {
+    event.preventDefault();
+    if (await session.addAppointment(time, title)) {
+      setTime('');
+      setTitle('');
+    }
+  };
+
   return (
     <Module title="On the clock" note="Only real appointments." glass>
       <ul class="full__list full__clock">
@@ -176,7 +190,28 @@ function ClockModule({ state, hardStop }: { state: SessionState; hardStop: strin
           <span>Hard stop</span>
         </li>
       </ul>
-      <p class="focus-small">The run fits around these. Nothing is planned after the hard stop.</p>
+      <form class="full__add-time" onSubmit={(event) => void add(event)}>
+        <input
+          class="focus-input"
+          type="time"
+          aria-label="Time"
+          value={time}
+          onInput={(event) => setTime(event.currentTarget.value)}
+        />
+        <input
+          class="focus-input"
+          type="text"
+          aria-label="What it is"
+          placeholder="Add something for today"
+          autocomplete="off"
+          value={title}
+          onInput={(event) => setTitle(event.currentTarget.value)}
+        />
+        <button type="submit" class="focus-key">
+          Add
+        </button>
+      </form>
+      <p class="focus-small">You get a reminder ten minutes before each, while Obsidian is open.</p>
     </Module>
   );
 }
@@ -186,7 +221,7 @@ function StartByModule({ state }: { state: SessionState }) {
   return (
     <Module title="Start by" note="Worked back from the due date and how long it takes.">
       {rows.length === 0 ? (
-        <p class="focus-small">Nothing has a due date yet.</p>
+        <p class="focus-small">Nothing has a due date yet. Open a card's note to give it one.</p>
       ) : (
         <ul class="full__list">
           {rows.map((row) => (
@@ -257,9 +292,56 @@ function IslandModule({ state }: { state: SessionState }) {
   );
 }
 
+/**
+ * Every open task that is not in today's run. Calm mode never shows these; here they can be
+ * seen and pulled into today, so a task is never somewhere the user cannot find it.
+ */
+function PutAwayModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  const inRun = new Set(state.run.map((card) => card.task.id));
+  const tasks = state.tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
+  if (tasks.length === 0) return null;
+  const shown = tasks.slice(0, PUT_AWAY_LIMIT);
+
+  return (
+    <Module title="Put away" note="Not in today's run. Nothing here is overdue; each waits its turn.">
+      <ul class="full__list">
+        {shown.map((task) => (
+          <li class="full__line">
+            <div>
+              <button type="button" class="full__strong full__open" onClick={() => session.openTask(task.id)}>
+                {task.title}
+              </button>
+              <span class="focus-small">{putAwayNote(task, state.today)}</span>
+            </div>
+            <button type="button" class="focus-key" onClick={() => void session.bringToday(task)}>
+              Today
+            </button>
+          </li>
+        ))}
+      </ul>
+      {tasks.length > shown.length && (
+        <p class="focus-small">And {tasks.length - shown.length} more, as notes in the Focus folder.</p>
+      )}
+    </Module>
+  );
+}
+
+function putAwayNote(task: Task, today: Day): string {
+  if (task.reviewOn !== null && task.reviewOn > today) return `Back on ${shortDate(task.reviewOn)}`;
+  if (task.due !== null) return `Due ${shortDate(task.due)}`;
+  return `About ${durationText(task.minutes)}`;
+}
+
 function TrayModule({ state, session }: { state: SessionState; session: FocusSession }) {
   return (
-    <Module title="The tray" note="Caught, not sorted yet.">
+    <Module
+      title="The tray"
+      note={
+        session.assisted
+          ? 'Caught, not sorted yet. Sorting gives each a first step and an estimate.'
+          : 'Caught, not sorted yet. Sorting makes each one a task as written.'
+      }
+    >
       {state.tray.length === 0 ? (
         <p class="focus-small">Empty. Anything you catch lands here.</p>
       ) : (
@@ -279,7 +361,7 @@ function TrayModule({ state, session }: { state: SessionState; session: FocusSes
       )}
       {state.tray.length > 0 && (
         <button type="button" class="focus-key" disabled={state.sorting} onClick={() => void session.sortTray()}>
-          {state.sorting ? 'Sorting…' : 'Sort with the assistant'}
+          {state.sorting ? 'Sorting…' : 'Sort the tray'}
         </button>
       )}
     </Module>

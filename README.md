@@ -19,18 +19,39 @@ plugin for trying plugins early. It works the same on Mac and iPhone.
 To install by hand instead, download `main.js`, `manifest.json` and
 `styles.css` from the latest release into `<your vault>/.obsidian/plugins/focus/`.
 
+On an iPhone the steps are the same, in the Obsidian app. If your vault syncs
+through iCloud and Focus is already installed on your Mac, it is already on the
+phone: open the vault there, go to Settings, Community plugins, and turn it on.
+
 ## What it does
 
 - **Calm mode:** one card, a Start key (5 minutes by default), "I'm stuck",
-  "Another" and "Capture". Three layouts to choose from: Instrument, Lantern, Cove.
-- **Full mode:** today's run, appointments, start-by dates, how dreaded tasks
-  really felt, the island and the tray.
+  "Another" and "Capture". "Already done" and "Not today" (back tomorrow, with
+  Undo) leave a card without a timer, and the pencil edits it in place. Three
+  layouts to choose from: Instrument, Lantern, Cove.
+- **Capture:** every thought becomes a task at once. It joins today's run if
+  there is room and is put away otherwise; the card on screen never moves.
+- **Full mode:** today's run, appointments (with a form to add one), start-by
+  dates, how dreaded tasks really felt, the island, and everything put away.
 - **Look:** sixteen colour themes and the three layouts, switchable at any time.
 - **Assistant (optional):** Claude, OpenAI, Gemini or a local model, with your
-  own key. It sorts the tray into tasks and makes a step smaller. Everything
-  else works without it.
+  own key. It gives a new task its first step, estimate and any date it
+  mentions, and makes a step smaller when you are stuck. Without it, the first
+  step is chosen by simple rules from the task's opening verb.
 - **Reminders:** only while Obsidian is open. Ten minutes before and at each
   appointment, at the hard stop, and when a timer ends.
+
+## Working with your notes
+
+- **Send this line to Focus** (a command, so it can have a hotkey): put the
+  cursor on a line of any note, or select some text, and run it. The line
+  becomes a task, your note is left as it was, and the card shows "From" with
+  the note's name, which opens it.
+- **Catch a thought** (a command): a one-line box from anywhere in Obsidian.
+- Each task is itself a note. The title on a card opens it; anything you write
+  in its body shows on the card as where you left off.
+- A line added to `tray.md` from outside, for example by an Apple Shortcut, is
+  turned into a task the next time Focus opens.
 
 ## Where your data lives
 
@@ -39,7 +60,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 | Note | Holds |
 |---|---|
 | `tasks/<title>.md` | one task; its fields are the note's properties |
-| `tray.md` | captured thoughts, one bullet each |
+| `tray.md` | thoughts added from outside Focus, one bullet each, until it next opens |
 | `appointments.md` | `- 2026-12-15 09:30 Team call`, one per line |
 | `island.md` | timber, stone and today's energy |
 | `log/<day>.md` | what happened, including how long each start took |

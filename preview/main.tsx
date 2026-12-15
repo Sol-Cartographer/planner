@@ -4,7 +4,8 @@
  * Nothing here ships in the plugin.
  *
  * Query parameters choose the starting look, for example
- * `?layout=cove&theme=fig&mode=full`.
+ * `?layout=cove&theme=fig&mode=full`. `?empty=1` starts with no data at all,
+ * which is what a new user sees.
  */
 import { render } from 'preact';
 
@@ -23,7 +24,10 @@ function sample(id: string, draft: TaskDraft, extra: Partial<Task> = {}): Task {
   return { ...newTask(draft, id, today), ...extra };
 }
 
-const store = new MemoryStore({
+const query = new URLSearchParams(location.search);
+
+const sampleStore = () =>
+  new MemoryStore({
   tasks: [
     sample('Reply to the landlord', {
       title: 'Reply to the landlord',
@@ -63,10 +67,10 @@ const store = new MemoryStore({
     { day: today, time: '13:00', title: 'Lunch with Sam' },
     { day: today, time: '14:30', title: 'Physio, 30 minutes' },
   ],
-  progress: { timber: 9, stone: 3, lastOpened: addDays(today, -1), energy: 'normal', energyDay: today, comebackPaid: true },
-});
+    progress: { timber: 9, stone: 3, lastOpened: addDays(today, -1), energy: 'normal', energyDay: today, comebackPaid: true },
+  });
 
-const query = new URLSearchParams(location.search);
+const store = query.has('empty') ? new MemoryStore() : sampleStore();
 const look = {
   ...DEFAULT_SETTINGS.look,
   layout: (query.get('layout') as LayoutId | null) ?? DEFAULT_SETTINGS.look.layout,
@@ -79,6 +83,7 @@ const session = new FocusSession(
     now: () => new Date(),
     notify: (title, body) => console.info(`[notify] ${title}: ${body}`),
     openTask: (id) => console.info(`[open note] ${id}`),
+    openNote: (path) => console.info(`[open note] ${path}`),
     saveLook: () => undefined,
     assistant: () => null,
   },

@@ -51,6 +51,11 @@ export function parseAppointments(text: string, day: Day): Appointment[] {
   });
 }
 
+/** One appointment as a line of the appointments note, in the shape `parseAppointments` reads. */
+export function appointmentLine(appointment: Appointment): string {
+  return `- ${appointment.day} ${appointment.time} ${appointment.title.replace(/\s+/g, ' ').trim()}`;
+}
+
 /** The island's state as frontmatter. */
 export function progressToFrontmatter(progress: Progress): Record<string, unknown> {
   return {

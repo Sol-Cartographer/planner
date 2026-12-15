@@ -27,6 +27,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     starts: 0,
     lastStarted: null,
     pickUp: '',
+    source: null,
     ...overrides,
   });
 }

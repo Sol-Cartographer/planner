@@ -25,7 +25,7 @@ export function Instrument({ model }: { model: CalmModel }) {
           </div>
         ) : state.sheet === 'capture' ? (
           <div class="focus-face">
-            <CaptureForm onSave={(thought) => void session.capture(thought)} />
+            <CaptureForm capture={model.capture} />
           </div>
         ) : (
           <Face model={model} clockIn="body" />

@@ -1,20 +1,30 @@
 import type { AiProvider } from '../ai/provider.ts';
 import { smallerStep, sortThoughts } from '../ai/assistant.ts';
-import { toDay } from '../core/dates.ts';
+import { minuteOfDay } from '../core/alerts.ts';
+import { parseDay, toDay } from '../core/dates.ts';
 import { isDreaded, rankTasks } from '../core/rank.ts';
 import { applyReward, openDay, payComeback, rewardForFinish, rewardForStart, setEnergy } from '../core/rewards.ts';
-import { buildRun, toCard } from '../core/run.ts';
+import { RUN_SIZE, buildRun, toCard } from '../core/run.ts';
 import { respondToStuck } from '../core/stuck.ts';
-import { deferTask, finishTask, rateExpected, rateFelt, receiveWaiting, startTask } from '../core/tasks.ts';
+import {
+  cleanMinutes,
+  deferTask,
+  finishTask,
+  putAway,
+  rateExpected,
+  rateFelt,
+  receiveWaiting,
+  startTask,
+} from '../core/tasks.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
-import type { Appointment, Day, Energy, Progress, Reward, RunCard, StuckReason, Task } from '../core/types.ts';
+import type { Appointment, Day, Energy, Progress, Reward, RunCard, StuckReason, Task, TaskDraft } from '../core/types.ts';
 import type { Look } from '../settings.ts';
 import type { Store } from '../store/store.ts';
 
 export type Mode = 'calm' | 'full';
 /** Where the current card is in its small life: waiting, being worked on, or just won. */
 export type Phase = 'card' | 'running' | 'won';
-export type Sheet = 'stuck' | 'capture' | 'look';
+export type Sheet = 'stuck' | 'capture' | 'look' | 'edit';
 
 export interface Timer {
   total: number;
@@ -45,6 +55,17 @@ export interface SessionState {
   sorting: boolean;
   /** A problem worth telling the user about, in plain words. */
   problem: string | null;
+  /** True right after "Not today", while that choice can still be taken back. */
+  canUndo: boolean;
+}
+
+/** What the edit sheet hands back. Blank text keeps what was there. */
+export interface TaskEdit {
+  title: string;
+  step: string;
+  /** `YYYY-MM-DD`, or blank for no due date. */
+  due: string;
+  minutes: number;
 }
 
 /** What the session needs from the app it runs inside (Obsidian, or the browser preview). */
@@ -52,6 +73,8 @@ export interface Host {
   now(): Date;
   notify(title: string, body: string): void;
   openTask(id: string): void;
+  /** Opens any note by its vault path, used for the note a task was sent from. */
+  openNote(path: string): void;
   saveLook(look: Look): void;
   /** The configured language model, or null when the user has not set one up. */
   assistant(): AiProvider | null;
@@ -61,13 +84,19 @@ type Listener = () => void;
 
 const TICK_MS = 1000;
 
+/** A timer found to have ended longer ago than this was abandoned, not finished. */
+const STALE_TIMER_MS = 10 * 60 * 1000;
+
 const STATUS = {
   first: 'One small beginning',
   returning: 'Welcome back',
   next: 'Next up',
   another: 'Another one',
   smaller: 'Made smaller',
-  caught: 'Caught. Sorted later.',
+  firstCard: 'Your first card',
+  onlyOne: 'Nothing else is waiting',
+  putAway: 'Back tomorrow',
+  savedToday: 'Saved. It is in today’s run.',
   finished: 'Finished. That one is done.',
   kept: 'Kept for later',
 } as const;
@@ -89,6 +118,8 @@ export class FocusSession {
   /** Tasks the user passed over with "Another" this session, so they are not offered straight back. */
   private readonly passedOver = new Set<string>();
   private cardShownAt = 0;
+  /** The run and task as they were before the last "Not today", kept until the next action. */
+  private undoable: { run: RunCard[]; position: number; task: Task } | null = null;
   private readonly store: Store;
   private readonly host: Host;
 
@@ -113,6 +144,7 @@ export class FocusSession {
       reward: null,
       sorting: false,
       problem: null,
+      canUndo: false,
     };
   }
 
@@ -130,10 +162,19 @@ export class FocusSession {
     return this.state.run[this.state.position] ?? null;
   }
 
+  /** Whether a language model is set up. Without one, sorting the tray makes each thought a task as written. */
+  get assisted(): boolean {
+    return this.host.assistant() !== null;
+  }
+
   // --- Opening and closing ---------------------------------------------------
 
-  /** Loads everything and builds today's run. Safe to call again to pick up changes made in the vault. */
+  /**
+   * Loads everything and builds today's run. Safe to call again to pick up changes made in the vault,
+   * except while a timer is running: rebuilding the run then would pull the card out from under the user.
+   */
   async open(): Promise<void> {
+    if (this.state.phase === 'running') return;
     const today = toDay(this.host.now());
     const [tasks, tray, appointments, saved] = await Promise.all([
       this.store.loadTasks(),
@@ -158,6 +199,18 @@ export class FocusSession {
     });
     this.cardShownAt = this.host.now().getTime();
     void this.log(`opened · layout ${this.state.look.layout}`);
+    // Thoughts added from outside (a Shortcut, a hand-edited note) become tasks without being asked.
+    if (tray.length > 0) await this.sortTray();
+  }
+
+  /** Starts a fresh day when the date has changed since the run was built, for an app left open overnight. */
+  async rollOver(): Promise<void> {
+    if (this.state.ready && toDay(this.host.now()) !== this.state.today) await this.open();
+  }
+
+  /** Reads the tray again, after a thought was added to it from outside this view. */
+  async refreshTray(): Promise<void> {
+    this.set({ tray: await this.store.loadTray() });
   }
 
   /** Stops the timer. Call when the view is closed. */
@@ -196,6 +249,7 @@ export class FocusSession {
     const card = this.card;
     if (!card) return;
 
+    this.forgetUndo();
     const task = this.latest(card.task);
     this.pendingStartReward = rewardForStart(task, this.state.today);
     const waited = Math.round((this.host.now().getTime() - this.cardShownAt) / 1000);
@@ -212,8 +266,14 @@ export class FocusSession {
   tick(): void {
     const timer = this.state.timer;
     if (!timer) return;
-    const left = Math.max(0, Math.ceil((this.timerEndsAt - this.host.now().getTime()) / 1000));
-    if (left === 0) {
+    const now = this.host.now().getTime();
+    const left = Math.max(0, Math.ceil((this.timerEndsAt - now) / 1000));
+    if (left === 0 && now - this.timerEndsAt > STALE_TIMER_MS) {
+      // The laptop slept or the user walked away. An elapsed timer proves nothing, so nothing is celebrated.
+      this.stopTimer();
+      this.pendingStartReward = null;
+      this.set({ phase: 'card', timer: null, status: STATUS.returning });
+    } else if (left === 0) {
       const title = this.card?.task.title ?? 'Focus';
       this.host.notify('Time is up', `${title}. Stopping here counts.`);
       void this.win('ran to zero');
@@ -269,6 +329,74 @@ export class FocusSession {
     this.advance(STATUS.kept);
   }
 
+  /** The task was finished some other way; no timer needed. It still earns the finishing reward. */
+  async alreadyDone(): Promise<void> {
+    const card = this.card;
+    if (!card) return;
+    this.stopTimer();
+    this.pendingStartReward = null;
+    const task = finishTask(this.latest(card.task), this.state.today);
+    const progress = applyReward(this.state.progress, rewardForFinish(card.task));
+    await Promise.all([this.saveTask(task), this.store.saveProgress(progress)]);
+    void this.log(`finished “${task.title}” (already done)`);
+    this.set({ progress, timer: null });
+    this.advance(STATUS.finished);
+  }
+
+  /**
+   * Puts the task away until tomorrow and takes its card out of today's run. This is the one
+   * explicit "not now", so it is what counts towards treating a task as dreaded. It can be undone.
+   */
+  async notToday(): Promise<void> {
+    const card = this.card;
+    if (!card) return;
+    this.stopTimer();
+    this.pendingStartReward = null;
+    const before = this.latest(card.task);
+    this.undoable = { run: this.state.run, position: this.state.position, task: before };
+    await this.saveTask(putAway(deferTask(before, this.state.today), this.state.today));
+    this.cardShownAt = this.host.now().getTime();
+    this.set({
+      run: this.state.run.filter((c) => c.task.id !== card.task.id),
+      phase: 'card',
+      timer: null,
+      sheet: null,
+      status: STATUS.putAway,
+      canUndo: true,
+    });
+  }
+
+  /** Takes back the last "Not today": the task and the run return to how they were. */
+  async undoNotToday(): Promise<void> {
+    const undoable = this.undoable;
+    if (!undoable) return;
+    this.undoable = null;
+    await this.saveTask(undoable.task);
+    this.set({ run: undoable.run, position: undoable.position, phase: 'card', status: STATUS.next, canUndo: false });
+  }
+
+  /** Changes the card's task from the edit sheet. Blank text leaves that field as it was. */
+  async edit(changes: TaskEdit): Promise<void> {
+    const card = this.card;
+    if (!card) return;
+    const before = this.latest(card.task);
+    const task: Task = {
+      ...before,
+      title: changes.title.trim() || before.title,
+      step: changes.step.trim() || before.step,
+      due: changes.due.trim() === '' ? null : (parseDay(changes.due) ?? before.due),
+      minutes: cleanMinutes(changes.minutes),
+    };
+    await this.saveTask(task);
+    this.replaceCard(toCard(task, card.role));
+    this.set({ sheet: null });
+  }
+
+  /** Opens the note a task was sent from. */
+  openSource(task: Task): void {
+    if (task.source !== null) this.host.openNote(task.source);
+  }
+
   /** Records how bad a dreaded task is expected to feel, before starting it. */
   async expect(value: number): Promise<void> {
     const card = this.card;
@@ -278,28 +406,37 @@ export class FocusSession {
     this.replaceCard({ ...card, task });
   }
 
-  /** Swaps the card for a different task. Passing a task over twice marks it as dreaded. */
+  /**
+   * Shows a different card. A task from outside the run takes this card's place; failing that, this
+   * card moves behind the ones still to come. With nothing to switch to, the press changes nothing.
+   */
   async another(): Promise<void> {
     const card = this.card;
     if (!card) return;
-    this.stopTimer();
-    this.pendingStartReward = null;
 
-    const deferred = deferTask(this.latest(card.task), this.state.today);
-    await this.saveTask(deferred);
-    this.passedOver.add(card.task.id);
-
-    const inRun = new Set(this.state.run.map((c) => c.task.id));
+    const { run, position } = this.state;
+    const inRun = new Set(run.map((c) => c.task.id));
     const fresh = rankTasks(this.state.tasks, this.state.today).find(
       (task) => !inRun.has(task.id) && !this.passedOver.has(task.id),
     );
-    if (fresh) {
-      this.replaceCard(toCard(fresh, card.role));
-    } else if (this.state.run.length > 1) {
-      this.set({ position: (this.state.position + 1) % this.state.run.length });
+    const isLast = position === run.length - 1;
+    if (!fresh && isLast) {
+      this.set({ sheet: null, status: STATUS.onlyOne });
+      return;
     }
+
+    // Switching is not counted against the task: it can mean a missing document, no privacy or no time.
+    this.stopTimer();
+    this.pendingStartReward = null;
+    this.forgetUndo();
+    this.passedOver.add(card.task.id);
+
+    // Cards before `position` are finished or kept, and are never brought back.
+    const reordered = fresh
+      ? run.map((c, index) => (index === position ? toCard(fresh, card.role) : c))
+      : [...run.slice(0, position), ...run.slice(position + 1), card];
     this.cardShownAt = this.host.now().getTime();
-    this.set({ phase: 'card', timer: null, sheet: null, status: STATUS.another });
+    this.set({ run: reordered, phase: 'card', timer: null, sheet: null, status: STATUS.another });
   }
 
   /** Adds one more card after the run is complete, for a day that has more in it. */
@@ -309,6 +446,14 @@ export class FocusSession {
     if (!next) return;
     this.cardShownAt = this.host.now().getTime();
     this.set({ run: [...this.state.run, toCard(next, 'bonus')], phase: 'card', status: STATUS.next });
+  }
+
+  /** Adds a put-away task to the end of today's run, because the user asked for it by name. */
+  async bringToday(task: Task): Promise<void> {
+    if (this.state.run.some((c) => c.task.id === task.id)) return;
+    const current = { ...this.latest(task), reviewOn: null };
+    await this.saveTask(current);
+    this.set({ run: [...this.state.run, toCard(current, 'bonus')] });
   }
 
   /** Jumps to a card of the run, used by Full mode's Start keys. */
@@ -358,15 +503,50 @@ export class FocusSession {
     if (response.energy) await this.setEnergyQuietly(response.energy);
   }
 
-  /** Catches a thought. Nothing is decided now; it waits in the tray. */
-  async capture(thought: string): Promise<void> {
+  /**
+   * Catches a thought, which always becomes a task: one rule, true the first time and every time
+   * after. The card on screen does not move. The new task joins today's run when there is room and
+   * is put away otherwise, and the status line says which. `source` is the note it was sent from.
+   */
+  async capture(thought: string, source: string | null = null): Promise<void> {
     const text = thought.trim();
     if (text === '') {
       this.closeSheet();
       return;
     }
-    await this.store.addToTray(text);
-    this.set({ tray: [...this.state.tray, text], sheet: null, status: STATUS.caught });
+    const wasEmpty = this.state.run.length === 0;
+    const created = await this.createTasks([text], source);
+    this.set({ tasks: [...this.state.tasks, ...created], sheet: null });
+    this.topUpRun();
+
+    if (wasEmpty) this.cardShownAt = this.host.now().getTime();
+    const inRun = this.state.run.some((card) => created.some((task) => task.id === card.task.id));
+    const status = wasEmpty ? STATUS.firstCard : inRun ? STATUS.savedToday : `Saved. ${this.putAwayCount()} put away.`;
+    this.set({ status });
+  }
+
+  /**
+   * Makes tasks from thoughts. The assistant, when one is set up, gives each a first step and an
+   * estimate; if it fails, or there is none, each thought becomes a task as written.
+   */
+  private async createTasks(thoughts: string[], source: string | null): Promise<Task[]> {
+    const assistant = this.host.assistant();
+    const sorted = assistant ? await sortThoughts(assistant, thoughts, this.state.today).catch(() => []) : [];
+    const drafts: TaskDraft[] = sorted.length > 0 ? sorted : thoughts.map((title) => ({ title }));
+    const created: Task[] = [];
+    for (const draft of drafts) created.push(await this.store.createTask({ ...draft, source }, this.state.today));
+    return created;
+  }
+
+  /** Open tasks that are not on a card today and are not waiting on someone. */
+  private putAwayCount(): number {
+    const inRun = new Set(this.state.run.map((card) => card.task.id));
+    return this.state.tasks.filter((task) => task.done === null && task.waitingOn === null && !inRun.has(task.id)).length;
+  }
+
+  private forgetUndo(): void {
+    this.undoable = null;
+    if (this.state.canUndo) this.set({ canUndo: false });
   }
 
   // --- The tray and waiting ---------------------------------------------------
@@ -376,7 +556,7 @@ export class FocusSession {
     const task = await this.store.createTask({ title: thought }, this.state.today);
     await this.store.removeFromTray(thought);
     this.set({ tasks: [...this.state.tasks, task], tray: without(this.state.tray, thought) });
-    this.fillEmptyRun();
+    this.topUpRun();
   }
 
   async dropThought(thought: string): Promise<void> {
@@ -384,15 +564,20 @@ export class FocusSession {
     this.set({ tray: without(this.state.tray, thought) });
   }
 
-  /** Hands the whole tray to the assistant, which returns tasks with a first step and an estimate. */
+  /**
+   * Turns the whole tray into tasks. With an assistant each gets a first step, an estimate and any
+   * date it mentions; without one, each thought becomes a task as written.
+   */
   async sortTray(): Promise<void> {
     const assistant = this.host.assistant();
     const thoughts = this.state.tray;
-    if (!assistant || thoughts.length === 0 || this.state.sorting) return;
+    if (thoughts.length === 0 || this.state.sorting) return;
 
     this.set({ sorting: true, problem: null });
     try {
-      const drafts = await sortThoughts(assistant, thoughts, this.state.today);
+      const drafts: TaskDraft[] = assistant
+        ? await sortThoughts(assistant, thoughts, this.state.today)
+        : thoughts.map((title) => ({ title }));
       const created: Task[] = [];
       for (const draft of drafts) created.push(await this.store.createTask(draft, this.state.today));
       // Only clear the tray once tasks exist, so a failed request never loses a thought.
@@ -401,7 +586,7 @@ export class FocusSession {
         tasks: [...this.state.tasks, ...created],
         tray: created.length > 0 ? this.state.tray.filter((t) => !thoughts.includes(t)) : this.state.tray,
       });
-      this.fillEmptyRun();
+      this.topUpRun();
     } catch (error) {
       this.set({ problem: error instanceof Error ? error.message : 'Sorting did not work this time.' });
     } finally {
@@ -409,10 +594,21 @@ export class FocusSession {
     }
   }
 
+  /** Adds an appointment for today. Returns false when the time is not a time of day. */
+  async addAppointment(time: string, title: string): Promise<boolean> {
+    const minutes = minuteOfDay(time);
+    if (minutes === null || title.trim() === '') return false;
+    const padded = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const appointment = { day: this.state.today, time: padded, title: title.trim() };
+    await this.store.addAppointment(appointment);
+    this.set({ appointments: [...this.state.appointments, appointment] });
+    return true;
+  }
+
   /** What the user was waiting on has arrived, so the task becomes active again. */
   async gotIt(task: Task): Promise<void> {
     await this.saveTask(receiveWaiting(task));
-    this.fillEmptyRun();
+    this.topUpRun();
   }
 
   // --- Internals -------------------------------------------------------------
@@ -444,14 +640,25 @@ export class FocusSession {
 
   /** Moves to the next card after a win. Past the last card the run is complete. */
   private advance(status: string): void {
+    this.forgetUndo();
     this.cardShownAt = this.host.now().getTime();
     this.set({ position: this.state.position + 1, phase: 'card', reward: null, status });
   }
 
-  /** Builds a run when there was nothing to do and a task has just appeared. */
-  private fillEmptyRun(): void {
-    if (this.state.run.length > 0) return;
-    this.set({ run: buildRun(this.state.tasks, this.state.progress.energy, this.state.today), position: 0 });
+  /**
+   * Brings the run up to the size today's energy allows, when tasks appear after it was built.
+   * Cards already in the run keep their place, so nothing on screen moves.
+   */
+  private topUpRun(): void {
+    const { tasks, today, progress } = this.state;
+    if (this.state.run.length === 0) {
+      this.set({ run: buildRun(tasks, progress.energy, today), position: 0 });
+      return;
+    }
+    const inRun = new Set(this.state.run.map((c) => c.task.id));
+    const room = RUN_SIZE[progress.energy] - this.state.run.length;
+    const extra = rankTasks(tasks, today).filter((task) => !inRun.has(task.id)).slice(0, Math.max(0, room));
+    if (extra.length > 0) this.set({ run: [...this.state.run, ...extra.map((task) => toCard(task, 'bonus'))] });
   }
 
   /** Lowers the energy setting without rebuilding the run, used when the user says they have none. */

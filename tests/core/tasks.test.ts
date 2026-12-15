@@ -63,7 +63,7 @@ describe('newTask', () => {
       id: 'Reply to the landlord',
       title: 'Reply to the landlord',
       why: '',
-      step: DEFAULT_STEP,
+      step: 'Open a draft to the landlord. Write one ugly sentence.',
       minutes: DEFAULT_MINUTES,
       due: null,
       reviewOn: null,
@@ -78,6 +78,7 @@ describe('newTask', () => {
       starts: 0,
       lastStarted: null,
       pickUp: '',
+      source: null,
     });
   });
 
@@ -151,9 +152,9 @@ describe('deferTask', () => {
 });
 
 describe('putAway', () => {
-  it('hides the task for three days by default', () => {
-    assert.equal(PUT_AWAY_DAYS, 3);
-    assert.equal(putAway(makeTask(), TODAY).reviewOn, '2026-12-18');
+  it('hides the task until tomorrow by default', () => {
+    assert.equal(PUT_AWAY_DAYS, 1);
+    assert.equal(putAway(makeTask(), TODAY).reviewOn, '2026-12-16');
   });
 
   it('takes another number of days', () => {

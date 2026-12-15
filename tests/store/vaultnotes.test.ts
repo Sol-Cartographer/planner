@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
 import type { Progress } from '../../src/core/types.ts';
 import {
+  appointmentLine,
   frontmatterToProgress,
   parseAppointments,
   parseTray,
@@ -47,6 +48,12 @@ describe('the appointments note', () => {
       { day: TODAY, time: '09:30', title: 'Team call' },
       { day: TODAY, time: '09:05', title: 'Early thing' },
     ]);
+  });
+
+  it('writes an appointment as a line it can read back', () => {
+    const appointment = { day: TODAY, time: '14:30', title: 'Physio' };
+    assert.equal(appointmentLine(appointment), `- ${TODAY} 14:30 Physio`);
+    assert.deepEqual(parseAppointments(appointmentLine(appointment), TODAY), [appointment]);
   });
 
   it('is empty for a day with nothing written', () => {

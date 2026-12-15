@@ -49,6 +49,7 @@ export function taskToNote(task: Task): TaskNote {
       felt: task.felt,
       starts: task.starts,
       'last-started': task.lastStarted,
+      source: task.source === null ? null : `[[${task.source}]]`,
     },
     body: task.pickUp,
   };
@@ -73,6 +74,18 @@ function readDay(value: unknown): Day | null {
     return parseDay(value.toISOString().slice(0, ISO_DATE_LENGTH));
   }
   return null;
+}
+
+/**
+ * The note a task came from. It is written as a wiki link so Obsidian shows it
+ * as one; reading takes the path out of `[[path]]` or `[[path|label]]`, and
+ * accepts a bare path too.
+ */
+function readSource(value: unknown): string | null {
+  const text = readText(value);
+  if (text === null) return null;
+  const path = text.replace(/^\[\[/, '').replace(/\]\]$/, '').split('|')[0]?.trim() ?? '';
+  return path === '' ? null : path;
 }
 
 /** A whole count of zero or more; anything else counts as zero. */
@@ -113,6 +126,7 @@ export function noteToTask(
     starts: readCount(fields['starts']),
     lastStarted: readDay(fields['last-started']),
     pickUp: body.trim(),
+    source: readSource(fields['source']),
   };
 }
 

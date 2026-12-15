@@ -35,18 +35,39 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
   return (
     <div class="focus-face" data-running={running}>
       <div class="focus-face__status">
-        <span>{running ? 'Just this step' : state.status}</span>
+        <span>
+          {running ? 'Just this step' : state.status}
+          {state.canUndo && (
+            <button type="button" class="focus-link focus-face__undo" onClick={() => void session.undoNotToday()}>
+              Undo
+            </button>
+          )}
+        </span>
         <span class="focus-face__aside" aria-live="off">
           {running && clockIn === 'status' ? clock : position}
         </span>
       </div>
 
-      <h1 class="focus-face__title">
-        <button type="button" class="focus-face__open" title="Open the note" onClick={() => session.openTask(card.task.id)}>
-          {card.task.title}
-        </button>
-      </h1>
+      <div class="focus-face__heading">
+        <h1 class="focus-face__title">
+          <button type="button" class="focus-face__open" title="Open the note" onClick={() => session.openTask(card.task.id)}>
+            {card.task.title}
+          </button>
+        </h1>
+        {!running && (
+          <button type="button" class="focus-face__pencil" aria-label="Edit this card" onClick={() => session.openSheet('edit')}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+            </svg>
+          </button>
+        )}
+      </div>
       {card.task.why && <p class="focus-face__why">{card.task.why}</p>}
+      {card.task.source && (
+        <button type="button" class="focus-link focus-face__source" onClick={() => session.openSource(card.task)}>
+          From {noteName(card.task.source)}
+        </button>
+      )}
 
       {running && clockIn === 'body' && (
         <div class="focus-face__clock" role="timer" aria-live="off">
@@ -62,15 +83,33 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
       </div>
 
       <ExpectedScale model={model} />
+
+      {!running && (
+        <div class="focus-face__more">
+          <button type="button" class="focus-link" onClick={() => void session.alreadyDone()}>
+            Already done
+          </button>
+          <button type="button" class="focus-link" onClick={() => void session.notToday()}>
+            Not today
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-/** The quiet last line of the Calm screen, with the way into the Look sheet. */
+/** The name of a note from its vault path: `Projects/Tax return.md` is shown as `Tax return`. */
+function noteName(path: string): string {
+  return (path.split('/').pop() ?? path).replace(/\.md$/, '');
+}
+
+/** The quiet last line of the Calm screen: what is put away (tap to see it all) and the way into Look. */
 export function Footer({ model }: { model: CalmModel }) {
   return (
     <p class="focus-foot">
-      <span>{model.putAway} put away · no backlog here</span>
+      <button type="button" class="focus-link" onClick={() => model.session.setMode('full')}>
+        {model.putAway} put away · see all
+      </button>
       <button type="button" class="focus-link" onClick={() => model.session.openSheet('look')}>
         Look
       </button>

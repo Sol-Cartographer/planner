@@ -8,6 +8,7 @@ import type { Store } from './store.ts';
 import { noteIdForTitle, noteToTask, taskToNote } from './tasknote.ts';
 import type { TaskNote } from './tasknote.ts';
 import {
+  appointmentLine,
   frontmatterToProgress,
   parseAppointments,
   parseTray,
@@ -91,6 +92,10 @@ export class VaultStore implements Store {
 
   async loadAppointments(day: Day): Promise<Appointment[]> {
     return parseAppointments(await this.readOrEmpty(this.path('appointments.md')), day);
+  }
+
+  async addAppointment(appointment: Appointment): Promise<void> {
+    await this.appendLine(this.path('appointments.md'), appointmentLine(appointment));
   }
 
   async loadProgress(): Promise<Progress> {

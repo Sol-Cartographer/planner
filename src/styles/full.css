@@ -179,6 +179,21 @@
     font: 600 15px/1.3 var(--font-ui);
   }
 
+  .full__open {
+    color: inherit;
+    text-align: left;
+  }
+
+  .full__open:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .full__line > .focus-key {
+    flex: none;
+    margin-bottom: 0;
+  }
+
   .full__chip {
     flex: none;
     padding: 6px 10px;
@@ -214,6 +229,31 @@
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  .full__add-time {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .full__add-time input[type='time'] {
+    flex: none;
+    width: 112px;
+    border: 0;
+    font-family: var(--font-mono);
+    color-scheme: dark;
+  }
+
+  .full__add-time input[type='text'] {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .full__add-time .focus-key {
+    margin-bottom: 0;
   }
 
   /* --- Expected against felt --------------------------------------------- */

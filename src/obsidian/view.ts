@@ -62,4 +62,14 @@ export class FocusView extends ItemView {
   async reload(): Promise<void> {
     await this.session?.open();
   }
+
+  /** Catches a thought through the open view, so the screen shows it at once. */
+  async capture(thought: string, source: string | null = null): Promise<void> {
+    await this.session?.capture(thought, source);
+  }
+
+  /** Starts a fresh day if the date has changed while the tab was left open. */
+  async rollOver(): Promise<void> {
+    await this.session?.rollOver();
+  }
 }

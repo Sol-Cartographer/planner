@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
 import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
 import type { CalmModel } from './calm/model.ts';
 import { rewardText } from './format.ts';
-import type { FocusSession, Mode, Sheet } from './session.ts';
+import type { Mode, Sheet } from './session.ts';
 
 /**
  * Small pieces shared by every layout. Each layout arranges and styles them
@@ -85,15 +85,14 @@ export function StuckOptions({ onChoose }: { onChoose: (reason: StuckReason) => 
 }
 
 /** One field and a Save key. Catching a thought asks for no decisions. */
-export function CaptureForm({ onSave, onCancel }: { onSave: (thought: string) => void; onCancel?: () => void }) {
-  const [draft, setDraft] = useState('');
+export function CaptureForm({ capture }: { capture: CalmModel['capture'] }) {
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
+  // A layout effect focuses the field before the next paint, so typing straight after the press loses nothing.
+  useLayoutEffect(() => input.current?.focus(), []);
 
   const submit = (event: Event) => {
     event.preventDefault();
-    onSave(draft);
-    setDraft('');
+    capture.save();
   };
 
   return (
@@ -107,21 +106,16 @@ export function CaptureForm({ onSave, onCancel }: { onSave: (thought: string) =>
           ref={input}
           class="focus-input"
           type="text"
-          value={draft}
+          value={capture.draft}
           placeholder="Anything on your mind"
           autocomplete="off"
-          onInput={(event) => setDraft(event.currentTarget.value)}
+          onInput={(event) => capture.setDraft(event.currentTarget.value)}
         />
         <button type="submit" class="focus-key focus-key--accent">
           Save
         </button>
       </div>
-      <p class="focus-small">It waits in the tray and gets sorted later. There is nothing to decide now.</p>
-      {onCancel && (
-        <button type="button" class="focus-link" onClick={onCancel}>
-          Cancel
-        </button>
-      )}
+      <p class="focus-small">There is nothing to decide now. It is kept, and sorted later.</p>
     </form>
   );
 }
@@ -180,7 +174,7 @@ export function WinPanel({ model }: { model: CalmModel }) {
         onInput={(event) => win.setPickUp(event.currentTarget.value)}
       />
       <button type="button" class="focus-key" onClick={win.finish}>
-        The whole thing is finished
+        It is all finished
       </button>
     </div>
   );
@@ -230,7 +224,9 @@ export function BottomSheet({
 }
 
 /** The stuck and capture sheets, for the layouts that show them as sheets. */
-export function CalmSheets({ session, sheet }: { session: FocusSession; sheet: Sheet | null }) {
+export function CalmSheets({ model }: { model: CalmModel }) {
+  const { session } = model;
+  const sheet: Sheet | null = model.state.sheet;
   if (sheet === 'stuck') {
     return (
       <BottomSheet title="What is in the way?" onClose={() => session.closeSheet()}>
@@ -241,7 +237,7 @@ export function CalmSheets({ session, sheet }: { session: FocusSession; sheet: S
   if (sheet === 'capture') {
     return (
       <BottomSheet title="Capture" onClose={() => session.closeSheet()}>
-        <CaptureForm onSave={(thought) => void session.capture(thought)} />
+        <CaptureForm capture={model.capture} />
       </BottomSheet>
     );
   }
@@ -250,13 +246,15 @@ export function CalmSheets({ session, sheet }: { session: FocusSession; sheet: S
 
 /** The three small actions under the card. */
 export function SecondaryActions({ model }: { model: CalmModel }) {
-  const { session, card } = model;
+  const { session, card, state } = model;
+  // On the win screen the card is already dealt with; being stuck on it or swapping it makes no sense.
+  const noCard = !card || state.phase === 'won';
   return (
     <div class="focus-actions">
-      <button type="button" class="focus-key" disabled={!card} onClick={() => session.openSheet('stuck')}>
+      <button type="button" class="focus-key" disabled={noCard} onClick={() => session.openSheet('stuck')}>
         I'm stuck
       </button>
-      <button type="button" class="focus-key" disabled={!card} onClick={() => void session.another()}>
+      <button type="button" class="focus-key" disabled={noCard} onClick={() => void session.another()}>
         Another
       </button>
       <button type="button" class="focus-key" onClick={() => session.openSheet('capture')}>
@@ -268,7 +266,13 @@ export function SecondaryActions({ model }: { model: CalmModel }) {
 
 /** What to say when there is no card: either the run is complete, or nothing is waiting at all. */
 export function emptyMessage(model: CalmModel): { title: string; line: string } {
-  return model.state.run.length > 0
-    ? { title: 'Today’s run is done', line: 'Anything more is a bonus. Stopping here is a good day.' }
-    : { title: 'Nothing is waiting', line: 'Catch a thought and it becomes your first card.' };
+  const { run, tray } = model.state;
+  if (run.length > 0) {
+    return { title: 'Today’s run is done', line: 'Anything more is a bonus. Stopping here is a good day.' };
+  }
+  if (tray.length > 0) {
+    const thoughts = tray.length === 1 ? '1 thought is' : `${tray.length} thoughts are`;
+    return { title: 'Nothing is on a card yet', line: `${thoughts} waiting in the tray. Sort the tray and they become cards.` };
+  }
+  return { title: 'Nothing is waiting', line: 'Catch a thought and it becomes your first card.' };
 }

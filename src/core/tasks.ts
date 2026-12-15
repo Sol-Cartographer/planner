@@ -5,6 +5,7 @@
  * so a screen can keep showing the old task until the new one is saved.
  */
 
+import { DEFAULT_STEP, suggestStep } from './firststep.ts';
 import { addDays, parseDay } from './dates.ts';
 import type { Day, Task, TaskDraft } from './types.ts';
 
@@ -12,10 +13,10 @@ import type { Day, Task, TaskDraft } from './types.ts';
 export const DEFAULT_MINUTES = 25;
 
 /** The first step given to a task that came without one. Small enough to always be possible. */
-export const DEFAULT_STEP = 'Open it and look for two minutes.';
+export { DEFAULT_STEP };
 
 /** How long "put away" hides a task before it is shown again. */
-export const PUT_AWAY_DAYS = 3;
+export const PUT_AWAY_DAYS = 1;
 
 /** The range of a task estimate: five minutes to eight hours. */
 export const MIN_MINUTES = 5;
@@ -64,7 +65,7 @@ export function newTask(draft: TaskDraft, id: string, today: Day): Task {
     id,
     title: trimmedOrNull(draft.title) ?? id,
     why: trimmedOrNull(draft.why) ?? '',
-    step: trimmedOrNull(draft.step) ?? DEFAULT_STEP,
+    step: trimmedOrNull(draft.step) ?? suggestStep(trimmedOrNull(draft.title) ?? id),
     minutes: cleanMinutes(draft.minutes),
     due: draft.due ? parseDay(draft.due) : null,
     reviewOn: null,
@@ -79,6 +80,7 @@ export function newTask(draft: TaskDraft, id: string, today: Day): Task {
     starts: 0,
     lastStarted: null,
     pickUp: '',
+    source: trimmedOrNull(draft.source),
   };
 }
 

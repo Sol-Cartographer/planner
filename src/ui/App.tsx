@@ -1,8 +1,10 @@
 import { Cove } from './calm/Cove.tsx';
 import { Instrument } from './calm/Instrument.tsx';
 import { Lantern } from './calm/Lantern.tsx';
-import { useCalm, useSession } from './calm/model.ts';
+import { useCalm } from './calm/model.ts';
+import type { CalmModel } from './calm/model.ts';
 import { Full } from './Full.tsx';
+import { EditSheet } from './EditSheet.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import type { FocusSession } from './session.ts';
@@ -13,7 +15,8 @@ import { themeById, themeStyle } from './themes.ts';
  * element, so every style below it is scoped and nothing leaks into Obsidian.
  */
 export function App({ session, hardStop }: { session: FocusSession; hardStop: string }) {
-  const state = useSession(session);
+  const model = useCalm(session);
+  const { state } = model;
   const theme = themeById(state.look.theme);
 
   return (
@@ -28,7 +31,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
         {!state.ready ? (
           <p class="focus-small focus-loading">Opening…</p>
         ) : state.mode === 'calm' ? (
-          <Calm session={session} />
+          <Calm model={model} />
         ) : (
           <Full session={session} hardStop={hardStop} />
         )}
@@ -36,13 +39,21 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
 
       {/* Instrument shows stuck and capture on its own display; the other layouts use sheets. */}
       {state.mode === 'calm' && state.look.layout !== 'instrument' && (
-        <CalmSheets session={session} sheet={state.sheet} />
+        <CalmSheets model={model} />
       )}
 
       {state.problem && (
         <p class="focus-problem" role="alert">
           {state.problem}
         </p>
+      )}
+
+      {state.sheet === 'edit' && model.card && (
+        <EditSheet
+          task={state.tasks.find((task) => task.id === model.card?.task.id) ?? model.card.task}
+          onSave={(edit) => void session.edit(edit)}
+          onClose={() => session.closeSheet()}
+        />
       )}
 
       {state.sheet === 'look' && (
@@ -52,8 +63,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
   );
 }
 
-function Calm({ session }: { session: FocusSession }) {
-  const model = useCalm(session);
+function Calm({ model }: { model: CalmModel }) {
   switch (model.state.look.layout) {
     case 'lantern':
       return <Lantern model={model} />;

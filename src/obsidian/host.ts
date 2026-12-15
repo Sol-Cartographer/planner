@@ -50,6 +50,7 @@ export function createHost(
     now: () => new Date(),
     notify,
     openTask: (id) => void app.workspace.openLinkText(store.taskPath(id), '', 'tab'),
+    openNote: (path) => void app.workspace.openLinkText(path, '', 'tab'),
     saveLook,
     assistant: (): AiProvider | null => createProvider(settings().ai, postJson),
   };

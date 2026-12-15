@@ -49,6 +49,8 @@ export interface Task {
   lastStarted: Day | null;
   /** "Where do I pick this up?" Free text kept in the body of the note. */
   pickUp: string;
+  /** Vault path of the note this task was sent from, shown on the card as a way back. Null otherwise. */
+  source: string | null;
 }
 
 /** What is needed to create a task; everything else starts at its default. */
@@ -59,6 +61,7 @@ export interface TaskDraft {
   minutes?: number;
   due?: Day | null;
   waitingOn?: string | null;
+  source?: string | null;
 }
 
 /** A fixed commitment with a clock time. The run is planned around these. */

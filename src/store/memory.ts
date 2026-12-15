@@ -31,7 +31,7 @@ export class MemoryStore implements Store {
 
   private tasks: Task[];
   private tray: string[];
-  private readonly appointments: Appointment[];
+  private appointments: Appointment[];
   private progress: Progress;
 
   constructor(seed: MemorySeed = {}) {
@@ -81,6 +81,10 @@ export class MemoryStore implements Store {
     return this.appointments
       .filter((appointment) => appointment.day === day)
       .map((appointment) => ({ ...appointment }));
+  }
+
+  async addAppointment(appointment: Appointment): Promise<void> {
+    this.appointments = [...this.appointments, { ...appointment }];
   }
 
   async loadProgress(): Promise<Progress> {

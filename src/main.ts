@@ -1,7 +1,8 @@
-import { Modal, Plugin, Setting } from 'obsidian';
+import { Modal, Notice, Plugin, Setting } from 'obsidian';
 import type { App } from 'obsidian';
 
 import { alertsDue } from './core/alerts.ts';
+import { titleFromText } from './core/capture.ts';
 import { toDay } from './core/dates.ts';
 import { createHost, notify } from './obsidian/host.ts';
 import { FocusSettingTab } from './obsidian/settingstab.ts';
@@ -45,6 +46,15 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       callback: () => new CaptureModal(this.app, (thought) => this.catchThought(thought)).open(),
     });
     this.addCommand({
+      id: 'send',
+      name: 'Send this line to Focus',
+      editorCallback: (editor, context) => {
+        const title = titleFromText(editor.getSelection() || editor.getLine(editor.getCursor().line));
+        if (title === null) return;
+        void this.catchThought(title, context.file?.path ?? null).then(() => new Notice(`Saved to Focus: ${title}`));
+      },
+    });
+    this.addCommand({
       id: 'reload',
       name: 'Reload from notes',
       callback: () => this.views().forEach((view) => void view.reload()),
@@ -71,14 +81,23 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     await this.app.workspace.revealLeaf(leaf);
   }
 
-  private async catchThought(thought: string): Promise<void> {
+  /**
+   * Saves a thought as a task. Through the open Focus tab when there is one, so the screen follows;
+   * otherwise straight into the vault, where the tab finds it when it next opens.
+   */
+  private async catchThought(thought: string, source: string | null = null): Promise<void> {
     if (thought.trim() === '') return;
-    await this.store.addToTray(thought);
-    this.views().forEach((view) => void view.reload());
+    const view = this.views()[0];
+    if (view) await view.capture(thought, source);
+    else await this.store.createTask({ title: thought.trim(), source }, toDay(new Date()));
   }
 
-  /** Sends any appointment or hard-stop reminder that has just come due. Runs whenever Obsidian is open. */
+  /**
+   * Runs every half minute while Obsidian is open: starts a new day in any open Focus tab once the
+   * date changes, then sends any appointment or hard-stop reminder that has just come due.
+   */
   private async checkAlerts(): Promise<void> {
+    this.views().forEach((view) => void view.rollOver());
     const now = new Date();
     const day = toDay(now);
     const appointments = await this.store.loadAppointments(day);

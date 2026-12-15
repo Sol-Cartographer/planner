@@ -18,6 +18,7 @@ export interface Store {
   removeFromTray(thought: string): Promise<void>;
 
   loadAppointments(day: Day): Promise<Appointment[]>;
+  addAppointment(appointment: Appointment): Promise<void>;
 
   loadProgress(): Promise<Progress>;
   saveProgress(progress: Progress): Promise<void>;

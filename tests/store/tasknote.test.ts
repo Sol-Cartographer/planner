@@ -27,6 +27,7 @@ const FULL_TASK: Task = makeTask({
   starts: 2,
   lastStarted: '2026-12-13',
   pickUp: 'Stopped at the rental income page.',
+  source: 'Projects/Taxes',
 });
 
 describe('taskToNote', () => {
@@ -48,6 +49,7 @@ describe('taskToNote', () => {
       'felt',
       'starts',
       'last-started',
+      'source',
     ]);
   });
 
@@ -70,6 +72,7 @@ describe('taskToNote', () => {
         felt: 4,
         starts: 2,
         'last-started': '2026-12-13',
+        source: '[[Projects/Taxes]]',
       },
       body: 'Stopped at the rental income page.',
     });
@@ -78,7 +81,7 @@ describe('taskToNote', () => {
   it('keeps the key of an empty field, so the note shows what can be filled in', () => {
     const { frontmatter } = taskToNote(makeTask());
     assert.equal(frontmatter['due'], null);
-    assert.equal(Object.keys(frontmatter).length, 16);
+    assert.equal(Object.keys(frontmatter).length, 17);
   });
 });
 
@@ -112,6 +115,7 @@ describe('noteToTask', () => {
       starts: 0,
       lastStarted: null,
       pickUp: '',
+      source: null,
     });
   });
 
@@ -162,6 +166,7 @@ describe('noteToTask', () => {
       starts: 0,
       lastStarted: '2026-12-13',
       pickUp: 'Left off at step two.',
+      source: null,
     });
   });
 

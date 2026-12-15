@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { DEFAULT_MINUTES, DEFAULT_STEP, finishTask } from '../../src/core/tasks.ts';
+import { DEFAULT_MINUTES, finishTask } from '../../src/core/tasks.ts';
 import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
 import type { Appointment } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
@@ -46,7 +46,7 @@ describe('MemoryStore', () => {
       const created = await store.createTask({ title: ' Call: the bank ' }, TODAY);
       assert.equal(created.id, 'Call the bank');
       assert.equal(created.title, 'Call: the bank');
-      assert.equal(created.step, DEFAULT_STEP);
+      assert.equal(created.step, 'Find the number for the bank. You can stop there.');
       assert.equal(created.minutes, DEFAULT_MINUTES);
       assert.equal(created.created, TODAY);
       assert.deepEqual(await store.loadTasks(), [created]);
