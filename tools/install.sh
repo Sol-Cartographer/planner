@@ -15,6 +15,13 @@ if [ -z "$vault" ]; then
   echo "Usage: tools/install.sh \"<path to the vault>\"" >&2
   exit 1
 fi
+# A folder that is not there is said so, with its name in brackets: a vault's
+# name can end in a space, which is invisible otherwise.
+if [ ! -d "$vault" ]; then
+  echo "No such folder: [$vault]" >&2
+  echo "Check the name exactly, including any space at its end." >&2
+  exit 1
+fi
 if [ ! -d "$vault/.obsidian" ]; then
   echo "Not an Obsidian vault (no .obsidian folder): $vault" >&2
   exit 1
