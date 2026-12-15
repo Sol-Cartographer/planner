@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
 
 import { isOpen } from '../../core/rank.ts';
 import type { Task } from '../../core/types.ts';
@@ -24,14 +25,23 @@ export function Folio({ model }: { model: CalmModel }) {
   const { state, session, primary, island } = model;
   const { progress } = state;
   const running = state.phase === 'running';
+  // Jumping to another card drops a running timer or an unanswered win, so the later cards wait until this one is at rest.
+  const atRest = state.phase === 'card';
+  const page = useRef<HTMLDivElement>(null);
   const firstLater = state.position + 1;
   const later = state.run.slice(firstLater);
   const appointments = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
   const fromNotes = state.tasks.filter(isOpenFromNote).slice(0, NOTES_SHOWN);
 
+  // A later card is chosen from below the first spread, so the page goes back up to where it is now shown.
+  const showLater = (position: number) => {
+    session.show(position);
+    page.current?.scrollIntoView({ block: 'start' });
+  };
+
   return (
     // The quiet clock is a phrase, not digits, so the stylesheet needs to know to set it smaller.
-    <div class="folio" data-quiet-clock={state.look.quietClock}>
+    <div class="folio" ref={page} data-quiet-clock={state.look.quietClock}>
       <div class="folio__spread">
         <header class="folio__masthead">
           <Brand />
@@ -71,7 +81,7 @@ export function Folio({ model }: { model: CalmModel }) {
             <ul class="folio__lines">
               {later.map((card, offset) => (
                 <li>
-                  <button type="button" class="folio__later" onClick={() => session.show(firstLater + offset)}>
+                  <button type="button" class="folio__later" disabled={!atRest} onClick={() => showLater(firstLater + offset)}>
                     <span>{card.task.title}</span>
                     <span class="focus-small">{card.step}</span>
                   </button>

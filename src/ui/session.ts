@@ -55,7 +55,7 @@ export interface SessionState {
   sorting: boolean;
   /** A problem worth telling the user about, in plain words. */
   problem: string | null;
-  /** True right after "Not today", while that choice can still be taken back. */
+  /** True while the status line still announces a "Not today" that can be taken back, and the run is as that left it. */
   canUndo: boolean;
 }
 
@@ -99,6 +99,7 @@ const STATUS = {
   savedToday: 'Saved. It is in today’s run.',
   finished: 'Finished. That one is done.',
   kept: 'Kept for later',
+  edited: 'Card changed',
 } as const;
 
 /**
@@ -118,7 +119,7 @@ export class FocusSession {
   /** Tasks the user passed over with "Another" this session, so they are not offered straight back. */
   private readonly passedOver = new Set<string>();
   private cardShownAt = 0;
-  /** The run and task as they were before the last "Not today", kept until the next action. */
+  /** The run and task as they were before the last "Not today", kept for as long as Undo is offered. */
   private undoable: { run: RunCard[]; position: number; task: Task } | null = null;
   private readonly store: Store;
   private readonly host: Host;
@@ -160,6 +161,13 @@ export class FocusSession {
   /** The card on screen, or null when the run is complete or there is nothing to do. */
   get card(): RunCard | null {
     return this.state.run[this.state.position] ?? null;
+  }
+
+  /** Whether "Another" has a different card to show. A key that would change nothing is not drawn. */
+  get canSwitch(): boolean {
+    if (!this.card) return false;
+    const isLast = this.state.position === this.state.run.length - 1;
+    return !isLast || this.freshTask() !== undefined;
   }
 
   /** The current time, from the host, so screens and tests agree on what "now" is. */
@@ -254,7 +262,6 @@ export class FocusSession {
     const card = this.card;
     if (!card) return;
 
-    this.forgetUndo();
     const task = this.latest(card.task);
     this.pendingStartReward = rewardForStart(task, this.state.today);
     const waited = Math.round((this.host.now().getTime() - this.cardShownAt) / 1000);
@@ -358,9 +365,10 @@ export class FocusSession {
     this.stopTimer();
     this.pendingStartReward = null;
     const before = this.latest(card.task);
-    this.undoable = { run: this.state.run, position: this.state.position, task: before };
+    const asItWas = { run: this.state.run, position: this.state.position, task: before };
     await this.saveTask(putAway(deferTask(before, this.state.today), this.state.today));
     this.cardShownAt = this.host.now().getTime();
+    this.undoable = asItWas;
     this.set({
       run: this.state.run.filter((c) => c.task.id !== card.task.id),
       phase: 'card',
@@ -380,7 +388,11 @@ export class FocusSession {
     this.set({ run: undoable.run, position: undoable.position, phase: 'card', status: STATUS.next, canUndo: false });
   }
 
-  /** Changes the card's task from the edit sheet. Blank text leaves that field as it was. */
+  /**
+   * Changes the card's task from the edit sheet. Blank text leaves that field as it was. The card is
+   * drawn again from the task as saved, so a step that "I'm stuck" had made smaller gives way to the
+   * one just confirmed, and the status line says the card changed instead of still saying "Made smaller".
+   */
   async edit(changes: TaskEdit): Promise<void> {
     const card = this.card;
     if (!card) return;
@@ -394,7 +406,7 @@ export class FocusSession {
     };
     await this.saveTask(task);
     this.replaceCard(toCard(task, card.role));
-    this.set({ sheet: null });
+    this.set({ sheet: null, status: STATUS.edited });
   }
 
   /** Opens the note a task was sent from. */
@@ -419,21 +431,16 @@ export class FocusSession {
     const card = this.card;
     if (!card) return;
 
-    const { run, position } = this.state;
-    const inRun = new Set(run.map((c) => c.task.id));
-    const fresh = rankTasks(this.state.tasks, this.state.today).find(
-      (task) => !inRun.has(task.id) && !this.passedOver.has(task.id),
-    );
-    const isLast = position === run.length - 1;
-    if (!fresh && isLast) {
+    if (!this.canSwitch) {
       this.set({ sheet: null, status: STATUS.onlyOne });
       return;
     }
 
     // Switching is not counted against the task: it can mean a missing document, no privacy or no time.
+    const { run, position } = this.state;
+    const fresh = this.freshTask();
     this.stopTimer();
     this.pendingStartReward = null;
-    this.forgetUndo();
     this.passedOver.add(card.task.id);
 
     // Cards before `position` are finished or kept, and are never brought back.
@@ -442,6 +449,12 @@ export class FocusSession {
       : [...run.slice(0, position), ...run.slice(position + 1), card];
     this.cardShownAt = this.host.now().getTime();
     this.set({ run: reordered, phase: 'card', timer: null, sheet: null, status: STATUS.another });
+  }
+
+  /** The best task outside the run that has not been passed over this session: what "Another" brings in. */
+  private freshTask(): Task | undefined {
+    const inRun = new Set(this.state.run.map((c) => c.task.id));
+    return rankTasks(this.state.tasks, this.state.today).find((task) => !inRun.has(task.id) && !this.passedOver.has(task.id));
   }
 
   /** Adds one more card after the run is complete, for a day that has more in it. */
@@ -461,12 +474,21 @@ export class FocusSession {
     this.set({ run: [...this.state.run, toCard(current, 'bonus')] });
   }
 
-  /** Jumps to a card of the run, used by Full mode's Start keys. */
-  show(position: number): void {
-    if (position < 0 || position >= this.state.run.length) return;
+  /**
+   * Brings a card of the run that is still to come onto the screen, as a list of today's cards offers.
+   * The chosen card changes places, not the count: it moves up to the current position and the cards
+   * it passed stay ahead of it in their order, so none of them is taken for done. Cards already dealt
+   * with, before the current position, cannot be chosen.
+   */
+  show(chosen: number): void {
+    const { run, position } = this.state;
+    const card = run[chosen];
+    if (!card || chosen < position) return;
     this.stopTimer();
+    this.pendingStartReward = null;
     this.cardShownAt = this.host.now().getTime();
-    this.set({ position, phase: 'card', timer: null, mode: 'calm', sheet: null, status: STATUS.next });
+    const reordered = [...run.slice(0, position), card, ...run.slice(position, chosen), ...run.slice(chosen + 1)];
+    this.set({ run: reordered, phase: 'card', timer: null, mode: 'calm', sheet: null, status: STATUS.next });
   }
 
   openTask(id: string): void {
@@ -477,6 +499,15 @@ export class FocusSession {
 
   openSheet(sheet: Sheet): void {
     this.set({ sheet, problem: null });
+  }
+
+  /**
+   * What a key that stays on screen beside its own panel does: it opens the panel, and pressed again
+   * it closes it. So the key always does something, and nothing was lost, since closing keeps a draft.
+   */
+  toggleSheet(sheet: Sheet): void {
+    if (this.state.sheet === sheet) this.closeSheet();
+    else this.openSheet(sheet);
   }
 
   closeSheet(): void {
@@ -526,7 +557,9 @@ export class FocusSession {
 
     if (wasEmpty) this.cardShownAt = this.host.now().getTime();
     const inRun = this.state.run.some((card) => created.some((task) => task.id === card.task.id));
-    const status = wasEmpty ? STATUS.firstCard : inRun ? STATUS.savedToday : `Saved. ${this.putAwayCount()} put away.`;
+    // An emptied run is rebuilt from everything available, so the card that appears can be an older task and not this thought.
+    const becameTheCard = wasEmpty && created.some((task) => task.id === this.card?.task.id);
+    const status = becameTheCard ? STATUS.firstCard : inRun ? STATUS.savedToday : `Saved. ${this.putAwayCount()} put away.`;
     this.set({ status });
   }
 
@@ -547,11 +580,6 @@ export class FocusSession {
   private putAwayCount(): number {
     const inRun = new Set(this.state.run.map((card) => card.task.id));
     return this.state.tasks.filter((task) => task.done === null && task.waitingOn === null && !inRun.has(task.id)).length;
-  }
-
-  private forgetUndo(): void {
-    this.undoable = null;
-    if (this.state.canUndo) this.set({ canUndo: false });
   }
 
   // --- The tray and waiting ---------------------------------------------------
@@ -618,8 +646,19 @@ export class FocusSession {
 
   // --- Internals -------------------------------------------------------------
 
+  /**
+   * The one way the state changes. It is also where Undo is withdrawn, so no action has to remember
+   * to do it. Undo stands beside the status line that announced its "Not today", so it goes when
+   * anything puts a new status there, or when the timer starts and the line reads "Just this step".
+   * It also puts the run and the task back exactly as they were, so it goes as soon as the run or any
+   * task changes: taking back an older picture would undo whatever was done since.
+   */
   private set(patch: Partial<SessionState>): void {
-    this.state = { ...this.state, ...patch };
+    const replacesStatus = patch.status !== undefined || patch.phase === 'running';
+    const changesWhatUndoRestores = patch.run !== undefined || patch.tasks !== undefined;
+    const withdrawsUndo = (replacesStatus || changesWhatUndoRestores) && patch.canUndo !== true;
+    if (withdrawsUndo) this.undoable = null;
+    this.state = { ...this.state, ...patch, ...(withdrawsUndo && { canUndo: false }) };
     for (const listener of this.listeners) listener();
   }
 
@@ -645,7 +684,6 @@ export class FocusSession {
 
   /** Moves to the next card after a win. Past the last card the run is complete. */
   private advance(status: string): void {
-    this.forgetUndo();
     this.cardShownAt = this.host.now().getTime();
     this.set({ position: this.state.position + 1, phase: 'card', reward: null, status });
   }

@@ -17,7 +17,7 @@
   }
 
   /*
-   * The first spread has to be exactly one screen tall, and a percentage
+   * The first spread is sized from the height of the screen, and a percentage
    * height cannot reach the scroller through the auto-height column. Making
    * the scroller a size container gives the page `cqb` to measure it with.
    * The scroller is as wide as the root, so `cqi` and the width query below
@@ -31,15 +31,23 @@
     width: min(100%, 600px);
     margin: 0 auto;
     padding: 0 24px 8px;
+    /* A pasted address in a title, a step or a line of a section breaks instead of widening the page. */
+    overflow-wrap: anywhere;
   }
 
   /* --- The first spread: masthead, rule, card and actions ----------------- */
 
-  /* One screen tall, so the page still opens on a single card. */
+  /*
+   * One screen tall, less a strip at the foot, so the page still opens on a
+   * single card. The strip shows the rule and heading of the next section:
+   * without them nothing says the page goes on, and the Look link is at its end.
+   */
   .folio__spread {
+    --peek: 44px;
+
     display: flex;
     flex-direction: column;
-    min-height: 100cqb;
+    min-height: calc(100cqb - var(--peek));
     padding-top: 8px;
   }
 
@@ -191,20 +199,17 @@
     border-left: 1px solid var(--rule);
   }
 
-  .folio .focus-actions > .focus-key:active:not(:disabled) {
+  .folio .focus-actions > .focus-key:active {
     background: var(--well);
-  }
-
-  /* Muted by colour instead of the shared fade, which would leave the words too faint to read. */
-  .folio .focus-actions > .focus-key:disabled {
-    color: var(--muted);
-    opacity: 1;
   }
 
   /* --- Energy ------------------------------------------------------------- */
 
-  /* Wraps only in a very narrow pane, where the three words drop under their legend. */
+  /* Wraps in a very narrow pane and in the wide page's side column, where the three words drop under their legend. */
   .folio__energy {
+    /* The space a wrapped legend needs under the strip's rule; a single row is centred and needs none. */
+    --wrapped-energy-gap: 14px;
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -322,8 +327,13 @@
     border-radius: 6px;
   }
 
-  .folio__later:active {
+  .folio__later:active:not(:disabled) {
     background: var(--well);
+  }
+
+  /* While the timer runs or a win waits, a later card is still a line to read, so it is not faded. */
+  .folio__later:disabled {
+    opacity: 1;
   }
 
   .folio__time {
@@ -356,6 +366,17 @@
 
   /* --- Footer ------------------------------------------------------------- */
 
+  /*
+   * How long until the next fixed thing: a ruled line of its own on the left
+   * edge. Centred, it would run into the column rule on a wide page and sit
+   * on the footer's rule.
+   */
+  .folio .focus-anchor {
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+    text-align: left;
+  }
+
   /* The last rule of the page, with one link on each edge like the masthead. */
   .folio .focus-foot {
     justify-content: space-between;
@@ -368,6 +389,14 @@
 
   .folio .focus-foot > .focus-link:last-child {
     margin-right: -6px;
+  }
+
+  /* --- Very narrow panes: the energy row has wrapped ----------------------- */
+
+  @container (max-width: 359px) {
+    .folio__energy {
+      padding-top: var(--wrapped-energy-gap);
+    }
   }
 
   /* --- Wide panes: two columns under the masthead rule -------------------- */
@@ -405,6 +434,11 @@
     .folio__side {
       align-self: start;
       padding-top: 28px;
+    }
+
+    /* The column is too narrow for one row, so the legend sits over the words and needs air under the strip's rule. */
+    .folio__energy {
+      padding-top: var(--wrapped-energy-gap);
     }
 
     .folio .focus-face__title {

@@ -172,7 +172,7 @@
     pointer-events: none;
   }
 
-  .brace__line {
+  .brace__curve {
     stroke: var(--text-muted);
   }
 
@@ -270,14 +270,21 @@
     margin-top: 16px;
   }
 
+  /* Wraps, because on a phone the two side by side leave the field too narrow for its own placeholder. */
   .brace__field {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
+  /* Sharing a line, the field takes nearly all the spare width; alone on a line, each of the two fills it. */
   .brace__field > .focus-input {
-    flex: 1;
+    flex: 999 1 220px;
     min-width: 0;
+  }
+
+  .brace__field > .focus-key {
+    flex: 1 0 auto;
   }
 
   .brace__context {
@@ -482,8 +489,10 @@
     flex: 1;
   }
 
+  /* The margin keeps one row's key from touching the next row's, where they would read as a single block. */
   .brace__line > .focus-key {
     flex: none;
+    margin-block: 3px;
     padding: 0 14px;
   }
 
@@ -500,9 +509,13 @@
     gap: 6px;
   }
 
-  /* Obsidian gives every time field a border of its own. */
+  /*
+   * Obsidian gives every time field a border of its own. The width is the
+   * field's own, because a twelve-hour clock needs room for AM and PM that a
+   * twenty-four-hour one does not, and a fixed width cut it off.
+   */
   .brace__add > input[type='time'] {
-    width: 112px;
+    width: auto;
     border: 0;
   }
 

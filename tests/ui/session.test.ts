@@ -172,6 +172,51 @@ describe('leaving a card without a timer', () => {
     session.start();
     assert.equal(session.getState().canUndo, false);
   });
+
+  it('withdraws Undo as soon as the status line says something else, so it never stands beside an unrelated status', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.notToday();
+    await session.capture('Buy stamps');
+    assert.equal(session.getState().status, 'Saved. It is in today’s run.');
+    assert.equal(session.getState().canUndo, false);
+
+    // The offer is gone, so a late press takes nothing back.
+    await session.undoNotToday();
+    assert.equal((await store.loadTasks()).find((task) => task.id === 'quick')?.reviewOn, '2026-12-16');
+  });
+
+  it('withdraws Undo once the run or a task has changed, so an older run is never put back over newer work', async () => {
+    const waiting = makeTask({ id: 'held', title: 'Held', reviewOn: '2026-12-20' });
+    const dreaded = makeTask({ id: 'dreaded', title: 'Dreaded', due: TODAY, flaggedDread: true });
+
+    const brought = await openSession({ tasks: [URGENT, QUICK, waiting] });
+    await brought.session.notToday();
+    await brought.session.bringToday(waiting);
+    assert.equal(brought.session.getState().canUndo, false);
+    await brought.session.undoNotToday();
+    assert.deepEqual(brought.session.getState().run.map((card) => card.task.id), ['urgent', 'held']);
+
+    const resized = await openSession({ tasks: [URGENT, QUICK, LATER] });
+    await resized.session.notToday();
+    await resized.session.setEnergy('low');
+    assert.equal(resized.session.getState().canUndo, false);
+    await resized.session.undoNotToday();
+    assert.equal(resized.session.getState().run.length, 1);
+
+    const rated = await openSession({ tasks: [dreaded, QUICK] });
+    await rated.session.notToday();
+    await rated.session.expect(8);
+    assert.equal(rated.session.getState().canUndo, false);
+  });
+
+  it('keeps Undo while the status line still announces the “not today” it belongs to', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.notToday();
+    session.openSheet('capture');
+    session.closeSheet();
+    assert.equal(session.getState().status, 'Back tomorrow');
+    assert.equal(session.getState().canUndo, true);
+  });
 });
 
 describe('tasks that arrive during the day', () => {
@@ -259,6 +304,74 @@ describe('another', () => {
     await session.another();
     assert.equal(session.card?.task.id, 'urgent');
   });
+
+  it('says beforehand whether there is a different card to show, so the key is drawn only when it can act', async () => {
+    const alone = await openSession({ tasks: [URGENT] });
+    assert.equal(alone.session.canSwitch, false);
+
+    const twoInRun = await openSession({ tasks: [URGENT, QUICK] });
+    assert.equal(twoInRun.session.canSwitch, true);
+    await twoInRun.session.alreadyDone();
+    assert.equal(twoInRun.session.canSwitch, false);
+
+    const oneOutside = await openSession({ tasks: [URGENT, QUICK], progress: { ...OPENED_TODAY, energy: 'low' } });
+    assert.equal(oneOutside.session.canSwitch, true);
+    await oneOutside.session.another();
+    // The only other task was just passed over, and is not offered straight back.
+    assert.equal(oneOutside.session.canSwitch, false);
+
+    const nothing = await openSession();
+    assert.equal(nothing.session.canSwitch, false);
+  });
+});
+
+describe('choosing a later card of the run', () => {
+  const STRONG: Progress = { ...OPENED_TODAY, energy: 'strong' };
+  const runIds = (session: FocusSession) => session.getState().run.map((card) => card.task.id);
+
+  it('brings it to the front and keeps the cards it passed ahead of it, in their order', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, LATER], progress: STRONG });
+    assert.deepEqual(runIds(session), ['quick', 'urgent', 'later']);
+
+    session.show(2);
+    assert.deepEqual(runIds(session), ['later', 'quick', 'urgent']);
+    assert.equal(session.getState().position, 0);
+    assert.equal(session.card?.task.id, 'later');
+
+    // The cards that were jumped over were never started, and are still offered today.
+    await session.alreadyDone();
+    assert.equal(session.card?.task.id, 'quick');
+  });
+
+  it('leaves the cards already dealt with where they are', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, LATER], progress: STRONG });
+    await session.alreadyDone();
+
+    session.show(2);
+    assert.deepEqual(runIds(session), ['quick', 'later', 'urgent']);
+    assert.equal(session.getState().position, 1);
+
+    session.show(0);
+    assert.deepEqual(runIds(session), ['quick', 'later', 'urgent']);
+    assert.equal(session.card?.task.id, 'later');
+  });
+});
+
+describe('a key that stays beside its own panel', () => {
+  it('opens the panel, and closes it when pressed again', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    session.toggleSheet('capture');
+    assert.equal(session.getState().sheet, 'capture');
+    session.toggleSheet('capture');
+    assert.equal(session.getState().sheet, null);
+  });
+
+  it('goes straight to its own panel when the other one is open', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    session.toggleSheet('capture');
+    session.toggleSheet('stuck');
+    assert.equal(session.getState().sheet, 'stuck');
+  });
 });
 
 describe('stuck', () => {
@@ -301,6 +414,16 @@ describe('capture', () => {
     await session.capture('three');
     assert.equal(session.getState().tasks.length, 4);
     assert.equal(session.card?.task.id, 'urgent');
+    assert.equal(session.getState().status, 'Saved. 2 put away.');
+  });
+
+  it('does not call an older task “your first card” when a thought is caught after every card was put off', async () => {
+    const { session } = await openSession({ tasks: [URGENT, LATER], progress: { ...OPENED_TODAY, energy: 'low' } });
+    await session.notToday();
+    assert.deepEqual(session.getState().run, []);
+
+    await session.capture('Buy stamps');
+    assert.equal(session.card?.task.id, 'later');
     assert.equal(session.getState().status, 'Saved. 2 put away.');
   });
 
@@ -364,6 +487,17 @@ describe('editing a card', () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
     await session.edit({ title: 'Urgent', step: 'Open the file.', due: '', minutes: 25 });
     assert.equal((await store.loadTasks())[0]?.due, null);
+  });
+
+  it('does not go on saying “Made smaller” once the card shows the saved step again', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    await session.stuck('tooBig');
+    assert.equal(session.getState().status, 'Made smaller');
+    assert.notEqual(session.card?.step, 'Open the file.');
+
+    await session.edit({ title: 'Urgent', step: 'Open the file.', due: TODAY, minutes: 25 });
+    assert.equal(session.card?.step, 'Open the file.');
+    assert.equal(session.getState().status, 'Card changed');
   });
 });
 

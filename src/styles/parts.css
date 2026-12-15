@@ -5,8 +5,11 @@
 
   .focus-brand {
     display: inline-flex;
+    /* The name is never the thing that gives way in a narrow header: it keeps its width and stays on one line. */
+    flex: none;
     align-items: center;
     gap: 9px;
+    white-space: nowrap;
     color: var(--text);
     font: 600 13px/1 var(--font-mono);
     letter-spacing: 0.22em;
@@ -70,6 +73,18 @@
     padding: 0 8px;
   }
 
+  /* In a pane as narrow as a docked sidebar the three keys give up some of their air, so the row still fits. */
+  @container (max-width: 319px) {
+    .focus-energy {
+      gap: 4px;
+    }
+
+    .focus-energy__key {
+      gap: 4px;
+      padding: 0 5px;
+    }
+  }
+
   /* Unlit until its key is the one latched down. */
   .focus-energy__lamp {
     flex: none;
@@ -85,7 +100,7 @@
   }
 
   .focus-energy__cards {
-    color: var(--muted);
+    color: var(--muted-on-key);
     font: 500 12px/1 var(--font-mono);
   }
 
@@ -97,7 +112,10 @@
     flex: 1;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
     min-height: 0;
+    /* A pasted address in a title or a step breaks instead of running out of the card. */
+    overflow-wrap: anywhere;
   }
 
   .focus-face__status {
@@ -139,7 +157,29 @@
     color: var(--text);
   }
 
+  /*
+   * Three things to press that are set as lines of text: Undo in the status
+   * row, a one-line title, and the note a card came from. Each keeps the
+   * height of its line, so nothing around it moves, and takes presses over at
+   * least 40 px through an unseen area reaching `--reach` above and below it.
+   */
+  .focus-face__undo,
+  .focus-face__open,
+  .focus-face__source {
+    position: relative;
+  }
+
+  .focus-face__undo::after,
+  .focus-face__open::after,
+  .focus-face__source::after {
+    position: absolute;
+    inset: calc(-1 * var(--reach)) 0;
+    content: '';
+  }
+
   .focus-face__undo {
+    --reach: 14px;
+
     min-height: 0;
     margin-left: 8px;
     font: inherit;
@@ -147,6 +187,8 @@
   }
 
   .focus-face__source {
+    --reach: 4px;
+
     align-self: flex-start;
     min-height: 32px;
     margin: -6px 0 0 -6px;
@@ -182,12 +224,15 @@
   }
 
   .focus-face__title {
+    min-width: 0;
     font: 600 30px/1.1 var(--font-ui);
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   .focus-face__open {
+    --reach: 5px;
+
     color: inherit;
     font: inherit;
     letter-spacing: inherit;
@@ -254,13 +299,20 @@
     justify-content: space-between;
     gap: 12px;
     min-height: 52px;
-    padding: 0 16px;
+    /* Room above and below for a sentence that wraps to three lines in a narrow pane. */
+    padding: 8px 16px;
     border: 1px solid var(--rule);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--text) 7%, transparent);
+    /* A faint tint only: at 7% the muted hint beside the label fell under 4.5:1 on a sheet in the darkest theme. */
+    background: color-mix(in srgb, var(--text) 5%, transparent);
     color: var(--text);
     font: 500 15px/1.2 var(--font-ui);
     transition: background-color 80ms ease-out;
+  }
+
+  /* The one-word hint keeps its width; it is the sentence beside it that wraps. */
+  .focus-stuck__option > .focus-legend {
+    flex: none;
   }
 
   .focus-stuck__option:active {
@@ -284,20 +336,30 @@
     min-width: 0;
   }
 
+  /* The way out of capture drawn in place. It starts level with the form's own text. */
+  .focus-capture__close {
+    align-self: flex-start;
+    margin-left: -6px;
+  }
+
   .focus-scale {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
+  /* Five words do not always fit one row. They go to a second row whole, never squeezed to a sliver or broken in two. */
   .focus-scale__row {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
   .focus-scale__choice {
     flex: 1;
     min-height: 44px;
+    padding: 0 6px;
+    white-space: nowrap;
     border: 1px solid var(--rule);
     border-radius: 10px;
     color: var(--text);
@@ -384,6 +446,9 @@
     --text: var(--ink);
     --text-muted: var(--muted);
 
+    --sheet-pad: 18px;
+    --sheet-head-skirt: 10px;
+
     position: relative;
     display: flex;
     flex-direction: column;
@@ -391,7 +456,7 @@
     width: min(100%, 620px);
     max-height: 88%;
     margin: 0 auto;
-    padding: 18px 18px 24px;
+    padding: var(--sheet-pad) var(--sheet-pad) 24px;
     overflow-y: auto;
     border-radius: 26px 26px 0 0;
     background: linear-gradient(180deg, var(--body-top), var(--body));
@@ -402,10 +467,23 @@
     animation: focus-rise 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /*
+   * The title and Close stay in place while a long sheet scrolls under them.
+   * The head covers the panel's own top and side padding, so nothing shows
+   * round it, and carries the colour of the panel's top edge. A sticky offset
+   * is measured from inside the panel's padding, hence the negative `top`.
+   */
   .focus-sheet__head {
+    position: sticky;
+    top: calc(-1 * var(--sheet-pad));
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    /* The head reaches a little below its words, into the gap under it, so content does not slide out from right beneath them. */
+    margin: calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-head-skirt));
+    padding: var(--sheet-pad) var(--sheet-pad) var(--sheet-head-skirt);
+    background: var(--body-top);
   }
 
   .focus-sheet__title {

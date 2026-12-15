@@ -21,6 +21,15 @@ for (const theme of THEMES) {
   });
 }
 
+test('the contrast rules cover ink and muted on every surface the designs write them on', () => {
+  const surfacesFor = (text: string) =>
+    CONTRAST_RULES.filter((rule) => rule.text === text)
+      .map((rule) => rule.on)
+      .sort();
+  assert.deepEqual(surfacesFor('ink'), ['body', 'ground', 'key', 'well']);
+  assert.deepEqual(surfacesFor('muted'), ['body', 'ground', 'key', 'well']);
+});
+
 test('theme ids are unique and every colour is a six-digit hex', () => {
   assert.equal(new Set(THEMES.map((t) => t.id)).size, THEMES.length);
   for (const theme of THEMES) {

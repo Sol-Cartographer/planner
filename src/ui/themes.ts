@@ -8,7 +8,7 @@
  */
 
 export interface ThemeTokens {
-  /** Behind everything. */
+  /** Behind everything. The designs write on it directly, in ink and muted. */
   ground: string;
   /** The main surface. */
   body: string;
@@ -16,9 +16,9 @@ export interface ThemeTokens {
   well: string;
   /** Raised buttons. */
   key: string;
-  /** Text on body and key. */
+  /** Text on body, key, well and ground. */
   ink: string;
-  /** Secondary text on body and well. */
+  /** Secondary text on body, well, key and ground. */
   muted: string;
   /** The display surface. */
   glass: string;
@@ -44,8 +44,12 @@ export interface Theme {
 export const CONTRAST_RULES: ReadonlyArray<{ text: keyof ThemeTokens; on: keyof ThemeTokens; atLeast: number }> = [
   { text: 'ink', on: 'body', atLeast: 7 },
   { text: 'ink', on: 'key', atLeast: 7 },
+  { text: 'ink', on: 'well', atLeast: 7 },
+  { text: 'ink', on: 'ground', atLeast: 7 },
   { text: 'muted', on: 'body', atLeast: 4.5 },
   { text: 'muted', on: 'well', atLeast: 4.5 },
+  { text: 'muted', on: 'key', atLeast: 4.5 },
+  { text: 'muted', on: 'ground', atLeast: 4.5 },
   { text: 'glassInk', on: 'glass', atLeast: 7 },
   { text: 'glassMuted', on: 'glass', atLeast: 4.5 },
   { text: 'accentInk', on: 'accent', atLeast: 4.5 },
@@ -110,7 +114,7 @@ export const THEMES: readonly Theme[] = [
     glass: '#10352E', glassInk: '#EDFFF6', glassMuted: '#A7D4C4', accent: '#C5EA91', accentInk: '#172C15',
   }),
   theme('putty', 'Putty', 'Fable', false, 'Warm desk instrument, dark glass', {
-    ground: '#161513', body: '#EAE6DD', well: '#D3CEC3', key: '#FBFAF6', ink: '#1C1B19', muted: '#55514A',
+    ground: '#CAC6BD', body: '#EAE6DD', well: '#D3CEC3', key: '#FBFAF6', ink: '#1C1B19', muted: '#55514A',
     glass: '#121417', glassInk: '#EEF1F4', glassMuted: '#9AA3AD', accent: '#F36F21', accentInk: '#1F1305',
   }),
   theme('bone', 'Bone', 'Fable', false, 'Paper white with ink blue', {

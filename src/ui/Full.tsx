@@ -25,53 +25,48 @@ const ROLE_LABEL: Record<RunCard['role'], string> = { warmUp: 'Warm-up', main: '
 /**
  * Full mode: the wider view. Today's run, real appointments, start-by dates,
  * how dreaded tasks really felt, the island and the tray.
+ *
+ * The modules sit in three groups, in the order they are read in one column:
+ * today, looking back, and the lists. The stylesheet sets the groups side by
+ * side as the pane widens; the order here is also the order the Tab key
+ * follows, so it stays the reading order at every width. The last two share
+ * a wrapper because at one width they flow together as a single pair of
+ * columns.
  */
 export function Full({ session, hardStop }: { session: FocusSession; hardStop: string }) {
   const state = useSession(session);
-  const waiting = state.tasks.filter((task) => isOpen(task) && task.waitingOn !== null);
 
   return (
     <div class="full">
       <header class="full__top">
         <Brand />
         <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
-        <QuickCapture onSave={(thought) => void session.capture(thought)} />
         <button type="button" class="focus-key" onClick={() => session.openSheet('look')}>
           Look
         </button>
+        <QuickCapture onSave={(thought) => void session.capture(thought)} />
       </header>
 
-      <div class="full__row">
-        <RunModule state={state} session={session} />
-        <ClockModule state={state} session={session} hardStop={hardStop} />
+      <div class="full__board">
+        <div class="full__today">
+          <RunModule state={state} session={session} />
+          <ClockModule state={state} session={session} hardStop={hardStop} />
+        </div>
+
+        <div class="full__rest">
+          <div class="full__back">
+            <FeltModule state={state} />
+            <IslandModule state={state} />
+          </div>
+
+          <div class="full__lists">
+            <StartByModule state={state} />
+            <WaitingModule state={state} session={session} />
+            <TrayModule state={state} session={session} />
+            <PutAwayModule state={state} session={session} />
+          </div>
+        </div>
       </div>
-
-      <div class="full__row">
-        <StartByModule state={state} />
-        <FeltModule state={state} />
-        <IslandModule state={state} />
-      </div>
-
-      {waiting.length > 0 && (
-        <Module title="Waiting on others" note="These cannot be started until what you need arrives.">
-          <ul class="full__list">
-            {waiting.map((task) => (
-              <li class="full__line">
-                <div>
-                  <span class="full__strong">{task.title}</span>
-                  <span class="focus-small">From {task.waitingOn}</span>
-                </div>
-                <button type="button" class="focus-key" onClick={() => void session.gotIt(task)}>
-                  Got it
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Module>
-      )}
-
-      <TrayModule state={state} session={session} />
-      <PutAwayModule state={state} session={session} />
     </div>
   );
 }
@@ -80,17 +75,15 @@ function Module({
   title,
   note,
   glass = false,
-  wide = false,
   children,
 }: {
   title: string;
   note?: string;
   glass?: boolean;
-  wide?: boolean;
   children: ComponentChildren;
 }) {
   return (
-    <section class={`full__module ${glass ? 'focus-glass' : 'focus-well'}`} data-wide={wide}>
+    <section class={`full__module ${glass ? 'focus-glass' : 'focus-well'}`}>
       <div class="full__head">
         <h2 class="full__title">{title}</h2>
         {note && <p class="focus-small">{note}</p>}
@@ -128,9 +121,14 @@ function QuickCapture({ onSave }: { onSave: (thought: string) => void }) {
   );
 }
 
+/**
+ * Today's cards. A card can be opened only from a card at rest: while a timer runs or a win is
+ * waiting for its answer, opening another would stop the one and drop the other without a word.
+ */
 function RunModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  const atRest = state.phase === 'card';
   return (
-    <Module title="Today's run" note="Sized by today's energy. Nothing else is asked of today." wide>
+    <Module title="Today's run" note="Sized by today's energy. Nothing else is asked of today.">
       {state.run.length === 0 ? (
         <p class="focus-small">Nothing is waiting. Catch a thought and it becomes your first card.</p>
       ) : (
@@ -151,7 +149,7 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
               <button
                 type="button"
                 class={`focus-key ${index === state.position ? 'focus-key--accent' : ''}`}
-                disabled={index < state.position}
+                disabled={index < state.position || !atRest}
                 onClick={() => session.show(index)}
               >
                 {index < state.position ? 'Done for today' : 'Open'}
@@ -164,6 +162,11 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
   );
 }
 
+/**
+ * The clock and the form that adds to it. Both fields are required, so pressing Add with one of
+ * them empty is answered by the browser pointing at it, not by silence. What it is comes first
+ * and has a line to itself; beside the time field its placeholder was cut off.
+ */
 function ClockModule({ state, session, hardStop }: { state: SessionState; session: FocusSession; hardStop: string }) {
   const rows = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
   const [time, setTime] = useState('');
@@ -193,19 +196,21 @@ function ClockModule({ state, session, hardStop }: { state: SessionState; sessio
       <form class="full__add-time" onSubmit={(event) => void add(event)}>
         <input
           class="focus-input"
-          type="time"
-          aria-label="Time"
-          value={time}
-          onInput={(event) => setTime(event.currentTarget.value)}
-        />
-        <input
-          class="focus-input"
           type="text"
           aria-label="What it is"
           placeholder="Add something for today"
           autocomplete="off"
+          required
           value={title}
           onInput={(event) => setTitle(event.currentTarget.value)}
+        />
+        <input
+          class="focus-input"
+          type="time"
+          aria-label="Time"
+          required
+          value={time}
+          onInput={(event) => setTime(event.currentTarget.value)}
         />
         <button type="submit" class="focus-key">
           Add
@@ -292,6 +297,30 @@ function IslandModule({ state }: { state: SessionState }) {
   );
 }
 
+/** Tasks that cannot move until someone else does. Drawn only when there are some. */
+function WaitingModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  const waiting = state.tasks.filter((task) => isOpen(task) && task.waitingOn !== null);
+  if (waiting.length === 0) return null;
+
+  return (
+    <Module title="Waiting on others" note="These cannot be started until what you need arrives.">
+      <ul class="full__list">
+        {waiting.map((task) => (
+          <li class="full__line">
+            <div>
+              <span class="full__strong">{task.title}</span>
+              <span class="focus-small">From {task.waitingOn}</span>
+            </div>
+            <button type="button" class="focus-key" onClick={() => void session.gotIt(task)}>
+              Got it
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Module>
+  );
+}
+
 /**
  * Every open task that is not in today's run. Calm mode never shows these; here they can be
  * seen and pulled into today, so a task is never somewhere the user cannot find it.
@@ -307,12 +336,10 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
       <ul class="full__list">
         {shown.map((task) => (
           <li class="full__line">
-            <div>
-              <button type="button" class="full__strong full__open" onClick={() => session.openTask(task.id)}>
-                {task.title}
-              </button>
+            <button type="button" class="full__open" onClick={() => session.openTask(task.id)}>
+              <span class="full__strong">{task.title}</span>
               <span class="focus-small">{putAwayNote(task, state.today)}</span>
-            </div>
+            </button>
             <button type="button" class="focus-key" onClick={() => void session.bringToday(task)}>
               Today
             </button>

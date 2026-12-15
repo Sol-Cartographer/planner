@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   MAX_STARS,
   TIMBER_PER_STAGE,
+  nextLine,
   nextStage,
   stars,
   structures,
@@ -89,6 +90,22 @@ describe('nextStage', () => {
   it('is null when everything is built', () => {
     assert.equal(nextStage(TIMBER_FOR_EVERYTHING), null);
     assert.equal(nextStage(TIMBER_FOR_EVERYTHING + 7), null);
+  });
+});
+
+describe('nextLine', () => {
+  it('names a building that is not begun as the next one', () => {
+    assert.equal(nextLine(0), 'Next on the island: the lighthouse, 2 timber away.');
+    assert.equal(nextLine(6), 'Next on the island: the hut, 2 timber away.');
+  });
+
+  it('asks for more of a building that is begun, which already stands in the picture', () => {
+    assert.equal(structures(9).find((structure) => structure.id === 'hut')?.built, 1);
+    assert.equal(nextLine(9), 'Next on the island: more of the hut, 1 timber away.');
+  });
+
+  it('says so when everything is built', () => {
+    assert.equal(nextLine(TIMBER_FOR_EVERYTHING), 'Everything on the island is built.');
   });
 });
 

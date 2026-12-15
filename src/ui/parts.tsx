@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
-import type { CalmModel } from './calm/model.ts';
+import type { CalmModel, SmallKey } from './calm/model.ts';
 import { rewardText } from './format.ts';
-import type { Mode, Sheet } from './session.ts';
+import type { FocusSession, Mode, Sheet } from './session.ts';
 
 /**
  * Small pieces shared by every layout. Each layout arranges and styles them
@@ -120,6 +120,22 @@ export function CaptureForm({ capture }: { capture: CalmModel['capture'] }) {
   );
 }
 
+/**
+ * Capture drawn in place, for the designs that show it in their own layout.
+ * There every key in reach saves, so leaving without saving needs a way of its
+ * own. What was typed is kept for the next time capture is opened.
+ */
+export function CaptureInPlace({ model }: { model: CalmModel }) {
+  return (
+    <>
+      <CaptureForm capture={model.capture} />
+      <button type="button" class="focus-link focus-capture__close" onClick={() => model.session.closeSheet()}>
+        Close
+      </button>
+    </>
+  );
+}
+
 /** Five choices for how something feels, or is expected to feel. */
 export function FeelingScale({
   label,
@@ -189,7 +205,7 @@ export function ExpectedScale({ model }: { model: CalmModel }) {
   return <FeelingScale label="How bad do you expect it to feel?" value={null} onChange={(v) => void session.expect(v)} />;
 }
 
-/** A panel that rises from the bottom of the pane. Tapping outside it, or Escape, closes it. */
+/** A panel that rises from the bottom of the pane. Tapping outside it closes it; Escape does too, for every sheet at once, in `useCalm`. */
 export function BottomSheet({
   title,
   onClose,
@@ -199,14 +215,6 @@ export function BottomSheet({
   onClose: () => void;
   children: ComponentChildren;
 }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
     <div class="focus-sheet">
       <button type="button" class="focus-sheet__backdrop" aria-label="Close" onClick={onClose} />
@@ -244,35 +252,35 @@ export function CalmSheets({ model }: { model: CalmModel }) {
   return null;
 }
 
-/** The three small actions under the card. */
-export function SecondaryActions({ model }: { model: CalmModel }) {
-  const { session, card, state } = model;
-  // On the win screen the card is already dealt with; being stuck on it or swapping it makes no sense.
-  const noCard = !card || state.phase === 'won';
-  return (
-    <div class="focus-actions">
-      <button type="button" class="focus-key" disabled={noCard} onClick={() => session.openSheet('stuck')}>
-        I'm stuck
-      </button>
-      <button type="button" class="focus-key" disabled={noCard} onClick={() => void session.another()}>
-        Another
-      </button>
-      <button type="button" class="focus-key" onClick={() => session.openSheet('capture')}>
-        Capture
-      </button>
-    </div>
-  );
+const SMALL_KEY_LABELS: Record<SmallKey, string> = { stuck: "I'm stuck", another: 'Another', capture: 'Capture' };
+
+function pressSmallKey(key: SmallKey, session: FocusSession): void {
+  switch (key) {
+    // In the designs that open stuck and capture in place, the key stays beside its panel, so it also closes it.
+    case 'stuck':
+      return session.toggleSheet('stuck');
+    case 'another':
+      return void session.another();
+    case 'capture':
+      return session.toggleSheet('capture');
+  }
 }
 
-/** What to say when there is no card: either the run is complete, or nothing is waiting at all. */
-export function emptyMessage(model: CalmModel): { title: string; line: string } {
-  const { run, tray } = model.state;
-  if (run.length > 0) {
-    return { title: 'Today’s run is done', line: 'Anything more is a bonus. Stopping here is a good day.' };
-  }
-  if (tray.length > 0) {
-    const thoughts = tray.length === 1 ? '1 thought is' : `${tray.length} thoughts are`;
-    return { title: 'Nothing is on a card yet', line: `${thoughts} waiting in the tray. Sort the tray and they become cards.` };
-  }
-  return { title: 'Nothing is waiting', line: 'Catch a thought and it becomes your first card.' };
+/**
+ * The small keys under the card. Only the keys that can do something are
+ * drawn, and with none the row itself is left out, so a design must not keep a
+ * frame around it for that case. A design that gives one of the keys a place
+ * of its own passes the ones it wants here as `keys`.
+ */
+export function SecondaryActions({ model, keys = model.smallKeys }: { model: CalmModel; keys?: SmallKey[] }) {
+  if (keys.length === 0) return null;
+  return (
+    <div class="focus-actions">
+      {keys.map((key) => (
+        <button key={key} type="button" class="focus-key" onClick={() => pressSmallKey(key, model.session)}>
+          {SMALL_KEY_LABELS[key]}
+        </button>
+      ))}
+    </div>
+  );
 }

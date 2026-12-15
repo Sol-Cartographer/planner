@@ -1,4 +1,4 @@
-import { CaptureForm, EnergyPicker, ModeSwitch, SecondaryActions, StuckOptions } from '../parts.tsx';
+import { CaptureInPlace, EnergyPicker, ModeSwitch, SecondaryActions, StuckOptions } from '../parts.tsx';
 import { Brand, Face, Footer } from './Face.tsx';
 import type { CalmModel } from './model.ts';
 
@@ -25,7 +25,7 @@ export function Instrument({ model }: { model: CalmModel }) {
           </div>
         ) : state.sheet === 'capture' ? (
           <div class="focus-face">
-            <CaptureForm capture={model.capture} />
+            <CaptureInPlace model={model} />
           </div>
         ) : (
           <Face model={model} clockIn="body" />
@@ -54,9 +54,12 @@ export function Instrument({ model }: { model: CalmModel }) {
         </button>
       </div>
 
-      <div class="focus-well">
-        <SecondaryActions model={model} />
-      </div>
+      {/* A well with no key in it would be an empty socket, so it goes when the keys do. */}
+      {model.smallKeys.length > 0 && (
+        <div class="focus-well">
+          <SecondaryActions model={model} />
+        </div>
+      )}
 
       <Footer model={model} />
     </div>

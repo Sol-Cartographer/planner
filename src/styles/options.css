@@ -4,8 +4,12 @@
  * Each is switched on by an attribute on the root, present only when the user
  * has chosen something other than "as designed". These rules use !important
  * on purpose and only here: a chosen shape or font has to win over whatever
- * radius or typeface a particular layout set, without every layout having to
- * know that the choice exists.
+ * radius or typeface a particular layout set, without a layout's own
+ * stylesheet having to know that the choice exists.
+ *
+ * Most of a design is reached through the shared classes. A design that draws
+ * a pressable thing of its own (Folio's primary bar) is named here, and so is
+ * the one place where a shared key is not a body at all (Folio's ruled strip).
  */
 
 .focus[data-shape] {
@@ -15,8 +19,14 @@
   .focus-stuck__option,
   .focus-scale__choice,
   .focus-input,
-  .full__chip {
+  .full__chip,
+  .folio__primary {
     border-radius: var(--shape) !important;
+  }
+
+  /* Folio's secondary keys are words between hairlines; a corner would only bend the hairlines. */
+  .folio .focus-actions > .focus-key {
+    border-radius: 0 !important;
   }
 }
 
@@ -37,5 +47,15 @@
   .focus-small,
   .focus-input {
     font-family: var(--font-ui) !important;
+  }
+
+  /*
+   * Some of the faces draw old-style figures unless told otherwise (Hoefler
+   * Text, in Nocturne), and then "+1 timber" reads as "+I timber" and the
+   * countdown's zeros as the letter o. Asked for as a feature and not through
+   * font-variant-numeric, so a design's own tabular figures still apply.
+   */
+  * {
+    font-feature-settings: 'lnum' !important;
   }
 }

@@ -1,4 +1,5 @@
-import { ExpectedScale, WinPanel, emptyMessage } from '../parts.tsx';
+import { ExpectedScale, WinPanel } from '../parts.tsx';
+import { emptyMessage } from './model.ts';
 import type { CalmModel } from './model.ts';
 
 /**
@@ -15,7 +16,10 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
     return (
       <div class="focus-face">
         <div class="focus-face__status">
-          <span>{state.status}</span>
+          <span>
+            {state.status}
+            <UndoNotToday model={model} />
+          </span>
         </div>
         <h1 class="focus-face__title">{empty.title}</h1>
         <p class="focus-face__why">{empty.line}</p>
@@ -37,11 +41,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
       <div class="focus-face__status">
         <span>
           {running ? 'Just this step' : state.status}
-          {state.canUndo && (
-            <button type="button" class="focus-link focus-face__undo" onClick={() => void session.undoNotToday()}>
-              Undo
-            </button>
-          )}
+          <UndoNotToday model={model} />
         </span>
         <span class="focus-face__aside" aria-live="off">
           {running && clockIn === 'status' ? clock : position}
@@ -95,6 +95,20 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The way back from "Not today", beside the status line that announces it.
+ * It is drawn with or without a card, because putting off the last card of
+ * the run leaves no card on screen and would otherwise leave no way back.
+ */
+function UndoNotToday({ model }: { model: CalmModel }) {
+  if (!model.state.canUndo) return null;
+  return (
+    <button type="button" class="focus-link focus-face__undo" onClick={() => void model.session.undoNotToday()}>
+      Undo
+    </button>
   );
 }
 

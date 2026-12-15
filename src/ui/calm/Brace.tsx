@@ -5,10 +5,11 @@ import { daysBetween, shortDate } from '../../core/dates.ts';
 import { isOpen } from '../../core/rank.ts';
 import type { Day, Progress, RunCard, Task } from '../../core/types.ts';
 import { durationText, minutesText, rewardText } from '../format.ts';
-import { ExpectedScale, FeelingScale, emptyMessage } from '../parts.tsx';
+import { ExpectedScale, FeelingScale, SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
 import type { FocusSession, Timer } from '../session.ts';
 import { Brand, noteName } from './Face.tsx';
+import { emptyMessage } from './model.ts';
 import type { CalmModel } from './model.ts';
 
 /** The brace is drawn in a gutter this wide with a line this heavy, both in CSS pixels. */
@@ -53,10 +54,10 @@ const PICK_UP_ID = 'focus-brace-pick-up';
  * one quiet link at the foot still leads to Look.
  */
 export function Brace({ model }: { model: CalmModel }) {
-  const { state, session, card } = model;
+  const { state, session } = model;
   const earned = useEarned(state.progress);
-  // On the win screen the card is already dealt with; being stuck on it or swapping it makes no sense.
-  const noCard = !card || state.phase === 'won';
+  // Capture has its fixed place in the header, so only the other small keys are drawn under the card.
+  const ways = model.smallKeys.filter((key) => key !== 'capture');
 
   return (
     <div class="brace">
@@ -72,14 +73,11 @@ export function Brace({ model }: { model: CalmModel }) {
 
       <Card model={model} earned={earned} />
 
-      <div class="focus-actions brace__ways">
-        <button type="button" class="focus-key" disabled={noCard} onClick={() => session.openSheet('stuck')}>
-          I'm stuck
-        </button>
-        <button type="button" class="focus-key" disabled={noCard} onClick={() => void session.another()}>
-          Another
-        </button>
-      </div>
+      {ways.length > 0 && (
+        <div class="brace__ways">
+          <SecondaryActions model={model} keys={ways} />
+        </div>
+      )}
 
       <section class="brace__island">
         <IslandScene structures={model.island.structures} stars={model.island.stars} />
@@ -242,13 +240,11 @@ function PrimaryKey({ model }: { model: CalmModel }) {
 }
 
 function keyWords(model: CalmModel): { label: string; hint: string } {
-  const { state, card, primary, clock } = model;
-  // An open sheet borrows the key (Back, Catch it), and then the key has to say so in the model's own words.
-  if (!card || state.sheet !== null) return primary;
+  const { card, primary, clock } = model;
   // The time left takes the place of the hint, so the countdown is read where the press is.
-  if (state.phase === 'running' && clock !== null) return { label: primary.label, hint: clock };
+  if (primary.kind === 'didIt' && clock !== null) return { label: primary.label, hint: clock };
   // The length is read from the card, so the key can never promise a different timer from the one that runs.
-  if (state.phase === 'card' && isOnlyALook(card)) {
+  if (primary.kind === 'start' && card && isOnlyALook(card)) {
     return { label: `Just look for ${minutesText(card.seconds)}`, hint: ONLY_A_LOOK_HINT };
   }
   return primary;
@@ -421,7 +417,7 @@ function BraceMark({ reach, traced, earned }: { reach: Reach; traced: number | n
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path class="brace__line" d={line} />
+      <path class="brace__curve" d={line} />
       {/* Drawn at nothing, the trace is still its round cap, so the top of the brace takes the accent the moment the timer starts. */}
       {traced !== null && (
         <path
@@ -577,7 +573,11 @@ function lengthAndDue(task: Task): string {
   return task.due === null ? length : `${length} · due ${shortDate(task.due)}`;
 }
 
-/** A time, what it is, and a key. The fields empty only when the appointment was taken. */
+/**
+ * A time, what it is, and a key. The fields empty only when the appointment
+ * was taken. Both are required, so that pressing the key with one of them
+ * empty is answered by the browser pointing at it, not by nothing at all.
+ */
 function AddAppointment({ session }: { session: FocusSession }) {
   const [time, setTime] = useState('');
   const [title, setTitle] = useState('');
@@ -591,13 +591,14 @@ function AddAppointment({ session }: { session: FocusSession }) {
 
   return (
     <form class="brace__add" onSubmit={(event) => void add(event)}>
-      <input class="focus-input" type="time" aria-label="Time" value={time} onInput={(event) => setTime(event.currentTarget.value)} />
+      <input class="focus-input" type="time" aria-label="Time" required value={time} onInput={(event) => setTime(event.currentTarget.value)} />
       <input
         class="focus-input"
         type="text"
         aria-label="What it is"
         placeholder="Something for today"
         autocomplete="off"
+        required
         value={title}
         onInput={(event) => setTitle(event.currentTarget.value)}
       />

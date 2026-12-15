@@ -50,6 +50,20 @@ export function nextStage(timber: number): { structure: Structure; timberNeeded:
   return { structure, timberNeeded: TIMBER_PER_STAGE - timberTowardsStage };
 }
 
+/**
+ * One line saying what the next timber goes towards. A building that is already begun stands in the
+ * picture and is named among what is built, so the line asks for "more of" it; calling it "next"
+ * would read as if it were not there yet.
+ */
+export function nextLine(timber: number): string {
+  const next = nextStage(timber);
+  if (next === null) return 'Everything on the island is built.';
+
+  const name = next.structure.name.toLowerCase();
+  const what = next.structure.built > 0 ? `more of the ${name}` : `the ${name}`;
+  return `Next on the island: ${what}, ${next.timberNeeded} timber away.`;
+}
+
 /** How many stars are in the island's sky: one per stone, up to `MAX_STARS`. */
 export function stars(stone: number): number {
   return Math.max(0, Math.min(stone, MAX_STARS));

@@ -5,16 +5,9 @@ import { isOpen } from '../../core/rank.ts';
 import { LOOK_ONLY_SECONDS } from '../../core/run.ts';
 import type { Day, Reward, RunCard, Structure, Task } from '../../core/types.ts';
 import { durationText } from '../format.ts';
-import {
-  CaptureForm,
-  ExpectedScale,
-  FeelingScale,
-  SecondaryActions,
-  StuckOptions,
-  WinPanel,
-  emptyMessage,
-} from '../parts.tsx';
+import { CaptureInPlace, ExpectedScale, FeelingScale, SecondaryActions, StuckOptions, WinPanel } from '../parts.tsx';
 import { Brand, noteName } from './Face.tsx';
+import { emptyMessage } from './model.ts';
 import type { CalmModel } from './model.ts';
 
 const SECONDS_PER_MINUTE = 60;
@@ -86,9 +79,12 @@ export function Sill({ model }: { model: CalmModel }) {
         <Card key={card.task.id} model={model} card={card} />
       )}
 
-      <div class="sill__controls sill__room">
-        <SecondaryActions model={model} />
-      </div>
+      {/* The row's own spacing would be left behind as a gap, so it goes when no key can act. */}
+      {model.smallKeys.length > 0 && (
+        <div class="sill__controls">
+          <SecondaryActions model={model} />
+        </div>
+      )}
 
       <Shore model={model} />
     </div>
@@ -118,7 +114,7 @@ function DayBar({ model }: { model: CalmModel }) {
 
   return (
     <>
-      <header class="sill__top sill__room">
+      <header class="sill__top">
         <Brand />
         <button
           type="button"
@@ -134,7 +130,7 @@ function DayBar({ model }: { model: CalmModel }) {
       </header>
 
       {open && (
-        <section id={DAY_PANEL_ID} class="sill__day sill__room" aria-label="Today’s appointments">
+        <section id={DAY_PANEL_ID} class="sill__day" aria-label="Today’s appointments">
           {appointments.length > 0 ? (
             <ul class="sill__times">
               {appointments.map((appointment) => (
@@ -147,11 +143,13 @@ function DayBar({ model }: { model: CalmModel }) {
           ) : (
             <p class="focus-small">Nothing is on the clock today.</p>
           )}
+          {/* Both fields are required, so pressing Add with one left empty is answered by the browser, not by silence. */}
           <form class="sill__add" onSubmit={(event) => void add(event)}>
             <input
               class="focus-input"
               type="time"
               aria-label="Time"
+              required
               value={time}
               onInput={(event) => setTime(event.currentTarget.value)}
             />
@@ -161,6 +159,7 @@ function DayBar({ model }: { model: CalmModel }) {
               aria-label="What it is"
               placeholder="Add something for today"
               autocomplete="off"
+              required
               value={title}
               onInput={(event) => setTitle(event.currentTarget.value)}
             />
@@ -187,7 +186,7 @@ function RunRail({ model }: { model: CalmModel }) {
   const canSwitch = card !== null && state.phase === 'card';
 
   return (
-    <div class="sill__rail sill__room" role="group" aria-label={position || 'Today’s run'}>
+    <div class="sill__rail" role="group" aria-label={position || 'Today’s run'}>
       <div class="sill__segments">
         {state.run.map((_, index) => {
           const place = index < state.position ? 'done' : index === state.position ? 'current' : 'ahead';
@@ -265,7 +264,7 @@ function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
   const { task } = card;
 
   return (
-    <section class="sill__ledge sill__room">
+    <section class="sill__ledge">
       <StatusLine model={model} due={task.due} />
 
       <div class="sill__heading">
@@ -379,7 +378,7 @@ function inlinePanel(model: CalmModel) {
   if (state.sheet === 'capture') {
     return (
       <div class="sill__panel">
-        <CaptureForm capture={model.capture} />
+        <CaptureInPlace model={model} />
       </div>
     );
   }
@@ -481,14 +480,20 @@ function Shore({ model }: { model: CalmModel }) {
   const { state, session, island, putAway } = model;
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
+  const hasPutAway = putAway > 0;
 
   // The drawer opens below the last line of the page, so it is brought into view when it does.
   useEffect(() => {
     if (open) drawer.current?.scrollIntoView({ block: 'nearest' });
   }, [open]);
 
+  // A drawer emptied while it is open closes, so it cannot spring open by itself the next time something is put away.
+  useEffect(() => {
+    if (!hasPutAway) setOpen(false);
+  }, [hasPutAway]);
+
   return (
-    <footer class="sill__shore sill__room">
+    <footer class="sill__shore">
       <div class="sill__horizon">
         <Horizon structures={island.structures} stars={island.stars} />
         {state.phase === 'won' && state.reward && (
@@ -505,16 +510,19 @@ function Shore({ model }: { model: CalmModel }) {
       </div>
 
       <div class="sill__foot">
-        <button type="button" class="focus-link" aria-expanded={open} aria-controls={DRAWER_ID} onClick={() => setOpen(!open)}>
-          <span>{putAway} put away</span>
-          <Chevron />
-        </button>
-        <button type="button" class="focus-link" onClick={() => session.openSheet('look')}>
+        {/* With nothing put away there is no drawer to open, so only Look is offered. */}
+        {hasPutAway && (
+          <button type="button" class="focus-link sill__away-toggle" aria-expanded={open} aria-controls={DRAWER_ID} onClick={() => setOpen(!open)}>
+            <span>{putAway} put away</span>
+            <Chevron />
+          </button>
+        )}
+        <button type="button" class="focus-link sill__look" onClick={() => session.openSheet('look')}>
           Look
         </button>
       </div>
 
-      {open && (
+      {open && hasPutAway && (
         <div id={DRAWER_ID} ref={drawer} class="sill__drawer">
           <PutAway model={model} />
         </div>
@@ -579,14 +587,13 @@ interface ReturnGroup {
 /**
  * Every open task that is not in today's run, under the day it comes back.
  * Each can be opened, and brought into today with one press, so nothing put
- * away is ever somewhere the person cannot reach.
+ * away is ever somewhere the person cannot reach. Drawn only while there is
+ * at least one.
  */
 function PutAway({ model }: { model: CalmModel }) {
   const { state, session } = model;
   const inRun = new Set(state.run.map((card) => card.task.id));
   const tasks = state.tasks.filter((task) => isOpen(task) && !inRun.has(task.id));
-  if (tasks.length === 0) return <p class="focus-small">Nothing is put away.</p>;
-
   const groups = byReturnDay(tasks, state.today, PUT_AWAY_SHOWN);
   const hidden = Math.max(0, tasks.length - PUT_AWAY_SHOWN);
 

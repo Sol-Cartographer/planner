@@ -1,23 +1,21 @@
+import { useLayoutEffect, useRef } from 'preact/hooks';
+
 import { Brace } from './calm/Brace.tsx';
 import { Cove } from './calm/Cove.tsx';
 import { Folio } from './calm/Folio.tsx';
 import { Instrument } from './calm/Instrument.tsx';
 import { Lantern } from './calm/Lantern.tsx';
 import { Sill } from './calm/Sill.tsx';
-import { useCalm } from './calm/model.ts';
+import { drawsOwnSheets, useCalm } from './calm/model.ts';
 import type { CalmModel } from './calm/model.ts';
 import { Full } from './Full.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { CalmSheets } from './parts.tsx';
-import type { LayoutId } from '../settings.ts';
-import type { FocusSession } from './session.ts';
+import type { FocusSession, Mode } from './session.ts';
 import { fontInEffect } from './fonts.ts';
 import { shapeById } from './shapes.ts';
 import { themeById, themeStyle } from './themes.ts';
-
-/** Designs that show "I'm stuck" and Capture inside their own layout instead of as bottom sheets. */
-const DRAWS_OWN_SHEETS: ReadonlySet<LayoutId> = new Set(['instrument', 'sill']);
 
 /**
  * The root of the Focus view. It applies the theme and layout to one wrapping
@@ -29,6 +27,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
   const theme = themeById(state.look.theme);
   const shape = shapeById(state.look.shape);
   const font = fontInEffect(state.look.font, theme.id);
+  const scroller = useScrollerAtTopOf(state.mode);
   // The shape and font attributes are present only when something other than "as designed" is chosen.
   const style = {
     ...themeStyle(theme),
@@ -46,7 +45,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
       data-font={font?.id}
       style={style}
     >
-      <div class="focus__scroll">
+      <div class="focus__scroll" ref={scroller}>
         {!state.ready ? (
           <p class="focus-small focus-loading">Opening…</p>
         ) : state.mode === 'calm' ? (
@@ -57,7 +56,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
       </div>
 
       {/* Instrument and Sill show stuck and capture in place; the other designs use sheets. */}
-      {state.mode === 'calm' && !DRAWS_OWN_SHEETS.has(state.look.layout) && (
+      {state.mode === 'calm' && !drawsOwnSheets(state.look.layout) && (
         <CalmSheets model={model} />
       )}
 
@@ -80,6 +79,20 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
       )}
     </div>
   );
+}
+
+/**
+ * A ref for the scroller that returns it to its top whenever the mode changes. Calm and Full
+ * share the one scroller, so without this the new screen opens as far down as the old one was
+ * left, with its own top (and the Calm/Full switch) above the screen. It runs before the paint,
+ * so the new screen is never seen part-way down.
+ */
+function useScrollerAtTopOf(mode: Mode) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [mode]);
+  return scroller;
 }
 
 function Calm({ model }: { model: CalmModel }) {
