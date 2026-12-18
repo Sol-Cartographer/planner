@@ -14,6 +14,19 @@ Keep this file current and short; replace it, do not append to it.
   reports comes before anything else.
 - The assistant has never made a live call.
 
+## What the owner ruled last (18 Dec 2026)
+
+- The repo stays private while the owner tests. The owner adds their friend as a collaborator
+  themselves; nobody else changes access or visibility. Public, and BRAT for everyone, come later.
+- The owner asked what the iPhone can be given: a widget, reminders with Obsidian closed, and
+  whether that needs an app of their own. The brief is `council/brief-ios.md`; Astra ran out of
+  allowance before replying, so `council/gpt-ios.md` holds its three leads and what the
+  architect confirmed from Obsidian's, BRAT's and GitHub's own pages. Proposed to the owner and
+  not yet ruled: Focus keeps a small "what is next" note for Obsidian's View Note widget.
+- For the friend on a private repo: BRAT with a read-only token for this one repository, made
+  by the owner. Untried; the owner should try it on their own iPhone first.
+- The owner asked whether a finance tracker belongs in Obsidian. Not part of Focus; no ruling.
+
 ## How the tidy works, in one breath
 
 A task's `done` property says whether it is finished; its note sits under `tasks/` while open and
