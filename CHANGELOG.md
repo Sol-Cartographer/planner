@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- **Your next card on the Home Screen.** Focus keeps a note, `next.md`, that names the card in
+  hand and its first step, for Obsidian's own "View a note" widget on iPhone to show. It never
+  shows a count, a date or anything overdue. The README's iPhone section says how to add it.
+
 ## 0.4.0
 
 The vault tidy: Focus keeps its own folder in order, so your graph and search stay yours.

@@ -7,6 +7,8 @@
 2. **Done in 0.4.0:** the vault tidy. Finished tasks move to `archive/`, the log is one note
    per month, one question before moving what already exists, and the README's section on
    Obsidian's "Excluded files" and the graph filter. None of the file moves has run in Obsidian.
+   **Done in 0.5.0:** `next.md`, the card in hand as a note, for Obsidian's Home Screen widget.
+   Not yet seen in the widget on a real phone.
 3. **Try it for a week in the real vault**, on Mac and iPhone, and fix what that turns up. Log
    every opening, not only starts, so designs can be compared by the share of opens that reach
    Start within a minute.

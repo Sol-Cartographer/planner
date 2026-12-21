@@ -40,6 +40,10 @@ export class MemoryStore implements Store {
   readonly logNotes = new Map<string, string>();
   /** The names of the daily log notes put in the trash, in the order they went. */
   readonly trashed: string[] = [];
+  /** The text of the note that says what is next; null until it is first written. */
+  next: string | null = null;
+  /** How many times that note's text really changed, so a test can check nothing was written for no reason. */
+  nextWrites = 0;
 
   private tasks: Task[];
   /** The ids of the tasks whose note is in the archive; every other task's note is on the tasks shelf. */
@@ -141,6 +145,13 @@ export class MemoryStore implements Store {
 
   async clearTimer(): Promise<void> {
     this.timer = null;
+  }
+
+  /** Keeps the text, and counts a write only when it differs from what the note already says. */
+  async saveNext(text: string): Promise<void> {
+    if (text === this.next) return;
+    this.next = text;
+    this.nextWrites += 1;
   }
 
   /** Records the line, and writes it into the month's note as the vault does. */

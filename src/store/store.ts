@@ -42,6 +42,9 @@ export interface Store {
   /** Forgets the kept timer. Nothing happens when there is none. */
   clearTimer(): Promise<void>;
 
+  /** Keeps the note that says what is next, for a Home Screen widget to show. Writes nothing when the note already says this. */
+  saveNext(text: string): Promise<void>;
+
   /** Adds one line to the day's log, for example "10:42 started Reply to the landlord". The log is kept by month. */
   appendLog(day: Day, line: string): Promise<void>;
   /** The days that still have a log note of their own, from before the log was kept by month, oldest first. */

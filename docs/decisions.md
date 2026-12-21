@@ -90,6 +90,14 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Focus never edits Obsidian's own settings** (`.obsidian/*.json`). Hiding the archive and the
   log from search and the graph is two settings the README describes and the person makes. Its
   only file there is the plugin's own data, through Obsidian's plugin API.
+- **Focus keeps one note, `next.md`, that says what is next**, so Obsidian's own Home Screen
+  widget ("View a note") can show the card in hand without the app being opened. A plugin cannot
+  make a widget of its own (owner said yes, 18 Dec 2026). The note is read stale, sometimes days
+  later, so it names one thing or says nothing is waiting, and never says "today", a count, a
+  time or a date. After the run it names what tomorrow would offer first. It is plain words with
+  no links to notes, and its last line is the address that opens Focus, because tapping the
+  widget opens the note and that line is then the one tap back. It is always kept; there is no
+  switch for it.
 - **No separate app or server for now.** Shortcuts, shared Reminders and the address above cover
   the need; both advisors agreed. Task ids stay stable and rules stay in `src/core` so a later
   one can reuse them.

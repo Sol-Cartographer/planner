@@ -4,6 +4,7 @@ import { afterEach, describe, it } from 'node:test';
 import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
 import { dreadRecord } from '../../src/core/dread.ts';
+import { nextNoteText } from '../../src/core/next.ts';
 import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
 import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { NO_TIDY_CONSENT } from '../../src/core/tidy.ts';
@@ -48,8 +49,8 @@ interface SessionOptions {
   consent?: TidyConsent;
 }
 
-/** A session over the given tasks, with the notifications it sends and the hand-offs it makes collected for inspection. */
-async function openSession(options: SessionOptions = {}) {
+/** A session over the given tasks, not opened yet, with the notifications it sends and the hand-offs it makes collected for inspection. */
+function makeSession(options: SessionOptions = {}) {
   const clock = makeClock();
   const notices: string[] = [];
   const handoffs: number[] = [];
@@ -84,8 +85,14 @@ async function openSession(options: SessionOptions = {}) {
     DEFAULT_SETTINGS.look,
   );
   sessions.push(session);
-  await session.open();
   return { session, store, clock, notices, handoffs, plugin };
+}
+
+/** The same session, opened. */
+async function openSession(options: SessionOptions = {}) {
+  const made = makeSession(options);
+  await made.session.open();
+  return made;
 }
 
 /** Lets everything a tick or a key press set going finish: saving, paying, the next screen. */
@@ -1031,6 +1038,331 @@ describe('telling the host a timer started', () => {
 
     await session.didIt();
     assert.equal(session.getState().progress.timber, 1);
+  });
+});
+
+/** A store that cannot write the note that says what is next, as when its file is locked or the vault is read-only. */
+class CannotSaveNext extends MemoryStore {
+  override async saveNext(_text: string): Promise<void> {
+    throw new Error('The note could not be written.');
+  }
+}
+
+/** A store whose first write of the note takes longer than the ones after it, so a later text could overtake an earlier one. */
+class SlowFirstNext extends MemoryStore {
+  /** Every text handed over, in the order it reached the note. */
+  readonly landed: string[] = [];
+  private isFirst = true;
+
+  override async saveNext(text: string): Promise<void> {
+    const wasFirst = this.isFirst;
+    this.isFirst = false;
+    if (wasFirst) await settle();
+    this.landed.push(text);
+    await super.saveNext(text);
+  }
+}
+
+describe('the note that says what is next', () => {
+  const INVOICE = makeTask({ id: 'invoice', title: 'Send the invoice', step: 'Open last month’s invoice and change the date.', due: TODAY });
+  const RENT = makeTask({ id: 'rent', title: 'Pay the rent', step: 'Open the bank.', minutes: 5 });
+  const LETTER = makeTask({ id: 'letter', title: 'Answer the letter', step: 'Find the letter.', minutes: 60 });
+
+  /** The note as it reads for a task whose card shows the task's own step. */
+  const noteFor = (task: Task) => nextNoteText({ title: task.title, step: task.step });
+  const NOTHING = 'Nothing is waiting.\n\nCatch a thought and it becomes your first card.\n\n[Open Focus](obsidian://focus)\n';
+
+  /** A session whose note has been written, so a test starts from what the store holds. */
+  async function openAndSettle(options: SessionOptions = {}) {
+    const opened = await openSession(options);
+    await settle();
+    return opened;
+  }
+
+  describe('on opening', () => {
+    it('names the first card', async () => {
+      const { store } = await openAndSettle({ tasks: [INVOICE] });
+      assert.equal(
+        store.next,
+        'Send the invoice\n\nFirst: Open last month’s invoice and change the date.\n\n[Open Focus](obsidian://focus)\n',
+      );
+    });
+
+    it('names the card on screen, which is the warm-up and not the most urgent task', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      assert.equal(session.card?.task.id, 'rent');
+      assert.equal(store.next, noteFor(RENT));
+    });
+
+    it('says nothing is waiting in an empty planner', async () => {
+      const { store } = await openAndSettle();
+      assert.equal(store.next, NOTHING);
+    });
+
+    it('gives the gentler step of a dreaded task never started, as its card does', async () => {
+      const dreaded = makeTask({ id: 'dentist', title: 'Call the dentist', step: 'Find the number.', flaggedDread: true });
+      const { session, store } = await openAndSettle({ tasks: [dreaded] });
+      assert.notEqual(session.card?.step, dreaded.step);
+      assert.equal(store.next, nextNoteText({ title: dreaded.title, step: session.card?.step ?? '' }));
+    });
+
+    it('names the card of a timer found still running, which comes to the front', async () => {
+      const timer = newSavedTimer('invoice', 'start', minutesBeforeNoon(1), FIRST_TIMER_SECONDS, null);
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT], timer });
+      assert.equal(session.card?.task.id, 'invoice');
+      assert.equal(store.next, noteFor(INVOICE));
+    });
+
+    it('writes nothing before the session is ready', async () => {
+      const { session, store } = makeSession({ tasks: [INVOICE] });
+      session.setMode('full');
+      session.openSheet('capture');
+      session.closeSheet();
+      await settle();
+      assert.equal(store.next, null);
+      assert.equal(store.nextWrites, 0);
+    });
+  });
+
+  describe('while the same card is in hand', () => {
+    it('still names it while its timer runs, on its win screen and through “Keep going”', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      session.start();
+      await settle();
+      assert.equal(store.next, noteFor(RENT));
+
+      await session.didIt();
+      await settle();
+      assert.equal(session.getState().phase, 'won');
+      assert.equal(store.next, noteFor(RENT));
+
+      await session.keepGoing(3, 'Half way.');
+      await settle();
+      assert.equal(session.getState().phase, 'running');
+      assert.equal(store.next, noteFor(RENT));
+      assert.equal(store.nextWrites, 1);
+    });
+
+    it('still names it while “Did you get to it?” is open', async () => {
+      const { session, store, clock } = await openAndSettle({ tasks: [INVOICE] });
+      session.start();
+      clock.advance(FIRST_TIMER_SECONDS + 60 * 60);
+      session.tick();
+      await settle();
+      assert.equal(session.getState().phase, 'asked');
+      assert.equal(store.next, noteFor(INVOICE));
+      assert.equal(store.nextWrites, 1);
+    });
+
+    it('writes nothing for changes that leave the note saying the same', async () => {
+      const { session, store, clock } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      session.setMode('full');
+      session.setMode('calm');
+      session.toggleSheet('look');
+      session.closeSheet();
+      await session.setEnergy('strong');
+      await session.addAppointment('15:00', 'Dentist');
+      await session.expect(4);
+      session.start();
+      clock.advance(30);
+      session.tick();
+      await settle();
+      assert.equal(store.next, noteFor(RENT));
+      assert.equal(store.nextWrites, 1);
+    });
+
+    it('writes nothing when the planner is opened again and nothing has changed', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      await session.open();
+      await settle();
+      assert.equal(store.nextWrites, 1);
+    });
+  });
+
+  describe('when the card changes', () => {
+    it('names the next card once the task is finished', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      session.start();
+      await session.didIt();
+      await session.finish(null, '');
+      await settle();
+      assert.equal(store.next, noteFor(INVOICE));
+    });
+
+    it('names the next card once the task is kept for later', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      session.start();
+      await session.didIt();
+      await session.keep(null, 'Stopped at page two.');
+      await settle();
+      assert.equal(store.next, noteFor(INVOICE));
+    });
+
+    it('names the next card after “Already done”', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      await session.alreadyDone();
+      await settle();
+      assert.equal(store.next, noteFor(INVOICE));
+    });
+
+    it('names the card “Another” brings in', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT, LETTER] });
+      await session.another();
+      await settle();
+      assert.equal(session.card?.task.id, 'letter');
+      assert.equal(store.next, noteFor(LETTER));
+    });
+
+    it('names the next card after “Not today”, and the first one again after Undo', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      await session.notToday();
+      await settle();
+      assert.equal(store.next, noteFor(INVOICE));
+
+      await session.undoNotToday();
+      await settle();
+      assert.equal(store.next, noteFor(RENT));
+    });
+
+    it('names a later card of the run once it is chosen', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      session.show(1);
+      await settle();
+      assert.equal(session.card?.task.id, 'invoice');
+      assert.equal(store.next, noteFor(INVOICE));
+    });
+
+    it('names a caught thought that becomes the first card of an empty planner', async () => {
+      const { session, store } = await openAndSettle();
+      await session.capture('Call Sam');
+      await settle();
+      assert.equal(session.card?.task.title, 'Call Sam');
+      assert.equal(store.next, nextNoteText({ title: 'Call Sam', step: session.card?.step ?? '' }));
+      assert.equal(store.nextWrites, 2);
+    });
+
+    it('is left alone by a caught thought that does not move the card', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT] });
+      await session.capture('Call Sam');
+      await settle();
+      assert.equal(store.next, noteFor(RENT));
+      assert.equal(store.nextWrites, 1);
+    });
+
+    it('takes up a new title and a new step from the edit sheet', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE] });
+      await session.edit({ title: 'Send the March invoice', step: 'Open the folder.', due: '', minutes: 25 });
+      await settle();
+      assert.equal(store.next, 'Send the March invoice\n\nFirst: Open the folder.\n\n[Open Focus](obsidian://focus)\n');
+    });
+
+    it('takes up the smaller step “I’m stuck” gives the card', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE] });
+      await session.stuck('tooBig');
+      await settle();
+      assert.notEqual(session.card?.step, INVOICE.step);
+      assert.equal(store.next, nextNoteText({ title: INVOICE.title, step: session.card?.step ?? '' }));
+    });
+  });
+
+  describe('once the run is complete', () => {
+    it('names what tomorrow would offer first: here the task just kept for later', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE] });
+      session.start();
+      await session.didIt();
+      await session.keep(null, '');
+      await settle();
+      assert.equal(session.card, null);
+      assert.equal(store.next, noteFor(INVOICE));
+      assert.equal(store.nextWrites, 1);
+    });
+
+    it('names a task that was left out of the run', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT, LETTER] });
+      await session.alreadyDone();
+      await session.alreadyDone();
+      await settle();
+      assert.equal(session.card, null);
+      assert.equal(store.next, noteFor(LETTER));
+    });
+
+    it('names a task put off with “Not today”, since tomorrow is when it comes back', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE] });
+      await session.notToday();
+      await settle();
+      assert.equal(session.card, null);
+      assert.equal(store.next, noteFor(INVOICE));
+    });
+
+    it('says nothing is waiting when everything is finished', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE] });
+      await session.alreadyDone();
+      await settle();
+      assert.equal(store.next, NOTHING);
+    });
+
+    it('does not name a task that is waiting on someone', async () => {
+      const waiting = makeTask({ id: 'waiting', title: 'Waiting', waitingOn: 'Sam' });
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, waiting] });
+      await session.alreadyDone();
+      await settle();
+      assert.equal(store.next, NOTHING);
+    });
+
+    it('names the card “One more” adds', async () => {
+      const { session, store } = await openAndSettle({ tasks: [INVOICE, RENT, LETTER] });
+      await session.alreadyDone();
+      await session.alreadyDone();
+      session.oneMore();
+      await settle();
+      assert.equal(session.card?.task.id, 'letter');
+      assert.equal(store.next, noteFor(LETTER));
+    });
+  });
+
+  describe('in the vault', () => {
+    it('is plain words: a title’s links and tags make no backlink and no tag', async () => {
+      const linked = makeTask({ id: 'linked', title: 'Pay [[Rent|the rent]] to [[a link]] #tag', step: 'Open [[Bank]] #money' });
+      const { store } = await openAndSettle({ tasks: [linked] });
+      assert.equal(store.next, 'Pay the rent to a link \\#tag\n\nFirst: Open Bank \\#money\n\n[Open Focus](obsidian://focus)\n');
+    });
+
+    it('is handed to the store only when what it says has changed', async () => {
+      const store = new SlowFirstNext({ tasks: [INVOICE, RENT], progress: OPENED_TODAY });
+      const { session } = await openSession({ store });
+      session.setMode('full');
+      session.start();
+      await session.didIt();
+      await session.open();
+      await settle();
+      await settle();
+      assert.deepEqual(store.landed, [noteFor(RENT)]);
+    });
+
+    it('lands in the order the changes were made, however long a write takes', async () => {
+      const store = new SlowFirstNext({ tasks: [INVOICE, RENT], progress: OPENED_TODAY });
+      const { session } = await openSession({ store });
+      await session.alreadyDone();
+      await settle();
+      await settle();
+      assert.deepEqual(store.landed, [noteFor(RENT), noteFor(INVOICE)]);
+      assert.equal(store.next, noteFor(INVOICE));
+    });
+
+    it('never fails an action or raises a problem when the note cannot be written', async () => {
+      const store = new CannotSaveNext({ tasks: [INVOICE, RENT], progress: OPENED_TODAY });
+      const { session } = await openSession({ store });
+      session.start();
+      await session.didIt();
+      await session.finish(null, '');
+      await session.notToday();
+      await session.capture('Call Sam');
+      await settle();
+
+      assert.equal(session.getState().problem, null);
+      assert.equal(session.card?.task.title, 'Call Sam');
+      assert.equal(store.next, null);
+    });
   });
 });
 

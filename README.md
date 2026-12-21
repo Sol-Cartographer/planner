@@ -28,6 +28,13 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 - **One tap to open.** Focus answers to the address `obsidian://focus`. In the Shortcuts app,
   make a shortcut with the single action "Open URLs" set to that address and add it to the Home
   Screen. `obsidian://focus?capture=Call%20the%20bank` opens Focus and adds the thought.
+- **Your next card on the Home Screen.** Focus keeps a small note, `next.md` in its folder, that
+  names the card in hand and its first step. Obsidian's own widget can show it: touch and hold
+  the Home Screen, tap Edit, then Add Widget, choose Obsidian and "View a note", then touch and
+  hold the new widget, choose Edit Widget and pick your vault and the note `next`. Tapping the
+  widget opens the note; its last line, "Open Focus", opens the planner. The widget shows what
+  Focus last wrote, so it changes when Focus has been open. Obsidian's widgets need iOS 18 or
+  later and are not offered while "Require Face ID" is on in Obsidian's settings.
 - **A timer that rings.** iOS pauses Obsidian when you leave it, so Focus cannot ring by itself.
   Make a shortcut, named for example `Focus bell`, that receives text and runs "Start Timer" for
   that many seconds. Put its name in Focus's settings under Timer. Start then hands it the
@@ -80,6 +87,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 | `tray.md` | thoughts added from outside Focus, one bullet each, until it next opens |
 | `appointments.md` | `- 2026-12-15 09:30 Team call`, one per line |
 | `island.md` | timber, stone and today's energy |
+| `next.md` | what is next, in two lines, kept up to date for a Home Screen widget |
 | `timer.md` | the timer that is running, with its real start and end; removed when it ends |
 | `log/<month>.md` | what happened, a heading per day, in plain words with no links |
 

@@ -5,11 +5,13 @@ Keep this file current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- Released: 0.1.0 to 0.4.0 on GitHub (private repo, `main`). 733 tests pass.
+- Released: 0.1.0 to 0.5.0 on GitHub (private repo, `main`). 789 tests pass.
 - 0.4.0 is the vault tidy (`docs/roadmap.md` item 2) and a fix from the owner's first real use:
   Look is now at the top of every design and is a command. See `CHANGELOG.md`.
-- The owner has 0.3.0 installed in real Obsidian 1.15.1 on the Mac and is new to Obsidian.
-  0.4.0 has not been installed by anyone.
+- 0.5.0 adds `next.md`, a note that names the card in hand, for Obsidian's own "View a note"
+  Home Screen widget (`src/core/next.ts`; the session keeps it up at the end of `set()`).
+- The owner has seen Focus on their iPhone and is new to Obsidian. Which version they run is
+  not known here; assume neither 0.4.0 nor 0.5.0 has been installed by anyone.
 - Next is roadmap item 3: a week of real use, and fixing what it turns up. What the owner
   reports comes before anything else.
 - The assistant has never made a live call.
@@ -21,8 +23,8 @@ Keep this file current and short; replace it, do not append to it.
 - The owner asked what the iPhone can be given: a widget, reminders with Obsidian closed, and
   whether that needs an app of their own. The brief is `council/brief-ios.md`; Astra ran out of
   allowance before replying, so `council/gpt-ios.md` holds its three leads and what the
-  architect confirmed from Obsidian's, BRAT's and GitHub's own pages. Proposed to the owner and
-  not yet ruled: Focus keeps a small "what is next" note for Obsidian's View Note widget.
+  architect confirmed from Obsidian's, BRAT's and GitHub's own pages. The owner said yes to a
+  small "what is next" note for Obsidian's View Note widget; that is 0.5.0.
 - For the friend on a private repo: BRAT with a read-only token for this one repository, made
   by the owner. Untried; the owner should try it on their own iPhone first.
 - The owner asked whether a finance tracker belongs in Obsidian. Not part of Focus; no ruling.
@@ -61,6 +63,10 @@ reopened one back at open, and for notes from before 0.4.0 asks once (`tidyOffer
   (214–275). Three things there need a real vault: that `fileManager.renameFile` keeps links to a
   moved note, that `vault.trash(file, false)` lands in the vault's `.trash`, and that
   `file.parent?.path` picks out the notes directly inside a folder.
+- **`VaultStore.saveNext`** (0.5.0; line numbers above are 0.4.0's and have shifted by its
+  seven lines). Nobody has seen `next.md` in Obsidian's widget: how it draws the note, how soon
+  it refreshes, whether the `obsidian://focus` line can be tapped from the opened note, and how
+  the README's steps for adding the widget match iOS 27.
 - **The 0.4.0 lines in `src/main.ts`, `src/obsidian/host.ts`, `src/obsidian/view.ts`:** the
   commands "Tidy the Focus folder" and "Look", the notice, the version from the manifest, and
   the tidy answer saved to the plugin's data file.
@@ -90,6 +96,12 @@ Briefs and replies are in `council/` (briefs 6 and 7 are the review and the time
 asked for 0.4.0.
 
 ## Known rough edges
+
+- `next.md` is written only while Focus is open, so the widget shows what Focus last knew. Two
+  devices both write it. A title that begins with `#`, `-` or `>` is drawn by the widget as a
+  heading, list or quote. A write that fails is not tried again until the card changes.
+- "Not now" to the tidy question is asked again once in every new version, and versions are
+  coming every few days.
 
 - A device still on 0.3.0 reads only `tasks/`: it does not see archived tasks, so "How it really
   felt" is short there and a new task can take an archived one's name. Focus then treats the note

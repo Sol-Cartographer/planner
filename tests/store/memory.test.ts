@@ -304,6 +304,38 @@ describe('MemoryStore', () => {
     });
   });
 
+  describe('the note that says what is next', () => {
+    it('is not there until it is first written', () => {
+      const store = new MemoryStore();
+      assert.equal(store.next, null);
+      assert.equal(store.nextWrites, 0);
+    });
+
+    it('holds the text it was last given', async () => {
+      const store = new MemoryStore();
+      await store.saveNext('First\n');
+      await store.saveNext('Second\n');
+      assert.equal(store.next, 'Second\n');
+      assert.equal(store.nextWrites, 2);
+    });
+
+    it('writes nothing when the note already says this', async () => {
+      const store = new MemoryStore();
+      await store.saveNext('First\n');
+      await store.saveNext('First\n');
+      assert.equal(store.nextWrites, 1);
+    });
+
+    it('counts a text that comes back after another as a change', async () => {
+      const store = new MemoryStore();
+      await store.saveNext('First\n');
+      await store.saveNext('Second\n');
+      await store.saveNext('First\n');
+      assert.equal(store.next, 'First\n');
+      assert.equal(store.nextWrites, 3);
+    });
+  });
+
   describe('log', () => {
     it('records every line with its day, in order', async () => {
       const store = new MemoryStore();

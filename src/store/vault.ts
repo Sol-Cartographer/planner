@@ -32,6 +32,7 @@ import {
  *   <folder>/appointments.md     `- 2026-12-15 09:30 Team call`
  *   <folder>/island.md           timber, stone and today's energy
  *   <folder>/timer.md            the timer running now; there only while one runs
+ *   <folder>/next.md             what is next, in plain words, for a Home Screen widget to show
  *   <folder>/log/<month>.md      what happened: a heading per day, one bullet each
  *
  * A task's `done` property says whether it is finished; which of the two folders its note is in
@@ -173,6 +174,13 @@ export class VaultStore implements Store {
   async clearTimer(): Promise<void> {
     const file = this.file(this.path('timer.md'));
     if (file) await this.app.vault.delete(file);
+  }
+
+  /** The note is read first and left alone when it already says this, so it is not written, or synced, for nothing. */
+  async saveNext(text: string): Promise<void> {
+    const path = this.path('next.md');
+    if ((await this.readOrEmpty(path)) === text) return;
+    await this.changeNote(path, () => text);
   }
 
   async appendLog(day: Day, line: string): Promise<void> {

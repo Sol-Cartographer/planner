@@ -32,7 +32,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 
 Plain notes in the vault, in the folder named in settings (default `Focus`): one note per task,
 with its fields as properties, under `tasks/` while open and `archive/` once finished;
-`appointments.md`; `island.md`; `tray.md` for lines added from outside; `timer.md` while a timer
+`appointments.md`; `island.md`; `next.md`, the one thing to do next, rewritten as the card
+changes, for a Home Screen widget to show (`src/core/next.ts`); `tray.md` for lines added from outside; `timer.md` while a timer
 runs (its real start and end, so time is reckoned from the clock and survives Obsidian closing);
 a log per month under `log/`, with a heading per day. Settings, including the assistant's key and
 the answer to the tidy question, are in the plugin's own data file inside the vault.

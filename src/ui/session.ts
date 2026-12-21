@@ -3,6 +3,7 @@ import { smallerStep, sortThoughts } from '../ai/assistant.ts';
 import { minuteOfDay } from '../core/alerts.ts';
 import { parseDay, toDay } from '../core/dates.ts';
 import { plainLogLine } from '../core/logline.ts';
+import { nextNoteText, nextUp } from '../core/next.ts';
 import { isDreaded, rankTasks } from '../core/rank.ts';
 import { applyReward, openDay, payComeback, rewardForFinish, rewardForKeepingGoing, rewardForStart, setEnergy } from '../core/rewards.ts';
 import { RUN_SIZE, buildRun, runLedBy, toCard } from '../core/run.ts';
@@ -160,6 +161,10 @@ export class FocusSession {
   private current: SavedTimer | null = null;
   /** Settles once the store has `current`, so the reward is never looked for before it was written. */
   private timerSaved: Promise<void> = Promise.resolve();
+  /** The text of the note that says what is next, as last handed to the store; null until the first. */
+  private nextHanded: string | null = null;
+  /** Settles once the store has that text. Each write waits for the one before, so two quick changes cannot land out of order. */
+  private nextSaved: Promise<void> = Promise.resolve();
   /** Tasks the user passed over with "Another" this session, so they are not offered straight back. */
   private readonly passedOver = new Set<string>();
   private cardShownAt = 0;
@@ -927,6 +932,9 @@ export class FocusSession {
    *
    * "Tidied" goes by the same rule. It is said until the person does anything else, and each of
    * those changes is the person doing something else.
+   *
+   * And it is where the note that says what is next is kept up, for the same reason: whatever an
+   * action changes, the note follows without the action knowing of it.
    */
   private set(patch: Partial<SessionState>): void {
     const replacesStatus = patch.status !== undefined || patch.phase === 'running';
@@ -937,6 +945,20 @@ export class FocusSession {
     if (withdrawsUndo) this.undoable = null;
     this.state = { ...this.state, ...patch, ...(withdrawsUndo && { canUndo: false }), ...(withdrawsTidied && { tidied: false }) };
     for (const listener of this.listeners) listener();
+    if (this.state.ready) this.keepNext();
+  }
+
+  /**
+   * Hands the store the note that says what is next, when what it should say has changed. Nothing
+   * waits for the write, and one that fails is passed over in silence: the note is a convenience
+   * for a Home Screen widget, and must never fail an action or put a problem on the screen.
+   */
+  private keepNext(): void {
+    const { run, position, tasks, today } = this.state;
+    const text = nextNoteText(nextUp(run, position, tasks, today));
+    if (text === this.nextHanded) return;
+    this.nextHanded = text;
+    this.nextSaved = this.nextSaved.then(() => this.store.saveNext(text)).catch(() => undefined);
   }
 
   private startTicking(): void {
