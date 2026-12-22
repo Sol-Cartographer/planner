@@ -75,7 +75,7 @@ tools/install.sh "<vault path>"
 - The outside advisors (Gemini Neon, GPT Astra) are asked sparingly: one brief per decision,
   filed in `council/` with the reply beside it.
 
-## This repo may be made public
+## This repo is public
 
 - Never commit `council/`, anything naming the owner, their vault, their friend or their other
   projects, or any key. Those folders are excluded in `.git/info/exclude`; keep it that way.

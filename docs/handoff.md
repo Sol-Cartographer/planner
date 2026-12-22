@@ -5,7 +5,7 @@ Keep this file current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- Released: 0.1.0 to 0.5.0 on GitHub (private repo, `main`). 789 tests pass.
+- Released: 0.1.0 to 0.5.0 on GitHub (`main`). 789 tests pass.
 - 0.4.0 is the vault tidy (`docs/roadmap.md` item 2) and a fix from the owner's first real use:
   Look is now at the top of every design and is a command. See `CHANGELOG.md`.
 - 0.5.0 adds `next.md`, a note that names the card in hand, for Obsidian's own "View a note"
@@ -16,17 +16,20 @@ Keep this file current and short; replace it, do not append to it.
   reports comes before anything else.
 - The assistant has never made a live call.
 
-## What the owner ruled last (18 Dec 2026)
+## What the owner ruled last (18 to 21 Dec 2026)
 
-- The repo stays private while the owner tests. The owner adds their friend as a collaborator
-  themselves; nobody else changes access or visibility. Public, and BRAT for everyone, come later.
+- **The repo is public** since 21 Dec 2026, by the owner's word, so a friend of theirs can
+  install with BRAT by pasting the repo's address. Its history was scanned first for names,
+  paths and keys and held none. After the change the page and the latest release's three files
+  were fetched without sign-in. Nobody has yet installed through BRAT.
+- A guide for that friend (install on iPhone, first use, the keys, the widget) was written as a
+  Claude doc outside the repo, "Focus: getting started". Its labels for creating a vault on
+  iPhone, BRAT's version picker and adding the widget are unconfirmed.
 - The owner asked what the iPhone can be given: a widget, reminders with Obsidian closed, and
   whether that needs an app of their own. The brief is `council/brief-ios.md`; Astra ran out of
   allowance before replying, so `council/gpt-ios.md` holds its three leads and what the
   architect confirmed from Obsidian's, BRAT's and GitHub's own pages. The owner said yes to a
   small "what is next" note for Obsidian's View Note widget; that is 0.5.0.
-- For the friend on a private repo: BRAT with a read-only token for this one repository, made
-  by the owner. Untried; the owner should try it on their own iPhone first.
 - The owner asked whether a finance tracker belongs in Obsidian. Not part of Focus; no ruling.
 
 ## How the tidy works, in one breath
