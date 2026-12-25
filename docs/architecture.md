@@ -24,6 +24,11 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 - **`NoteStore`** does all the reading and writing of notes over six small file actions (`Files`), so
   every bit of it is tested with files in memory. Obsidian's part (`src/obsidian/vaultfiles.ts`) only
   carries those six out. Another home for the notes is another `Files`.
+- **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
+  the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
+  person may have typed as a value.
+- **`src/app`** is the beginning of an iPhone app over the same rules, session and screens: what the page and the
+  phone say to each other (`phone.ts`), and the notes as files on the phone (`phonefiles.ts`). The plugin uses none of it.
 - **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`. It receives
   a `CalmModel` and may arrange things however it likes, but every action it offers is a method
   the session already has. Adding a design means: those two files, its id in `LayoutId`

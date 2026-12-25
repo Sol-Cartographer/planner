@@ -27,7 +27,8 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 
 - **One tap to open.** Focus answers to the address `obsidian://focus`. In the Shortcuts app,
   make a shortcut with the single action "Open URLs" set to that address and add it to the Home
-  Screen. `obsidian://focus?capture=Call%20the%20bank` opens Focus and adds the thought.
+  Screen. `obsidian://focus?capture=Call%20the%20bank` opens Focus and adds the thought, and
+  `obsidian://focus?screen=day` opens the Day screen.
 - **Your next card on the Home Screen.** Focus keeps a small note, `next.md` in its folder, that
   names the card in hand and its first step. Obsidian's own widget can show it: touch and hold
   the Home Screen, tap Edit, then Add Widget, choose Obsidian and "View a note", then touch and
@@ -45,36 +46,45 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 
 ## What it does
 
-- **Calm mode:** one card, a Start key (5 minutes by default), "I'm stuck",
-  "Another" and "Capture". "Already done" and "Not today" (back tomorrow, with
-  Undo) leave a card without a timer, and the pencil edits it in place. Three
-  layouts to choose from: Instrument, Lantern, Cove.
-- **Capture:** every thought becomes a task at once. It joins today's run if
-  there is room and is put away otherwise; the card on screen never moves.
-- **Full mode:** today's run, appointments (with a form to add one), start-by
-  dates, how dreaded tasks really felt, the island, and everything put away.
-- **Look:** four separate choices, switchable at any time: six designs (Instrument,
-  Lantern, Cove, Folio, Sill, Brace), twenty-five colour themes, nine button
-  shapes and nine fonts. A theme brings its own font, which you can override.
-  "Look" is at the top of every design, and the command "Focus: Look" opens it from anywhere.
-- **Assistant (optional):** Claude, OpenAI, Gemini or a local model, with your
-  own key. It gives a new task its first step, estimate and any date it
-  mentions, and makes a step smaller when you are stuck. Without it, the first
-  step is chosen by simple rules from the task's opening verb.
-- **Reminders:** only while Obsidian is open. Ten minutes before and at each
-  appointment, at the hard stop, and when a timer ends.
+- **Calm:** one card at a time, with a Start key for five minutes, "I'm stuck", "Another" and "Capture".
+  "Already done" and "Not today" (back tomorrow, with an Undo) leave a card without a timer.
+- **Mini tasks:** a task can hold a list of small ones. The card shows only the next, with a box to
+  tick, and the whole list is one tap away.
+- **How urgent, how long, when due:** urgency goes from 1 to 10, with words beside each number, and a
+  length can be given or left out. Nothing has to be filled in: Focus also goes by dates and age.
+- **Day:** two weeks of what has a time, what is planned and what is free. Tap free time to choose
+  something for it, or let Focus plan the day and lay it out again when it went another way. A block
+  that went by is never called missed.
+- **Your own calendar:** paste the private address of a Google, Apple or Outlook calendar in Focus's
+  settings, which say where to find it. Focus only reads it, and writes none of it down.
+- **Full:** today's run, everything with a time, start-by dates, how dreaded tasks really felt, the
+  island, and everything put away.
+- **Capture:** every thought becomes a task at once, and the card on screen does not move.
+- **Look:** six designs, twenty-five themes, Obsidian's own colours or a theme of your own, one theme for
+  the light and one for the dark, button shapes, fonts and text size. Parts you do not use can be
+  switched off, and a look can be copied and given away. [docs/theming.md](docs/theming.md) says what a
+  CSS snippet can change.
+- **Undo** for whatever takes something away.
+- **Reminders** while Obsidian is open: before and at each appointment, when a planned block begins, at
+  the hard stop, and when a timer ends.
+- **An assistant, if you want one:** Claude, OpenAI, Gemini or a local model, with your own key. It gives a
+  new task its first step, length and date, and makes a step smaller when you are stuck. Without it,
+  simple rules do that.
 
 ## Working with your notes
 
-- **Send this line to Focus** (a command, so it can have a hotkey): put the
-  cursor on a line of any note, or select some text, and run it. The line
-  becomes a task, your note is left as it was, and the card shows "From" with
-  the note's name, which opens it.
-- **Catch a thought** (a command): a one-line box from anywhere in Obsidian.
-- Each task is itself a note. The title on a card opens it; anything you write
-  in its body shows on the card as where you left off.
-- A line added to `tray.md` from outside, for example by an Apple Shortcut, is
-  turned into a task the next time Focus opens.
+- Each task is a note, and the title on a card opens it. Its fields are the note's properties and its
+  mini tasks are ordinary checkboxes, so both can be changed in Obsidian too. Whatever else you write
+  in a note stays exactly as you wrote it.
+- **Send this line to Focus** (a command): put the cursor on a line of any note, or select some text. It
+  becomes a task, your note is left as it was, and the card shows the way back to it.
+- **Catch a thought** (a command): a small box from anywhere in Obsidian.
+- **Make a table of my tasks** (a command): all open tasks as a table you can sort and edit, with
+  Obsidian's Bases (1.10 or later).
+- What a card can do is also a command, so it can have a hotkey: "Start, or I did it", "Already done",
+  "Not today", "Break it up" and more.
+- A line added to `tray.md` from outside, for example by an Apple Shortcut, becomes a task the next time
+  Focus opens.
 
 ## Where your data lives
 
@@ -82,10 +92,11 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 
 | Note | Holds |
 |---|---|
-| `tasks/<title>.md` | one open task; its fields are the note's properties |
+| `tasks/<title>.md` | one open task: its fields as properties, its mini tasks as checkboxes |
 | `archive/<title>.md` | the same note once the task is finished, moved whole |
+| `plan.md` | time set aside for tasks: `- 2026-12-24 14:00-14:45 [[Tax upload]]` |
+| `appointments.md` | `- 2026-12-15 09:30-10:15 Team call`, one per line; the end may be left out |
 | `tray.md` | thoughts added from outside Focus, one bullet each, until it next opens |
-| `appointments.md` | `- 2026-12-15 09:30 Team call`, one per line |
 | `island.md` | timber, stone and today's energy |
 | `next.md` | what is next, in two lines, kept up to date for a Home Screen widget |
 | `timer.md` | the timer that is running, with its real start and end; removed when it ends |
@@ -116,7 +127,7 @@ your way (replace `Focus` with your folder's name if you changed it):
 
 ```
 npm install
-npm test            # the rules, the note formats, the assistant layer, the screen flow
+npm test            # the rules, the notes, the session, the plugin over a stand-in for Obsidian
 npm run check       # type-check
 npm run preview     # builds the browser preview into build/preview
 npm run build       # builds the plugin into build/plugin
@@ -126,20 +137,13 @@ tools/install.sh "<path to the vault>"
 After `tools/install.sh`, Obsidian goes on running the copy it already loaded. Turn Focus off
 and on again under Settings, Community plugins, or reopen the vault's window, to run the new one.
 
-## How the code is laid out
+[docs/architecture.md](docs/architecture.md) says how the code is laid out, and
+[docs/decisions.md](docs/decisions.md) why Focus works the way it does.
 
-| Folder | What is in it |
-|---|---|
-| `src/core` | the rules, as pure functions: ranking, the run, rewards, the island, reminders |
-| `src/store` | where data is kept: the `Store` interface, the vault, and an in-memory one for tests |
-| `src/ai` | the assistant: one small interface and a provider for each service |
-| `src/ui` | the screens (Preact), the session that drives them, and the themes |
-| `src/styles` | the styles: shared materials first, then one file per layout |
-| `src/obsidian`, `src/main.ts` | the only code that knows about Obsidian |
-| `preview` | the same screens in a browser on sample data |
-| `tests` | one test file per source file |
+Focus contains [Preact](https://preactjs.com) (MIT), [yaml](https://eemeli.org/yaml) (ISC) and
+[ical.js](https://github.com/kewisch/ical.js) (MPL-2.0), unchanged. Their licences are at the end of `main.js`.
 
 ## Not built yet
 
-Sharing with another person, notifications while Obsidian is closed, and
-reading a real calendar.
+Sharing with another person, and an iPhone app of its own that can ring while it is closed. The app is
+begun, in `src/app`.

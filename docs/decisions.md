@@ -28,6 +28,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **A task can be let go**, not only finished: its note goes to the trash, with an undo, no reward and
   no comment. Before, the only way to be rid of a card was to call it done.
 - **Whatever takes something away can be undone**: a mini task, a block, an appointment, a task let go.
+- **Asking for help never costs the reward.** A start given up through "I'm stuck", "Another" or "Not yet" is paid at
+  the next start on that task that day. Whoever asked for help and then did the work was the one who got nothing.
 - **"I did it" ticks the mini task on the card**, because that is what the key says. A timer that ran out
   ticks nothing: it does not know.
 - **A dreaded task that has never been started is shown as a two-minute look.**
@@ -36,6 +38,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   app, and on iPhone Obsidian is paused or closed meanwhile, so silence there punished real work
   (owner, 15 Dec 2026; replaces "set aside without celebration"). Under ninety minutes the
   question may say how long ago the start was; after that it says only "earlier".
+- **Nothing pulls a timer or its win out from under the person**, midnight included: the new day begins
+  when they are done with it.
 - **A running timer is written to the vault at Start**, with its real start and end times, so a
   reopened Obsidian, or the other device, knows how much time has really passed.
 - **"Keep going" on the win screen is a longer timer on the same card** (25 minutes). It is
@@ -57,6 +61,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Mini tasks are shown one at a time.** The card's step is the next one not ticked, and ticking it
   brings the next; the whole list is one tap away. A dreaded task never started still opens with a
   look, not with the first item of its list.
+- **A list of mini tasks is never counted from nothing.** Before the first tick the card says "See all 5", not
+  "0 of 5", which reads as a score.
 - **A length nobody gave is never shown.** The rules assume 25 minutes for a task without one, but
   the card says nothing, or asks; a guess of Focus's own is not put in the person's mouth.
 - **A block of time is a plan and not a promise** (owner, 24 Dec 2026; replaces "a day laid out in
@@ -80,6 +86,12 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Text is written on the page ground too**, so a theme's ink and muted colours must carry on
   ground, body, key and well. The theme test holds all of them; the shades mixed in `base.css`
   are held by a test of their own.
+- **Colours that are worked out keep the rules of the list.** From Obsidian's theme, or three colours of the
+  person's own, Focus mixes the rest until every word can be read. Where even white or black would be too faint
+  on a surface, the surface moves: Obsidian's purple is drawn a little deeper.
+- **Text size is CSS `zoom`**, from 90 to 130 per cent, so that keys and gaps grow with the words.
+- **A look that is given away holds only taste.** Text size, the timer's switches and the parts switched off are
+  about the person, so they stay behind.
 - **A screen sizes by its pane, never by the window.** Obsidian docks a view in a narrow sidebar
   on a wide screen. Container queries only; no viewport queries, `100vh` or fixed positioning.
 - **Three designs follow the owner's brief for physical depth** (Instrument, Lantern, Cove);
@@ -121,6 +133,12 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   saved its own copy of a task and wrote over a change made in the note meanwhile. Now every action
   changes the note as it is at that moment, and only the words it is about. A value Focus cannot read
   ("due: next friday") is left as typed.
+- **The free text of a task's note belongs to the person, and Focus never writes it.** The line typed on the win
+  screen ("Where do you pick this up?") has its own property, `pick-up`. Until 0.6.0 it was the body of the
+  note, and typing it there replaced everything else in it. In a note without the property, a body of one line
+  is still taken for it.
+- **A thought leaves `tray.md` only once its task is there**, one thought at a time, so whatever goes wrong
+  loses none and doubles one at most. When the assistant fails, the thoughts become tasks as written.
 - **`yaml` is bundled to read and change properties** (about 100 KB). Obsidian's own functions write the
   whole block anew and cannot run in tests; this way each byte that was not meant to change is checked.
 - **Blocks live in `plan.md`, one line each, and link to their task.** Unlike the log, the link is

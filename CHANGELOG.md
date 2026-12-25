@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.0
+
+- **Mini tasks.** A task can hold a list of small ones. The card shows only the next one, with a box to
+  tick; the whole list is one tap away. In the note they are ordinary checkboxes.
+- **How urgent, from 1 to 10**, with words beside each number, and **about how long** a task takes. Both can
+  be left out, and a length nobody gave is never shown.
+- **Day, a new screen.** Two weeks of what has a time, what is planned and what is free. Set time aside
+  for a task from its card or from a free stretch of the day, let Focus plan it, move it, or lay the rest
+  of today out again from now. A reminder comes when a block begins.
+- **Your own calendar beside the plan.** Paste the private address of a Google, Apple or Outlook calendar in
+  settings. Focus only reads it, and nothing of it is written into a note.
+- **Undo for whatever takes something away**: a mini task, a block, an appointment, a task let go.
+- **Let go of a task** without calling it done. Its note goes to the trash.
+- **Look has more to choose from.** Match Obsidian's own colours and fonts, make a theme from three colours, give
+  the light and the dark a theme each, use any font by its name, change the text size, and switch off
+  the parts you do not use. A look can be copied and given away. `docs/theming.md` is for CSS snippets.
+- **Commands** for everything a card can do, so each can have a hotkey, and "Make a table of my tasks" for
+  Obsidian's Bases.
+- **What you write in a note is yours.** Every change now touches only the words it is about, in the note as it
+  is at that moment. Before, an open tab could write over a change made in the note meanwhile. The
+  line from the win screen has a property of its own, `pick-up`; earlier versions kept it in the
+  body of the note.
+- **A start is not lost for asking.** After "I'm stuck", "Another" or "Not yet", the next start on that task that
+  day pays what the first would have.
+- Settings changed on one device are no longer written over by another that was open, and Focus follows its
+  folder when you rename it.
+
 ## 0.5.0
 
 - **Your next card on the Home Screen.** Focus keeps a note, `next.md`, that names the card in
