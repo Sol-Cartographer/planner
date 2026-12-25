@@ -97,7 +97,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
                 class="focus-key"
                 aria-expanded={leavingOff}
                 aria-controls={LEAVE_OFF_ID}
-                onClick={() => setLeavingOff(!leavingOff)}
+                onClick={model.settled(() => setLeavingOff(!leavingOff))}
               >
                 More to do
               </button>

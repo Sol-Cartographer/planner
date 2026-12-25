@@ -22,6 +22,28 @@ export interface PrimaryAction {
   run: () => void;
 }
 
+/** What the large key means, and since when, in milliseconds. */
+export interface KeyMeaning {
+  kind: PrimaryKind;
+  since: number;
+}
+
+const SETTLING_MS = 1000;
+
+export function keyMeaning(last: KeyMeaning | null, kind: PrimaryKind, now: number): KeyMeaning {
+  // The first one took no other's place, so it counts as an old one.
+  if (last === null) return { kind, since: -Infinity };
+  return last.kind === kind ? last : { kind, since: now };
+}
+
+/**
+ * Whether a press on the large key counts. In the first second of a new meaning it was meant for what stood there
+ * before: it is the second half of a double tap, or was on its way as the timer ran out.
+ */
+export function takesPress({ since }: KeyMeaning, now: number): boolean {
+  return now - since >= SETTLING_MS;
+}
+
 /** An action a design may draw as a key of its own, beside the large one. */
 export interface OfferedAction {
   label: string;

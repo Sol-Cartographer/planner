@@ -13,7 +13,7 @@ import type { ClockLook } from '../../settings.ts';
 import { clockText, elapsedShare, runSizeText } from '../format.ts';
 import { useOnLeaving } from '../leaving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
-import { useEscapeToCloseSheet, useFocusBackFromSheet, useWorkedMini } from './hooks.ts';
+import { useEscapeToCloseSheet, useFocusBackFromSheet, useSettled, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
 import { KEEP_GOING, askedView, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
 import type { AskedView, OfferedAction, PrimaryAction, SmallKey } from './keys.ts';
@@ -29,6 +29,8 @@ export interface CalmModel {
   session: FocusSession;
   card: RunCard | null;
   primary: PrimaryAction;
+  /** Holds back a press that comes too soon, as `primary` does, for a key of a design's own that takes its place. */
+  settled: (press: () => void) => () => void;
   /**
    * The short line over the card: the session's own while the card waits, and what the timer is
    * for while it runs. Not for the `asked` phase, where the question's own line takes its place.
@@ -116,12 +118,16 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
   const worked = useWorkedMini(state, card);
   const runIds = new Set(state.run.map((c) => c.task.id));
   const asked = askedView(state, session);
+  const primary = primaryAction(state, session, card, felt, pickUp, () => void saveThought());
+  // The keys offered beside the large one wait with it, because a card that changes its height moves them to where it was.
+  const settled = useSettled(state.ready ? primary.kind : null);
 
   return {
     state,
     session,
     card,
-    primary: primaryAction(state, session, card, felt, pickUp, () => void saveThought()),
+    primary: { ...primary, run: settled(primary.run) },
+    settled,
     status: statusLine(state),
     stepLabel: stepLabel(state, card),
     worked,
@@ -131,8 +137,8 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     elapsed: state.timer ? elapsedShare(state.timer) : 0,
     timerKind: state.timer?.kind ?? state.asked?.kind ?? null,
     asked,
-    notYet: asked && offersNotYet(state, card) ? asked.no : null,
-    keepGoing: offersKeepGoing(state, card) ? { ...KEEP_GOING, run: () => void session.keepGoing(felt, pickUp) } : null,
+    notYet: asked && offersNotYet(state, card) ? { ...asked.no, run: settled(asked.no.run) } : null,
+    keepGoing: offersKeepGoing(state, card) ? { ...KEEP_GOING, run: settled(() => void session.keepGoing(felt, pickUp)) } : null,
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
     putAway: state.tasks.filter((task) => isOpen(task) && !runIds.has(task.id)).length,
@@ -144,7 +150,7 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
       nextLine: nextLine(state.progress.timber),
     },
     capture: { draft, setDraft, save: () => void saveThought() },
-    win: { felt, pickUp, setFelt, setPickUp, finish: () => void session.finish(felt, pickUp) },
+    win: { felt, pickUp, setFelt, setPickUp, finish: settled(() => void session.finish(felt, pickUp)) },
   };
 }
 

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 
 import type { RunCard } from '../../core/types.ts';
 import type { FocusSession, SessionState } from '../session.ts';
+import { keyMeaning, takesPress } from './keys.ts';
+import type { KeyMeaning, PrimaryKind } from './keys.ts';
 
 /** A mini task as it stood on the card: its words, and its place in the list then. */
 export interface MiniOnCard {
@@ -33,6 +35,15 @@ export function useFocusBackFromSheet(open: boolean): void {
   useLayoutEffect(() => {
     if (opener instanceof HTMLElement) return () => opener.focus({ preventScroll: true });
   }, [opener]);
+}
+
+/** Holds back a press that comes too soon after the large key took on another meaning. No `kind` is no key on screen. */
+export function useSettled(kind: PrimaryKind | null): (press: () => void) => () => void {
+  const meaning = useRef<KeyMeaning | null>(null);
+  if (kind !== null) meaning.current = keyMeaning(meaning.current, kind, performance.now());
+  return (press) => () => {
+    if (meaning.current && takesPress(meaning.current, performance.now())) press();
+  };
 }
 
 /** "I did it" ticks the mini task on the card, which then shows the next one. This remembers which it was. */

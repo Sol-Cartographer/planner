@@ -8,7 +8,7 @@ import type { Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { OPENED_TODAY, didIt, makeSession, minutesBeforeNoon, openSession, settle } from './sessions.ts';
+import { OPENED_TODAY, makeSession, minutesBeforeNoon, openSession, settle } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const INVOICE = makeTask({ id: 'invoice', title: 'Send the invoice', step: 'Open last month’s invoice.', due: TODAY });
@@ -95,7 +95,7 @@ describe('the note that says what is next', () => {
   it('still names a task that was kept, or put off until tomorrow, once nothing else is left', async () => {
     const kept = await openAndSettle({ tasks: [INVOICE] });
     kept.session.start();
-    await didIt(kept.session);
+    await kept.session.didIt();
     await kept.session.keep(null, '');
     const putOff = await openAndSettle({ tasks: [INVOICE] });
     await putOff.session.notToday();
@@ -121,7 +121,7 @@ describe('the note that says what is next', () => {
     session.tick();
     await session.didIt();
     await session.keepGoing(3, 'Half way.');
-    await didIt(session);
+    await session.didIt();
     await session.open();
     await settle();
     assert.equal(store.next, noteFor(RENT));

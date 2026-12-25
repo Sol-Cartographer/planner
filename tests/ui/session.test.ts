@@ -17,7 +17,6 @@ import {
   StubbornStore,
   TOMORROW,
   URGENT,
-  didIt,
   makeSession,
   minutesBeforeNoon,
   noteOf,
@@ -206,7 +205,7 @@ describe('opening again', () => {
   it('leaves the win screen up at midnight, and turns the day once it is answered', async () => {
     const { session, clock } = await openSession({ tasks: [URGENT, QUICK] });
     session.start();
-    await didIt(session);
+    await session.didIt();
     clock.advance(12 * 60 * 60 + 60);
     await session.beat();
     assert.deepEqual([session.getState().phase, session.getState().today], ['won', TODAY]);
@@ -321,7 +320,7 @@ describe('a note that was renamed', () => {
     assert.equal(session.day.nextBlock('Quick call')?.time, '14:00');
     assert.equal((await store.loadTimer())?.task, 'Quick call');
 
-    await didIt(session);
+    await session.didIt();
     assert.equal(session.getState().progress.timber, 1);
     await session.finish(null, '');
     assert.equal((await noteOf(store, 'Quick call')).done, TODAY);

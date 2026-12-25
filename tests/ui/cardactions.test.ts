@@ -6,7 +6,7 @@ import type { AiProvider } from '../../src/ai/provider.ts';
 import type { Block } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { OPENED_TODAY, PACKING, QUICK, STRONG_DAY, TOMORROW, URGENT, didIt, logged, noteOf, openSession, runIds, settle, writeInNote } from './sessions.ts';
+import { OPENED_TODAY, PACKING, QUICK, STRONG_DAY, TOMORROW, URGENT, logged, noteOf, openSession, runIds, settle, writeInNote } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const block = (taskId: string, time: string, day = TODAY, minutes = 30): Block => ({ day, time, minutes, taskId });
@@ -15,7 +15,7 @@ const block = (taskId: string, time: string, day = TODAY, minutes = 30): Block =
 async function onWinScreen(options: SessionOptions) {
   const opened = await openSession(options);
   opened.session.start();
-  await didIt(opened.session);
+  await opened.session.didIt();
   return opened;
 }
 
