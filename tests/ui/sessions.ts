@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import type { LayoutId, Look } from '../../src/settings.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { MemorySeed } from '../../src/store/memory.ts';
+import { Draft } from '../../src/ui/draft.ts';
 import { FocusSession } from '../../src/ui/session.ts';
 import type { Surroundings } from '../../src/ui/surroundings.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -134,6 +135,8 @@ export interface SessionOptions extends MemorySeed {
   /** A store to open over, in place of one made from the seed. */
   store?: MemoryStore;
   assistant?: AiProvider | null;
+  /** The half typed thought, for several tabs to have the same. */
+  draft?: Draft;
   layout?: LayoutId;
   timerStarted?: (seconds: number) => void;
   /** What was answered about the tidy before this session. */
@@ -170,6 +173,7 @@ export function makeSession(options: SessionOptions = {}) {
       notify: (title) => notices.push(title),
       openTask: () => undefined,
       openNote: () => undefined,
+      draft: options.draft ?? new Draft('', () => undefined),
       saveLook: (look) => {
         plugin.savedLook = look;
       },

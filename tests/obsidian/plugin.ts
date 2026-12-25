@@ -33,9 +33,9 @@ export async function settled(): Promise<void> {
   for (let turn = 0; turn < 20; turn += 1) await settle();
 }
 
-/** The plugin over a vault with these notes. */
-export async function loadPlugin(texts: Record<string, string> = {}, settings: Partial<Settings> = {}) {
-  const app = new StandInApp(texts);
+/** The plugin over a vault with these notes, on a device that may have kept something from before. */
+export async function loadPlugin(texts: Record<string, string> = {}, settings: Partial<Settings> = {}, device?: StandInApp['device']) {
+  const app = new StandInApp(texts, device);
   apps.push(app);
   const plugin = new FocusPlugin(app as unknown as App, MANIFEST);
   /** The same plugin, with what it told Obsidian. */

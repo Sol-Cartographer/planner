@@ -4,12 +4,31 @@ import { sortThoughts } from '../ai/assistant.ts';
 import { leaveWordsOut } from '../core/capture.ts';
 import { cleanWords } from '../core/minitasks.ts';
 import type { RunCard, Task, TaskDraft } from '../core/types.ts';
+import type { Look } from '../settings.ts';
+import type { Store } from '../store/store.ts';
 import { STATUS, closing } from './sessionstate.ts';
+import type { Host } from './sessionstate.ts';
 import { SheetActions } from './sheetactions.ts';
 
 export abstract class ThoughtActions extends SheetActions {
   /** The notes that thoughts in the tray were sent from, because the tray itself holds only their words. */
   private readonly sources = new Map<string, string>();
+  protected readonly unfollowDraft: () => void;
+
+  constructor(store: Store, host: Host, look: Look) {
+    super(store, host, look);
+    this.unfollowDraft = host.draft.follow((draft) => this.set({ draft }));
+  }
+
+  /** For what is typed in a field where a thought is caught, whichever that is. */
+  setDraft(text: string): void {
+    this.host.draft.type(text);
+  }
+
+  /** Catches what stands in that field, which is empty at once. Words that could not be saved are in it again. */
+  async catchDraft(): Promise<void> {
+    await this.host.draft.saveTyped((thought) => this.capture(thought));
+  }
 
   /** Whether sorting the tray gives thoughts a first step and a length, or makes each a task as written. */
   get assisted(): boolean {

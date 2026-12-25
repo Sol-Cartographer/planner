@@ -162,7 +162,18 @@ export class StandInApp {
     },
   };
 
-  constructor(texts: Record<string, string> = {}) {
+  /** What plugins keep on this device, which outlasts a restart. */
+  readonly device: Map<string, unknown>;
+
+  constructor(texts: Record<string, string> = {}, device = new Map<string, unknown>()) {
     this.vault = new StandInVault(texts);
+    this.device = device;
+  }
+
+  loadLocalStorage = (key: string) => this.device.get(key) ?? null;
+
+  saveLocalStorage(key: string, data: unknown): void {
+    if (data === null) this.device.delete(key);
+    else this.device.set(key, data);
   }
 }

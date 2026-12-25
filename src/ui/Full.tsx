@@ -1,5 +1,3 @@
-import { useState } from 'preact/hooks';
-
 import { useSession } from './calm/model.ts';
 import { FullBack } from './FullBack.tsx';
 import { FullLists } from './FullLists.tsx';
@@ -15,7 +13,7 @@ export function Full({ session, hardStop }: { session: FocusSession; hardStop: s
     <div class="full">
       <div class="full__top">
         <Head state={state} session={session} />
-        <QuickCapture onSave={(thought) => session.capture(thought)} />
+        <QuickCapture draft={state.draft} session={session} />
       </div>
 
       <div class="full__board">
@@ -29,16 +27,13 @@ export function Full({ session, hardStop }: { session: FocusSession; hardStop: s
   );
 }
 
-function QuickCapture({ onSave }: { onSave: (thought: string) => Promise<boolean> }) {
-  const [draft, setDraft] = useState('');
-  const submit = async (event: Event) => {
+function QuickCapture({ draft, session }: { draft: string; session: FocusSession }) {
+  const submit = (event: Event) => {
     event.preventDefault();
-    setDraft('');
-    // Words that could not be saved go back into the field, unless something new has been typed there.
-    if (!(await onSave(draft))) setDraft((typed) => typed || draft);
+    void session.catchDraft();
   };
   return (
-    <form class="focus-well full__capture" onSubmit={(event) => void submit(event)}>
+    <form class="focus-well full__capture" onSubmit={submit}>
       <label class="focus-legend" for="focus-quick-capture">
         Catch
       </label>
@@ -49,7 +44,7 @@ function QuickCapture({ onSave }: { onSave: (thought: string) => Promise<boolean
         value={draft}
         placeholder="Anything on your mind"
         autocomplete="off"
-        onInput={(event) => setDraft(event.currentTarget.value)}
+        onInput={(event) => session.setDraft(event.currentTarget.value)}
       />
       <button type="submit" class="focus-key focus-key--accent">
         Catch it

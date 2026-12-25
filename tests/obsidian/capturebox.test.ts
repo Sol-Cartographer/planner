@@ -43,6 +43,7 @@ describe('a caught thought', () => {
     await Setting.last.press();
     assert.equal(Modal.open.length, 1);
     assert.match(Setting.last.desc, /could not be saved/);
+    assert.equal(Setting.last.typed, 'Call mum');
 
     app.vault.create = create;
     await Setting.last.press();
@@ -50,56 +51,67 @@ describe('a caught thought', () => {
     assert.ok(app.vault.texts.has('Focus/tasks/Call mum.md'));
   });
 
-  it('is in the next box when this one was closed before it was saved', async () => {
-    const { run } = await loadPlugin();
-    await run('Catch a thought');
-    Setting.last.type('Call mum');
-    Modal.open[0]?.close();
-    await settled();
-    await run('Catch a thought');
-    assert.equal(Setting.last.typed, 'Call mum');
-    assert.match(Setting.last.desc, /not saved yet/);
-  });
-
-  it('is still kept when another could not be saved after it', async () => {
-    const { run, openAddress, app } = await loadPlugin();
-    app.vault.create = async () => Promise.reject(new Error('The disk is full.'));
-    const close = async () => {
-      Modal.open[0]?.close();
-      await settled();
-    };
-    await run('Catch a thought');
-    Setting.last.type('Call mum');
-    await close();
-    await openAddress({ capture: 'Water the plants' });
-    await close();
-
-    const kept: string[] = [];
-    for (let box = 0; box < 2; box += 1) {
-      await run('Catch a thought');
-      kept.push(Setting.last.typed);
-      Setting.last.type('');
-      await close();
-    }
-    assert.deepEqual(kept, ['Water the plants', 'Call mum']);
-  });
-
-  it('is not handed to the next box once it was saved, also when this one was closed meanwhile', async () => {
-    const { run } = await loadPlugin();
-    await run('Catch a thought');
-    Setting.last.type('Call mum');
-    const saving = Setting.last.press();
-    Modal.open[0]?.close();
-    await saving;
-    await run('Catch a thought');
-    assert.equal(Setting.last.typed, '');
-  });
-
-  it('is not lost when it came with an address and could not be saved', async () => {
+  it('that came with an address and could not be saved is in the box', async () => {
     const { openAddress, app } = await loadPlugin();
     app.vault.create = async () => Promise.reject(new Error('The disk is full.'));
     await openAddress({ capture: 'Call mum' });
     assert.equal(Modal.open.length, 1);
     assert.equal(Setting.last.typed, 'Call mum');
+  });
+
+  it('that came with an address is kept on the device until it is saved, however long the tab takes to open', async () => {
+    const { openAddress, app } = await loadPlugin();
+    app.workspace.revealLeaf = () => new Promise(() => undefined);
+    await openAddress({ capture: 'Call mum' });
+    assert.deepEqual([...app.device.values()], ['Call mum']);
+  });
+});
+
+describe('a half typed thought', () => {
+  /** Types in the box, and closes it. */
+  async function typeAndClose(run: (command: string) => Promise<void>, text: string): Promise<void> {
+    await run('Catch a thought');
+    Setting.last.type(text);
+    Modal.open[0]?.close();
+    await settled();
+  }
+
+  it('is in the next box, which says that it is not saved yet, and on the screen of an open tab', async () => {
+    const { run, session } = await loadPlugin();
+    await run('Open');
+    await typeAndClose(run, 'Call mu');
+    assert.equal(session().getState().draft, 'Call mu');
+    session().setDraft('Call mum');
+    await run('Catch a thought');
+    assert.equal(Setting.last.typed, 'Call mum');
+    assert.match(Setting.last.desc, /not saved yet/);
+  });
+
+  it('is still there when Obsidian is started again, and becomes no task by itself', async () => {
+    const before = await loadPlugin();
+    await typeAndClose(before.run, 'Call mu');
+    const { run, session, app } = await loadPlugin({}, {}, before.app.device);
+    await run('Open');
+    assert.equal(session().getState().draft, 'Call mu');
+    assert.equal(app.vault.texts.has('Focus/tasks/Call mu.md'), false);
+  });
+
+  it('is gone from the device once it is saved, also when the box was closed meanwhile', async () => {
+    const { run, app } = await loadPlugin();
+    await run('Catch a thought');
+    Setting.last.type('Call mum');
+    const saving = Setting.last.press();
+    Modal.open[0]?.close();
+    await saving;
+    assert.ok(app.vault.texts.has('Focus/tasks/Call mum.md'));
+    assert.equal(app.device.size, 0);
+  });
+
+  it('stands beside one that could not be saved', async () => {
+    const { run, openAddress, app } = await loadPlugin();
+    await typeAndClose(run, 'Water the pl');
+    app.vault.create = async () => Promise.reject(new Error('The disk is full.'));
+    await openAddress({ capture: 'Call mum' });
+    assert.equal(Setting.last.typed, 'Call mum · Water the pl');
   });
 });

@@ -28,6 +28,7 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { LayoutId, Look, PartsLook } from '../src/settings.ts';
 import { MemoryStore } from '../src/store/memory.ts';
 import { App } from '../src/ui/App.tsx';
+import { Draft } from '../src/ui/draft.ts';
 import { lookFromText } from '../src/ui/looktext.ts';
 import { PARTS } from '../src/ui/lookwords.ts';
 import { FocusSession } from '../src/ui/session.ts';
@@ -82,6 +83,7 @@ const session = new FocusSession(
     notify: (title, body) => console.info(`[notify] ${title}: ${body}`),
     openTask: (id) => console.info(`[open note] ${id}`),
     openNote: (path) => console.info(`[open note] ${path}`),
+    draft: new Draft('', () => undefined),
     saveLook: () => undefined,
     assistant: () => null,
     timerStarted: (seconds) => console.info(`[timer started] ${seconds}s`),

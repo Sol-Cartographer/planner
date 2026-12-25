@@ -3,9 +3,10 @@ import { describe, it } from 'node:test';
 
 import type { Task } from '../../src/core/types.ts';
 import type { LayoutId } from '../../src/settings.ts';
+import { Draft } from '../../src/ui/draft.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { drawFocus } from './drawn.ts';
-import { PACKING, QUICK, URGENT, noteOf, openSession, renameNote, settle } from './sessions.ts';
+import { OPENED_TODAY, PACKING, QUICK, StubbornStore, URGENT, noteOf, openSession, renameNote, settle } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const TITLE = 'focus-edit-title';
@@ -114,6 +115,48 @@ describe('what is typed on the win screen', () => {
     await session.keep(null, 'Page two.');
     await win(session);
     assert.equal(screen.field(PICK_UP).value, '');
+  });
+});
+
+describe('a half typed thought', () => {
+  const IN_CALM = 'focus-capture-input';
+  const IN_FULL = 'focus-quick-capture';
+
+  async function openCapture(options: SessionOptions) {
+    const opened = await openFocus(options);
+    opened.session.openSheet('capture');
+    await settle();
+    return opened;
+  }
+
+  it('is the same on every screen and in every tab', async () => {
+    const draft = new Draft('', () => undefined);
+    const [one, other] = [await openCapture({ draft }), await openCapture({ draft })];
+    await one.screen.type(IN_CALM, 'Call mu');
+    assert.equal(other.screen.field(IN_CALM).value, 'Call mu');
+    one.session.setMode('full');
+    await settle();
+    assert.equal(one.screen.field(IN_FULL).value, 'Call mu');
+  });
+
+  it('becomes a task only when it is caught, and then leaves the field', async () => {
+    const { session, screen } = await openCapture({});
+    await screen.type(IN_CALM, 'Call mum');
+    session.setMode('full');
+    await settle();
+    assert.equal(session.getState().tasks.length, 0);
+    await screen.press('Catch it');
+    assert.deepEqual(session.getState().tasks.map(({ title }) => title), ['Call mum']);
+    assert.equal(screen.field(IN_FULL).value, '');
+  });
+
+  it('is in the field again when it could not be saved', async () => {
+    const store = new StubbornStore({ progress: OPENED_TODAY });
+    const { screen } = await openCapture({ store });
+    store.refusing = true;
+    await screen.type(IN_CALM, 'Call mum');
+    await screen.press('Save');
+    assert.equal(screen.field(IN_CALM).value, 'Call mum');
   });
 });
 

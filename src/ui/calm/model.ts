@@ -66,12 +66,6 @@ export interface CalmModel {
   /** How long until the next fixed thing today, for example "2 h 10 min until Lunch (13:00)"; null when nothing is ahead. */
   anchor: string | null;
   island: { structures: Structure[]; stars: number; nextLine: string };
-  /** The thought being typed. Held here so that any key on screen can save it, not only the form's own. */
-  capture: {
-    draft: string;
-    setDraft: (text: string) => void;
-    save: () => void;
-  };
   /** What the win screen has collected so far. */
   win: {
     felt: number | null;
@@ -101,13 +95,7 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
   useFocusBackFromSheet(state.sheet !== null, page);
   const [felt, setFelt] = useState<number | null>(null);
   const [pickUp, setPickUp] = useState('');
-  const [draft, setDraft] = useState('');
   const card = session.card;
-  const saveThought = async () => {
-    setDraft('');
-    // Words that could not be saved go back into the field, unless something new has been typed there.
-    if (!(await session.capture(draft))) setDraft((typed) => typed || draft);
-  };
 
   // The win form starts empty for every win.
   useEffect(() => {
@@ -119,7 +107,7 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
   const worked = useWorkedMini(session);
   const runIds = new Set(state.run.map((c) => c.task.id));
   const asked = askedView(state, session);
-  const primary = primaryAction(state, session, card, felt, pickUp, () => void saveThought());
+  const primary = primaryAction(state, session, card, felt, pickUp);
   // The keys offered beside the large one wait with it, because a card that changes its height moves them to where it was.
   const settled = useSettled(state.ready ? primary.kind : null);
 
@@ -150,7 +138,6 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
       stars: stars(state.progress.stone),
       nextLine: nextLine(state.progress.timber),
     },
-    capture: { draft, setDraft, save: () => void saveThought() },
     win: { felt, pickUp, setFelt, setPickUp, finish: settled(() => void session.finish(felt, pickUp)) },
   };
 }

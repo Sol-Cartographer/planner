@@ -7,6 +7,7 @@ import type { TimerKind } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Block, Day, Outside, Progress, Reward, RunCard, Task } from '../core/types.ts';
 import type { Look } from '../settings.ts';
+import type { Draft } from './draft.ts';
 import type { Surroundings } from './surroundings.ts';
 
 export type Mode = 'calm' | 'day' | 'full';
@@ -60,6 +61,8 @@ export interface SessionState {
   showDark: boolean | null;
   look: Look;
   tasks: Task[];
+  /** What stands in the field where a thought is typed. */
+  draft: string;
   tray: string[];
   /** The person's own appointments for `CALENDAR_DAYS` days from today. Every reader picks its day. */
   appointments: Appointment[];
@@ -106,6 +109,8 @@ export interface Host {
   openTask(id: string): void;
   /** Opens any note by its vault path, used for the note a task was sent from. */
   openNote(path: string): void;
+  /** The half typed thought, which the device keeps and every tab shares. */
+  readonly draft: Draft;
   saveLook(look: Look): void;
   /** The configured language model, or null when none is set up. */
   assistant(): AiProvider | null;
@@ -176,6 +181,7 @@ export function unopened(look: Look, now: Date): SessionState {
     showDark: null,
     look,
     tasks: [],
+    draft: '',
     tray: [],
     appointments: [],
     blocks: [],

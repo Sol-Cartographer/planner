@@ -126,6 +126,7 @@ export class FocusSession extends TidyActions {
   /** Stops the countdown. The saved timer stays, so the next opening picks it up. */
   close(): void {
     this.stopTicking();
+    this.unfollowDraft();
     this.listeners.clear();
   }
 

@@ -18,7 +18,7 @@ import { withDefaults } from './settings.ts';
 import type { Settings } from './settings.ts';
 import { NoteStore } from './store/notes.ts';
 import { UnderWay } from './store/underway.ts';
-import type { FocusSession, Mode } from './ui/session.ts';
+import type { FocusSession, Host, Mode } from './ui/session.ts';
 
 /** How often to look for a reminder that has come due. */
 const ALERT_CHECK_MS = 30_000;
@@ -43,22 +43,21 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   private files!: VaultFiles;
   private store!: NoteStore;
   private readonly underWay = new UnderWay();
+  private host!: Host;
   private readonly alertsSent = new Set<string>();
-  /** From boxes that were closed before their thought was saved, for the next box to begin with. */
-  private readonly unsavedThoughts: string[] = [];
 
   override async onload(): Promise<void> {
     await this.readSettings();
     this.files = new VaultFiles(this.app, () => this.config.folder);
     this.store = new NoteStore(this.underWay.counted(this.files), () => toDay(new Date()));
-    const host = createHost(this.app, this.store, this.files, {
+    this.host = createHost(this.app, this.store, this.files, {
       settings: () => this.config,
       manifest: this.manifest,
       saveLook: (look) => void this.updateSettings((settings) => (settings.look = look)),
       saveTidyConsent: (consent) => void this.updateSettings((settings) => (settings.tidy = consent)),
     });
 
-    this.registerView(VIEW_TYPE, (leaf) => new FocusView(leaf, { store: this.store, files: this.files, host, settings: () => this.config }));
+    this.registerView(VIEW_TYPE, (leaf) => new FocusView(leaf, { store: this.store, files: this.files, host: this.host, settings: () => this.config }));
     this.addRibbonIcon('target', 'Open Focus', () => void this.openTab());
     this.addSettingTab(new FocusSettingTab(this.app, this));
     this.addCommands();
@@ -220,10 +219,15 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
   /** `obsidian://focus` opens the planner, with `screen=day` on the Day screen; a thought in `capture=` is caught as if typed there. */
   private async openFromAddress(parameters: ObsidianProtocolData): Promise<void> {
-    if (asksForDay(parameters)) await this.openIn('day');
-    else await this.openTab();
+    const open = () => (asksForDay(parameters) ? this.openIn('day') : this.openTab());
     const thought = thoughtFromAddress(parameters);
-    if (thought !== null && !(await this.catchThought(thought))) this.openCaptureBox(thought);
+    if (thought === null) {
+      await open();
+      return;
+    }
+    // The words are nowhere else, and a tab can take a while to open.
+    const isSaved = await this.host.draft.saveThought(thought, () => open().then(() => this.catchThought(thought)));
+    if (!isSaved) this.openCaptureBox();
   }
 
   private async planCard(): Promise<void> {
@@ -251,10 +255,8 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     }
   }
 
-  private openCaptureBox(unsaved = this.unsavedThoughts.pop() ?? ''): void {
-    const save = (thought: string) => this.catchThought(thought);
-    const handOn = (thought: string) => this.unsavedThoughts.push(thought);
-    new CaptureBox(this.app, save, handOn, unsaved).open();
+  private openCaptureBox(): void {
+    new CaptureBox(this.app, this.host.draft, (thought) => this.catchThought(thought)).open();
   }
 
   /**

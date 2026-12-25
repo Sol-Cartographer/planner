@@ -59,14 +59,14 @@ export function StuckOptions({ onChoose }: { onChoose: (reason: StuckReason) => 
 }
 
 /** One field and a Save key. Catching a thought asks for no decisions. */
-export function CaptureForm({ capture }: { capture: CalmModel['capture'] }) {
+export function CaptureForm({ model: { state, session } }: { model: CalmModel }) {
   const input = useRef<HTMLInputElement>(null);
   // A layout effect focuses the field before the next paint, so typing straight after the press loses nothing.
   useLayoutEffect(() => input.current?.focus(), []);
 
   const submit = (event: Event) => {
     event.preventDefault();
-    capture.save();
+    void session.catchDraft();
   };
 
   return (
@@ -80,10 +80,10 @@ export function CaptureForm({ capture }: { capture: CalmModel['capture'] }) {
           ref={input}
           class="focus-input"
           type="text"
-          value={capture.draft}
+          value={state.draft}
           placeholder="Anything on your mind"
           autocomplete="off"
-          onInput={(event) => capture.setDraft(event.currentTarget.value)}
+          onInput={(event) => session.setDraft(event.currentTarget.value)}
         />
         <button type="submit" class="focus-key focus-key--accent">
           Save
@@ -102,7 +102,7 @@ export function CaptureForm({ capture }: { capture: CalmModel['capture'] }) {
 export function CaptureInPlace({ model }: { model: CalmModel }) {
   return (
     <>
-      <CaptureForm capture={model.capture} />
+      <CaptureForm model={model} />
       <button type="button" class="focus-link focus-capture__close" onClick={() => model.session.closeSheet()}>
         Close
       </button>
@@ -242,7 +242,7 @@ export function CalmSheets({ model }: { model: CalmModel }) {
   if (sheet === 'capture') {
     return (
       <BottomSheet title="Capture" onClose={() => session.closeSheet()}>
-        <CaptureForm capture={model.capture} />
+        <CaptureForm model={model} />
       </BottomSheet>
     );
   }
