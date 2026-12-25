@@ -5,6 +5,9 @@ import WidgetKit
 @main
 struct FocusWidgets: WidgetBundle {
   var body: some Widget {
+    NextWidget()
+    CatchWidget()
+    CatchControl()
     TimerActivity()
   }
 }

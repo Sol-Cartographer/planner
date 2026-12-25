@@ -1,3 +1,4 @@
+import AppIntents
 import FocusKit
 import UIKit
 
@@ -13,7 +14,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
   func application(
     _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    let phone = phone
     UNUserNotificationCenter.current().delegate = phone.pingDelegate
+    // `OpenCapture` asks for it by its type.
+    AppDependencyManager.shared.add(dependency: phone)
     return true
   }
 }
