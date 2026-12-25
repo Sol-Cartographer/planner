@@ -6,14 +6,26 @@ import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core
  * Where Focus keeps its data.
  *
  * The screens and the rules only ever talk to this interface, so the same app
- * runs on an Obsidian vault (`VaultStore`), in the browser preview and in tests
- * (`MemoryStore`), and later against a server.
+ * runs on notes in an Obsidian vault or a plain folder (`NoteStore`), in the browser preview and in
+ * tests (`MemoryStore`), and later against a server.
  */
 export interface Store {
   /** Every task Focus can see, open or finished, from both shelves; one per id. */
   loadTasks(): Promise<Task[]>;
   createTask(draft: TaskDraft, today: Day): Promise<Task>;
-  saveTask(task: Task): Promise<void>;
+  /**
+   * Changes one task. `change` is handed the task as its note says it at that very moment, so nothing
+   * the person wrote there since it was loaded is lost, and only what differs in the answer is written.
+   * Returns the task as it now is, or null when there is no such note; none is made in its place.
+   * A change that gives the same task back writes nothing, which is also how one task is read again.
+   * Rejects when the note could not be read or written, and the note is then as it was.
+   */
+  changeTask(id: string, change: (task: Task) => Task): Promise<Task | null>;
+  /**
+   * Puts the task's note in the trash, where the person can still find it, and gives back the way to
+   * undo that: a function that puts the note back where it was, word for word. Null when there is no such note.
+   */
+  trashTask(id: string): Promise<(() => Promise<void>) | null>;
 
   /** The ids of the task notes on each shelf, so the rules can see which notes are not where their task belongs. */
   loadShelves(): Promise<Shelves>;
@@ -49,7 +61,12 @@ export interface Store {
   changeBlocks(day: Day, today: Day, change: (blocks: Block[]) => readonly Block[]): Promise<Block[]>;
 
   loadProgress(): Promise<Progress>;
-  saveProgress(progress: Progress): Promise<void>;
+  /**
+   * Changes the island and today's energy. `change` is handed them as the note says them at that very
+   * moment, so what another view or device earned meanwhile is never written over. Returns them as
+   * they now are. A change that gives the same back writes nothing.
+   */
+  changeProgress(change: (progress: Progress) => Progress): Promise<Progress>;
 
   /** The timer that was running when the planner was last seen, or null. There is at most one. */
   loadTimer(): Promise<SavedTimer | null>;

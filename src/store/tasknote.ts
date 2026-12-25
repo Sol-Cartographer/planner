@@ -9,13 +9,12 @@
 import { parseDay } from '../core/dates.ts';
 import { DEFAULT_STEP, cleanMinutes, cleanRating } from '../core/tasks.ts';
 import type { Day, Task } from '../core/types.ts';
+import { lineBreakOf, readNote, withBody, withFields } from './frontmatter.ts';
+import type { Fields } from './frontmatter.ts';
 import { readBody, writeBody } from './taskbody.ts';
 
-/** The whole format of a task note is met here, so that a store needs only this file. */
-export { readBody, writeBody };
-
 export interface TaskNote {
-  frontmatter: Record<string, unknown>;
+  frontmatter: Fields;
   body: string;
 }
 
@@ -44,7 +43,7 @@ export function taskToNote(task: Task): TaskNote {
   return {
     frontmatter: {
       title: task.title,
-      why: task.why,
+      why: task.why === '' ? null : task.why,
       step: task.step,
       minutes: task.minutes,
       urgency: task.urgency,
@@ -113,13 +112,9 @@ function readCount(value: unknown): number {
   return Math.max(0, Math.round(readNumber(value) ?? 0));
 }
 
-/**
- * The length somebody gave the task, or null when nobody has. Every note written since tasks could
- * be rated has an `urgency` key, so in a note without one the old default was Focus's own guess.
- */
-function readMinutes(fields: Record<string, unknown>): number | null {
-  const isGuess = !('urgency' in fields) && fields['minutes'] === OLD_GUESSED_MINUTES;
-  return isGuess ? null : cleanMinutes(readNumber(fields['minutes']));
+/** Every note written since tasks could be rated has an `urgency` key, so without one the old default was Focus's own guess. */
+function hasGuessedMinutes(fields: Fields): boolean {
+  return !('urgency' in fields) && fields['minutes'] === OLD_GUESSED_MINUTES;
 }
 
 /**
@@ -131,7 +126,7 @@ function readMinutes(fields: Record<string, unknown>): number | null {
  */
 export function noteToTask(
   id: string,
-  frontmatter: Record<string, unknown> | null,
+  frontmatter: Fields | null,
   body: string,
   today: Day,
 ): Task {
@@ -142,7 +137,7 @@ export function noteToTask(
     title: readText(fields['title']) ?? id,
     why: readText(fields['why']) ?? '',
     step: readText(fields['step']) ?? DEFAULT_STEP,
-    minutes: readMinutes(fields),
+    minutes: hasGuessedMinutes(fields) ? null : cleanMinutes(readNumber(fields['minutes'])),
     urgency: cleanRating(readNumber(fields['urgency'])),
     miniTasks,
     due: readDay(fields['due']),
@@ -162,9 +157,47 @@ export function noteToTask(
   };
 }
 
+/** The task in the text of its note. */
+export function readTask(id: string, text: string, today: Day): Task {
+  const { fields, body } = readNote(text);
+  return noteToTask(id, fields, body, today);
+}
+
+/** A first body, under a blank line as in every new note: right behind the closing `---` it could undo the properties. */
+function framed(body: string, lineBreak: string): string {
+  return body === '' ? '' : `\n${body}\n`.replaceAll('\n', lineBreak);
+}
+
+/** The text of a new note for this task. */
+export function newNote(task: Task): string {
+  const { frontmatter, body } = taskToNote(task);
+  return withFields(framed(body, '\n'), frontmatter);
+}
+
+/**
+ * The note after a change to its task. Only what the change made different is written, so a value
+ * Focus cannot read stays as it was typed. The keys that are missing are added at the same time.
+ */
+export function withTaskChanged(text: string, id: string, today: Day, change: (task: Task) => Task): string {
+  const { fields, body } = readNote(text);
+  const before = noteToTask(id, fields, body, today);
+  const after = change({ ...before });
+  const newBody = body === '' ? framed(writeBody('', after), lineBreakOf(text)) : writeBody(body, after);
+  const was = taskToNote(before).frontmatter;
+  const now = Object.entries(taskToNote(after).frontmatter);
+  if (newBody === body && now.every(([key, value]) => value === was[key])) return text;
+
+  // Beside the new `urgency` key a guessed length would pass for the person's own, so it goes now.
+  const isStale = (key: string) => key === 'minutes' && hasGuessedMinutes(fields);
+  const wanted = now.filter(([key, value]) => value !== was[key] || !(key in fields) || isStale(key));
+  return withFields(withBody(text, newBody), Object.fromEntries(wanted));
+}
+
 /** The title with everything removed that a note name cannot hold, at most `MAX_ID_LENGTH` characters. */
 function noteSafeName(title: string): string {
   const cleaned = title
+    // Obsidian writes accents this way in file names, and an id has to be the name its note gets.
+    .normalize('NFC')
     .replace(UNSAFE_IN_NOTE_NAMES, '')
     .replace(WHITESPACE_RUN, ' ')
     .trim()

@@ -15,7 +15,7 @@ import type { Day } from '../core/types.ts';
  *
  * A month is a dozen notes a year instead of hundreds, and still short enough to read. Before
  * this the log was one note per day, named for the day; those are carried over only when asked.
- * These functions are pure; `VaultStore` does the file work. They only ever add lines: whatever
+ * These functions are pure; `NoteStore` does the file work. They only ever add lines: whatever
  * the person wrote in a log note stays exactly as they wrote it.
  */
 

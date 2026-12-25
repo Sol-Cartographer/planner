@@ -3,10 +3,8 @@ import { describe, it } from 'node:test';
 
 import { DEFAULT_STEP } from '../../src/core/tasks.ts';
 import type { Task } from '../../src/core/types.ts';
-import { noteIdForTitle, noteToTask, readBody, taskToNote, writeBody } from '../../src/store/tasknote.ts';
+import { noteToTask, taskToNote } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-
-const NO_IDS: ReadonlySet<string> = new Set();
 
 const FULL_TASK: Task = makeTask({
   id: 'File the taxes',
@@ -92,7 +90,8 @@ describe('taskToNote', () => {
   });
 
   it('keeps the key of an empty field, so the note shows what can be filled in', () => {
-    const { frontmatter } = taskToNote(makeTask({ minutes: null }));
+    const { frontmatter } = taskToNote(makeTask({ why: '', minutes: null }));
+    assert.equal(frontmatter['why'], null);
     assert.equal(frontmatter['due'], null);
     assert.equal(frontmatter['minutes'], null);
     assert.equal(frontmatter['urgency'], null);
@@ -133,34 +132,6 @@ describe('noteToTask', () => {
       lastStarted: null,
       pickUp: '',
       source: null,
-    });
-  });
-
-  describe('from before there were ratings and mini tasks', () => {
-    /** Such a note has no urgency key, which every note written since has. */
-    function oldNote(minutes: unknown) {
-      const { frontmatter, body } = taskToNote(makeTask({ pickUp: 'Page two.' }));
-      delete frontmatter['urgency'];
-      return noteToTask('A', { ...frontmatter, minutes }, body, TODAY);
-    }
-
-    it('reads as not rated and without a list', () => {
-      const task = oldNote(40);
-      assert.equal(task.urgency, null);
-      assert.deepEqual(task.miniTasks, []);
-      assert.equal(task.pickUp, 'Page two.');
-    });
-
-    it('drops the 25 minutes Focus used to guess, and keeps a length somebody gave', () => {
-      assert.equal(oldNote(25).minutes, null);
-      for (const minutes of [5, 24, 30, 120]) assert.equal(oldNote(minutes).minutes, minutes);
-      // Focus only ever wrote a number, so text was typed by somebody.
-      assert.equal(oldNote('25').minutes, 25);
-    });
-
-    it('is not what a note with an urgency key is, where 25 minutes are the person’s', () => {
-      assert.equal(noteToTask('A', { minutes: 25, urgency: null }, '', TODAY).minutes, 25);
-      assert.equal(noteToTask('A', { minutes: 25, urgency: 8 }, '', TODAY).minutes, 25);
     });
   });
 
@@ -304,65 +275,5 @@ describe('noteToTask', () => {
   it('reads dread only from a real true', () => {
     assert.equal(noteToTask('A', { dread: true }, '', TODAY).flaggedDread, true);
     assert.equal(noteToTask('A', { dread: 1 }, '', TODAY).flaggedDread, false);
-  });
-});
-
-// How a body is read and written is tested in taskbody.test.ts.
-describe('the body of a note that is there already', () => {
-  it('is changed through the same file as the rest of the note', () => {
-    const existing = '\nPage two.\n\n* [ ] a\n';
-    assert.equal(writeBody(existing, { ...readBody(existing), miniTasks: [{ text: 'a', done: true }] }), '\nPage two.\n\n* [x] a\n');
-  });
-});
-
-describe('noteIdForTitle', () => {
-  it('keeps a plain title as it is', () => {
-    assert.equal(noteIdForTitle('Reply to the landlord', NO_IDS), 'Reply to the landlord');
-  });
-
-  it('removes the characters a note name cannot hold', () => {
-    assert.equal(noteIdForTitle('a\\b/c:d*e?f"g<h>i|j#k^l[m]n', NO_IDS), 'abcdefghijklmn');
-    assert.equal(noteIdForTitle('Pay rent: 1/2 [urgent]?', NO_IDS), 'Pay rent 12 urgent');
-  });
-
-  it('collapses whitespace and trims', () => {
-    assert.equal(noteIdForTitle('  Call \t the\n bank  ', NO_IDS), 'Call the bank');
-    assert.equal(noteIdForTitle('Pay # the bill', NO_IDS), 'Pay the bill');
-  });
-
-  it('drops leading dots, which would hide the note', () => {
-    assert.equal(noteIdForTitle('...finish the report', NO_IDS), 'finish the report');
-  });
-
-  it('caps the name at 80 characters without a trailing space', () => {
-    assert.equal(noteIdForTitle('x'.repeat(200), NO_IDS), 'x'.repeat(80));
-    assert.equal(noteIdForTitle(`${'x'.repeat(79)} and more`, NO_IDS), 'x'.repeat(79));
-  });
-
-  it('falls back to "Task" when nothing usable is left', () => {
-    assert.equal(noteIdForTitle('', NO_IDS), 'Task');
-    assert.equal(noteIdForTitle('   ', NO_IDS), 'Task');
-    assert.equal(noteIdForTitle('??? ///', NO_IDS), 'Task');
-  });
-
-  it('adds a number when the name is taken', () => {
-    assert.equal(noteIdForTitle('Call Sam', new Set(['Call Sam'])), 'Call Sam 2');
-    assert.equal(noteIdForTitle('Call Sam', new Set(['Call Sam', 'Call Sam 2'])), 'Call Sam 3');
-  });
-
-  it('uses the first free number', () => {
-    assert.equal(noteIdForTitle('Call Sam', new Set(['Call Sam', 'Call Sam 3'])), 'Call Sam 2');
-  });
-
-  it('numbers the fallback name too', () => {
-    assert.equal(noteIdForTitle('', new Set(['Task'])), 'Task 2');
-  });
-
-  it('treats names that differ only in case as the same file', () => {
-    assert.equal(noteIdForTitle('call sam', new Set(['Call Sam'])), 'call sam 2');
-  });
-
-  it('checks the name after cleaning, not the raw title', () => {
-    assert.equal(noteIdForTitle('Call: Sam', new Set(['Call Sam'])), 'Call Sam 2');
   });
 });

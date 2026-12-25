@@ -10,7 +10,7 @@ import type { Appointment, Block, Day, Energy, Progress, Reward } from '../core/
  *
  * Each is something a person can read and edit in Obsidian, and each is a
  * list of lines so that an Apple Shortcut can add to it by appending one line.
- * These functions are pure; `VaultStore` does the file work.
+ * These functions are pure; `NoteStore` does the file work.
  */
 
 const BULLET = /^\s*[-*]\s+(.*\S)\s*$/;

@@ -14,7 +14,7 @@ import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core
 import { carriedLines, logNoteName, withDayLines, withLogLine } from './lognote.ts';
 import type { Store } from './store.ts';
 import { noteIdForTitle } from './tasknote.ts';
-import { between, blockLine, isSameAppointment, parseBlocks, withDayChanged, withLinesAtEnd } from './vaultnotes.ts';
+import { between, blockLine, isSameAppointment, parseBlocks, parseTray, trayLine, withDayChanged, withLinesAtEnd } from './vaultnotes.ts';
 
 /** What a `MemoryStore` starts with; anything left out starts empty. */
 export interface MemorySeed {
@@ -81,15 +81,28 @@ export class MemoryStore implements Store {
     return copyTask(task);
   }
 
-  /**
-   * Replaces the task with the same id, or adds the task when the id is new. A new task's note
-   * starts on the tasks shelf, and saving never moves a note: only `moveTask` does.
-   */
-  async saveTask(task: Task): Promise<void> {
-    const isKnown = this.tasks.some((existing) => existing.id === task.id);
-    this.tasks = isKnown
-      ? this.tasks.map((existing) => (existing.id === task.id ? copyTask(task) : existing))
-      : [...this.tasks, copyTask(task)];
+  /** Changes the task as it is kept here, never as the caller remembers it. The id cannot be changed, and no note is moved. */
+  async changeTask(id: string, change: (task: Task) => Task): Promise<Task | null> {
+    const kept = this.tasks.find((task) => task.id === id);
+    if (kept === undefined) return null;
+    const changed = copyTask({ ...change(copyTask(kept)), id });
+    this.tasks = this.tasks.map((task) => (task.id === id ? changed : task));
+    return copyTask(changed);
+  }
+
+  /** Takes the task away and remembers its place, so putting it back leaves everything as it was. */
+  async trashTask(id: string): Promise<(() => Promise<void>) | null> {
+    const place = this.tasks.findIndex((task) => task.id === id);
+    const task = this.tasks[place];
+    if (task === undefined) return null;
+    this.tasks = this.tasks.filter((other) => other.id !== id);
+    const wasArchived = this.archived.delete(id);
+    return async () => {
+      const taken = new Set(this.tasks.map((other) => other.id));
+      const back = { ...task, id: taken.has(id) ? noteIdForTitle(id, taken) : id };
+      this.tasks = [...this.tasks.slice(0, place), back, ...this.tasks.slice(place)];
+      if (wasArchived) this.archived.add(back.id);
+    };
   }
 
   async loadShelves(): Promise<Shelves> {
@@ -110,10 +123,9 @@ export class MemoryStore implements Store {
     return [...this.tray];
   }
 
-  /** Adds a thought at the end of the tray. A blank thought is not kept. */
+  /** Adds a thought at the end of the tray, as it would be read from a note: on one line, and a blank one not at all. */
   async addToTray(thought: string): Promise<void> {
-    const trimmed = thought.trim();
-    if (trimmed !== '') this.tray = [...this.tray, trimmed];
+    this.tray = [...this.tray, ...parseTray(trayLine(thought))];
   }
 
   /** Removes the oldest copy of the thought, so a thought captured twice is still there once. */
@@ -149,8 +161,9 @@ export class MemoryStore implements Store {
     return { ...this.progress };
   }
 
-  async saveProgress(progress: Progress): Promise<void> {
-    this.progress = { ...progress };
+  async changeProgress(change: (progress: Progress) => Progress): Promise<Progress> {
+    this.progress = { ...change({ ...this.progress }) };
+    return { ...this.progress };
   }
 
   async loadTimer(): Promise<SavedTimer | null> {

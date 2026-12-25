@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { newSavedTimer } from '../../src/core/timer.ts';
+import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
+import type { Appointment, Block } from '../../src/core/types.ts';
+import type { MemorySeed } from '../../src/store/memory.ts';
+import type { Store } from '../../src/store/store.ts';
+import { TODAY } from '../helpers.ts';
+
+const TOMORROW = '2026-12-16';
+
+const fail = () => {
+  throw new Error('no');
+};
+
+/** What every store promises about everything but tasks: the tray, the days, the island, the timer and the old logs. */
+export function testDaysOfEveryStore(makeStore: (seed?: MemorySeed) => Store): void {
+  it('starts empty', async () => {
+    const store = makeStore();
+    assert.deepEqual(await store.loadTasks(), []);
+    assert.deepEqual(await store.loadTray(), []);
+    assert.deepEqual(await store.loadAppointments(TODAY, TODAY), []);
+    assert.deepEqual(await store.loadBlocks(TODAY, TODAY), []);
+    assert.deepEqual(await store.loadProgress(), DEFAULT_PROGRESS);
+    assert.equal(await store.loadTimer(), null);
+    assert.deepEqual(await store.loadDailyLogs(), []);
+  });
+
+  describe('the tray', () => {
+    it('keeps thoughts in the order they came, each on one line', async () => {
+      const store = makeStore({ tray: ['first'] });
+      await store.addToTray(' second ');
+      await store.addToTray('third\nand  more');
+      assert.deepEqual(await store.loadTray(), ['first', 'second', 'third and more']);
+    });
+
+    it('does not keep a blank thought', async () => {
+      const store = makeStore();
+      await store.addToTray('   ');
+      assert.deepEqual(await store.loadTray(), []);
+    });
+
+    it('lets one copy of a thought go, the oldest', async () => {
+      const store = makeStore({ tray: ['milk', 'call Sam', 'milk'] });
+      await store.removeFromTray('milk');
+      assert.deepEqual(await store.loadTray(), ['call Sam', 'milk']);
+    });
+
+    it('is left alone when the thought is not in it, or there is no tray', async () => {
+      const store = makeStore({ tray: ['milk'] });
+      await store.removeFromTray('bread');
+      assert.deepEqual(await store.loadTray(), ['milk']);
+      await makeStore().removeFromTray('bread');
+    });
+  });
+
+  describe('appointments', () => {
+    const dentist: Appointment = { day: TODAY, time: '09:30', title: 'Dentist', minutes: 45 };
+    const lunch: Appointment = { day: TODAY, time: '12:00', title: 'Lunch with Sam', minutes: null };
+    const bank: Appointment = { day: TOMORROW, time: '10:00', title: 'Bank', minutes: null };
+
+    it('are found by a span of days, the first and the last included', async () => {
+      const store = makeStore({ appointments: [dentist, bank, lunch] });
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), [dentist, lunch]);
+      assert.deepEqual(await store.loadAppointments(TODAY, TOMORROW), [dentist, bank, lunch]);
+      assert.deepEqual(await store.loadAppointments(TOMORROW, TODAY), []);
+    });
+
+    it('can be added and taken out again, one of two that are the same', async () => {
+      const store = makeStore({ appointments: [dentist] });
+      await store.addAppointment(lunch);
+      await store.addAppointment(dentist);
+      await store.removeAppointment(dentist);
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), [lunch, dentist]);
+    });
+
+    it('are the same when only the spaces in their titles differ', async () => {
+      const store = makeStore();
+      await store.addAppointment({ ...dentist, title: 'Dentist,  upstairs' });
+      await store.removeAppointment({ ...dentist, title: 'Dentist, upstairs' });
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), []);
+    });
+
+    it('stay when another one is to go', async () => {
+      const store = makeStore({ appointments: [dentist, lunch] });
+      await store.removeAppointment({ ...dentist, minutes: null });
+      await store.removeAppointment({ ...lunch, day: TOMORROW });
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), [dentist, lunch]);
+    });
+  });
+
+  describe('blocks', () => {
+    const invoice: Block = { day: TODAY, time: '10:00', minutes: 25, taskId: 'Send the invoice' };
+    const tax: Block = { day: TODAY, time: '14:00', minutes: 45, taskId: 'Tax upload' };
+    const later: Block = { day: TOMORROW, time: '09:00', minutes: 60, taskId: 'Tax upload' };
+
+    it('are what a change makes of those the day has, in order of time', async () => {
+      const store = makeStore({ blocks: [tax, later] });
+      const now = await store.changeBlocks(TODAY, TODAY, (blocks) => {
+        assert.deepEqual(blocks, [tax]);
+        return [...blocks, invoice];
+      });
+      assert.deepEqual(now, [invoice, tax]);
+      assert.deepEqual(await store.loadBlocks(TODAY, TOMORROW), [invoice, tax, later]);
+    });
+
+    it('are forgotten for days gone by when a day is changed', async () => {
+      const store = makeStore({ blocks: [{ ...tax, day: '2026-12-14' }, later] });
+      await store.changeBlocks(TOMORROW, TODAY, (blocks) => blocks);
+      assert.deepEqual(await store.loadBlocks('2026-12-14', TOMORROW), [later]);
+    });
+
+    it('stay as they were when a change fails', async () => {
+      const store = makeStore({ blocks: [invoice] });
+      await assert.rejects(store.changeBlocks(TODAY, TODAY, fail));
+      assert.deepEqual(await store.loadBlocks(TODAY, TODAY), [invoice]);
+    });
+  });
+
+  describe('the island', () => {
+    const earned = { ...DEFAULT_PROGRESS, timber: 6, lastOpened: TODAY };
+
+    it('is what a change makes of it as it is kept', async () => {
+      const store = makeStore({ progress: earned });
+      const now = await store.changeProgress((progress) => ({ ...progress, timber: progress.timber + 1 }));
+      assert.deepEqual(now, { ...earned, timber: 7 });
+      assert.deepEqual(await store.loadProgress(), now);
+    });
+
+    it('loses nothing when two rewards are paid at once', async () => {
+      const store = makeStore();
+      const pay = () => store.changeProgress((progress) => ({ ...progress, stone: progress.stone + 1 }));
+      await Promise.all([pay(), pay()]);
+      assert.equal((await store.loadProgress()).stone, 2);
+    });
+
+    it('is a copy, so that altering it alters nothing here, nor the shared default', async () => {
+      const store = makeStore();
+      (await store.loadProgress()).timber = 50;
+      assert.equal((await store.loadProgress()).timber, 0);
+    });
+  });
+
+  describe('the running timer', () => {
+    const start = new Date(`${TODAY}T12:00:00`);
+    const timer = newSavedTimer('Pay', 'start', start, 300, { timber: 1, stone: 0, reason: 'For starting' });
+    const unpaid = newSavedTimer('Tax upload', 'keep-going', start, 1500, null);
+
+    it('takes the place of the one before it', async () => {
+      const store = makeStore({ timer });
+      assert.deepEqual(await store.loadTimer(), timer);
+      await store.saveTimer(unpaid);
+      assert.deepEqual(await store.loadTimer(), unpaid);
+    });
+
+    it('is forgotten when it is cleared, and clearing nothing is not an error', async () => {
+      const store = makeStore({ timer });
+      await store.clearTimer();
+      await store.clearTimer();
+      assert.equal(await store.loadTimer(), null);
+    });
+  });
+
+  describe('logs from before the log was kept by month', () => {
+    const dailyLogs = { '2026-12-14': '- 10:42 started\n', '2026-11-30': '- 08:15 opened\n' };
+
+    it('are listed oldest first, until each is joined to its month', async () => {
+      const store = makeStore({ dailyLogs });
+      assert.deepEqual(await store.loadDailyLogs(), ['2026-11-30', '2026-12-14']);
+      assert.equal(await store.mergeDailyLog('2026-11-30'), true);
+      assert.deepEqual(await store.loadDailyLogs(), ['2026-12-14']);
+    });
+
+    it('are not joined twice, nor when there is none for the day', async () => {
+      const store = makeStore({ dailyLogs });
+      await store.mergeDailyLog('2026-12-14');
+      assert.equal(await store.mergeDailyLog('2026-12-14'), false);
+      assert.equal(await store.mergeDailyLog('2026-12-13'), false);
+    });
+  });
+}

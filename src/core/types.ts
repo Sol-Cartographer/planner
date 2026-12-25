@@ -19,6 +19,11 @@ export type StuckReason = 'unclear' | 'tooBig' | 'scared' | 'noEnergy';
 export interface MiniTask {
   text: string;
   done: boolean;
+  /**
+   * What the person wrote under it in the note, line by line exactly as typed, indentation included.
+   * It goes wherever the mini task goes. Left out when there is nothing.
+   */
+  remarks?: readonly string[];
 }
 
 export interface Task {
