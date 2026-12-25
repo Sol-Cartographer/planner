@@ -13,17 +13,22 @@ export function Module({
   title,
   note,
   glass = false,
+  id,
   children,
 }: {
   title: string;
   note?: string;
   glass?: boolean;
+  /** For one that a key elsewhere leads to. Its heading takes the keyboard then. */
+  id?: string;
   children: ComponentChildren;
 }) {
   return (
-    <section class={`full__module ${glass ? 'focus-glass' : 'focus-well'}`}>
+    <section id={id} class={`full__module ${glass ? 'focus-glass' : 'focus-well'}`}>
       <div class="full__head">
-        <h2 class="full__title">{title}</h2>
+        <h2 class="full__title" tabIndex={id ? -1 : undefined}>
+          {title}
+        </h2>
         {note && <p class="focus-small">{note}</p>}
       </div>
       {children}

@@ -7,6 +7,18 @@ import { ShowMore, useShown } from './lists.tsx';
 import { byReturnDay } from './returning.ts';
 import type { FocusSession, SessionState } from './session.ts';
 
+const PUT_AWAY_ID = 'focus-put-away';
+const WAITING_ID = 'focus-waiting';
+
+/** Takes the page and the keyboard to what is put away, or to what waits on others when there is nothing else. */
+export function goToPutAway(scroller: HTMLElement): void {
+  const list = scroller.querySelector<HTMLElement>(`#${PUT_AWAY_ID}`) ?? scroller.querySelector<HTMLElement>(`#${WAITING_ID}`);
+  if (!list) return;
+  // The browser's own way to bring it into view would move what is around Focus as well.
+  scroller.scrollTop = list.offsetTop;
+  list.querySelector<HTMLElement>('.full__title')?.focus({ preventScroll: true });
+}
+
 /** What is not on today's cards, and where each of it stands. */
 export function FullLists({ state, session }: { state: SessionState; session: FocusSession }) {
   return (
@@ -49,7 +61,7 @@ function WaitingModule({ state, session }: { state: SessionState; session: Focus
   if (waiting.length === 0) return null;
 
   return (
-    <Module title="Waiting on others" note="These cannot be started until what you need arrives.">
+    <Module id={WAITING_ID} title="Waiting on others" note="These cannot be started until what you need arrives.">
       <ul class="full__list">
         {waiting.map((task) => (
           <li class="full__line">
@@ -78,7 +90,7 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
   const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: true, back: 'Back on' }, shown);
 
   return (
-    <Module title="Put away" note="Not in today’s run. Each waits its turn.">
+    <Module id={PUT_AWAY_ID} title="Put away" note="Not in today’s run. Each waits its turn.">
       {groups.map((group) => (
         <div>
           <h3 class="focus-legend">{group.heading}</h3>

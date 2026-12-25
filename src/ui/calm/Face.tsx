@@ -140,7 +140,7 @@ export function Footer({ model, children }: { model: CalmModel; children?: Compo
       {(model.hasPutAway || children) && (
         <p class="focus-foot">
           {model.hasPutAway && (
-            <button type="button" class="focus-link" onClick={() => model.session.setMode('full')}>
+            <button type="button" class="focus-link" onClick={() => model.session.showPutAway()}>
               Put away · see all
             </button>
           )}

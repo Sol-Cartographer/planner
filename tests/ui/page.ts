@@ -18,6 +18,7 @@ export class TestElement extends EventTarget {
   readonly style = { setProperty: () => undefined };
   data: unknown = '';
   value = '';
+  scrollTop = 0;
   /** A test says it, because nothing is laid out. */
   place: Place = { left: 0, top: 0, right: 0, bottom: 0 };
   parentNode: TestElement | null = null;
@@ -47,6 +48,11 @@ export class TestElement extends EventTarget {
   get nextSibling(): TestElement | null {
     const siblings = this.parentNode?.children ?? [];
     return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+
+  /** Nothing is laid out, so how far down it stands is counted in elements. */
+  get offsetTop(): number {
+    return this.ownerDocument.body.everything.indexOf(this);
   }
 
   insertBefore(child: TestElement, next: TestElement | null): TestElement {
@@ -85,10 +91,11 @@ export class TestElement extends EventTarget {
     return other !== null && (other === this || this.contains(other.parentNode));
   }
 
-  /** For a tag, a class or an attribute: `form`, `.focus-sheet`, `[data-keyboard]`, `[aria-pressed="true"]`. */
+  /** For a tag, a class, an id or an attribute: `form`, `.focus-sheet`, `#focus-put-away`, `[data-keyboard]`, `[aria-pressed="true"]`. */
   matches(selector: string): boolean {
-    const [, kind, name = '', value] = /^([.[]?)([\w-]+)(?:="?(\w+)"?)?\]?$/.exec(selector) ?? [];
+    const [, kind, name = '', value] = /^([.#[]?)([\w-]+)(?:="?(\w+)"?)?\]?$/.exec(selector) ?? [];
     if (kind === '') return this.localName === name;
+    if (kind === '#') return this.attributes.get('id') === name;
     if (kind === '.') return (this.attributes.get('class') ?? '').split(' ').includes(name);
     return value === undefined ? this.attributes.has(name) : this.attributes.get(name) === value;
   }

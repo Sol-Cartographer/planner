@@ -136,8 +136,13 @@ export class FocusSession extends TidyActions {
 
   setMode(mode: Mode): void {
     if (mode === 'day' && !this.state.look.parts.day) return;
-    this.set({ mode, sheet: null });
+    this.set({ mode, atPutAway: false, sheet: null });
     if (mode === 'day') void this.readCalendars();
+  }
+
+  /** Opens Full at the tasks that are on no card today. */
+  showPutAway(): void {
+    this.set({ mode: 'full', atPutAway: true, sheet: null });
   }
 
   setLook(look: Look): void {

@@ -54,6 +54,8 @@ export interface SessionState {
   /** The minute of the day it is now. Everything drawn against the clock reads this. */
   minute: number;
   mode: Mode;
+  /** Whether Full begins at what is put away and not at its top. */
+  atPutAway: boolean;
   phase: Phase;
   sheet: Sheet | null;
   /** The task the edit, minis or plan sheet is about. */
@@ -181,6 +183,7 @@ export function unopened(look: Look, now: Date): SessionState {
     today,
     minute: minuteAt(now),
     mode: 'calm',
+    atPutAway: false,
     phase: 'card',
     sheet: null,
     subject: null,

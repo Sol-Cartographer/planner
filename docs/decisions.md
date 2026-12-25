@@ -30,6 +30,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   status or the run has changed, an Undo would undo something else.
 - **The keyboard is never left nowhere by something Focus did, and never taken from what has it outside Focus.**
   Whoever goes by Tab or by ear goes on from where they were, or from the switch at the top.
+- **"Put away · see all" goes to what is put away**, and the keyboard goes along. Full began at its top there too, and on
+  a phone that list is three screens further down.
 - **Nothing a person reads is drawn below 4.5:1, in any theme or state.** Nothing is dimmed while
   the timer runs; a faint key reads as a dead one.
 - **"Another" is not counted as avoidance.** Switching can mean no document, no privacy, no time.

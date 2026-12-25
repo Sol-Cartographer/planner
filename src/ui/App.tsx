@@ -16,13 +16,14 @@ import { BlockSheet } from './BlockSheet.tsx';
 import { Day } from './Day.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { Full } from './Full.tsx';
+import { goToPutAway } from './FullLists.tsx';
 import { GapSheet } from './GapSheet.tsx';
 import { drawKeepingKeyboard, useKeptKeyboard } from './keyboard.ts';
 import { LookSheet } from './LookSheet.tsx';
 import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import { PlanSheet } from './PlanSheet.tsx';
-import type { FocusSession, Mode } from './session.ts';
+import type { FocusSession, SessionState } from './session.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 import { UndoLine } from './UndoLine.tsx';
 
@@ -48,7 +49,7 @@ export function App({ session, hardStop, page, children }: AppProps) {
   const { attributes, style } = appearance(state.look, session.surroundings);
   const focus = useRef<HTMLDivElement>(null);
   useKeptKeyboard(focus);
-  const scroller = useScrollerAtTopOf(state.mode);
+  const scroller = useScrollerAtStartOf(state);
   const tidyOffer = session.tidyQuestion;
   const { subject } = session;
   // The same when the note is renamed, so that what is typed in its sheet stays there.
@@ -102,14 +103,16 @@ export function App({ session, hardStop, page, children }: AppProps) {
 }
 
 /**
- * A ref for the scroller that returns it to its top whenever the mode changes. All modes share the
- * one scroller, and a new screen would open as far down as the last one was left. It runs before
- * the paint, so the new screen is never seen part-way down.
+ * A ref for the scroller that returns it to its top whenever the mode changes, or takes it to the list that
+ * was asked for. All modes share the one scroller, and a new screen would open as far down as the last one
+ * was left. It runs before the paint, so the new screen is never seen part-way down.
  */
-function useScrollerAtTopOf(mode: Mode) {
+function useScrollerAtStartOf({ mode, atPutAway }: SessionState) {
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = 0;
+    if (!scroller.current) return;
+    scroller.current.scrollTop = 0;
+    if (atPutAway) goToPutAway(scroller.current);
   }, [mode]);
   return scroller;
 }
