@@ -24,6 +24,11 @@ final class Page: NSObject, WKNavigationDelegate {
     view.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
   }
 
+  /// Only the page itself is ever shown. A link to anywhere else would take it away, and nothing here leads back.
+  func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+    action.request.url?.path == index.path ? .allow : .cancel
+  }
+
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     teller.pageHasLoaded()
   }
