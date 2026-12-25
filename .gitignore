@@ -1,8 +1,9 @@
 node_modules/
 build/
 .build/
-# `npm run ios` makes it.
+# `npm run ios` makes these.
 ios/Focus.xcodeproj/
+ios/app/Assets.xcassets/AppIcon.appiconset/*.png
 # Who signs the app.
 ios/signing.xcconfig
 .DS_Store
