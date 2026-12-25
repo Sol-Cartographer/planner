@@ -67,6 +67,19 @@ export class FocusView extends ItemView {
     if (!this.session) return;
     const page = this.contentEl.ownerDocument;
     render(h(App, { session: this.session, hardStop: this.context.settings().hardStop, page }), this.contentEl);
+    this.onResize();
+  }
+
+  /**
+   * Tells the stylesheet how much of the pane's foot Obsidian's status bar covers. A theme can have the bar elsewhere, and
+   * a window of its own has none.
+   */
+  override onResize(): void {
+    const pane = this.contentEl.getBoundingClientRect();
+    const bar = this.contentEl.ownerDocument.querySelector('.status-bar')?.getBoundingClientRect();
+    const isAcross = bar !== undefined && bar.left < pane.right && bar.right > pane.left;
+    const isAtFoot = isAcross && bar.top < pane.bottom && bar.top > (pane.top + pane.bottom) / 2;
+    this.contentEl.style.setProperty('--focus-status-bar', `${isAtFoot ? pane.bottom - bar.top : 0}px`);
   }
 
   /** Follows the notes, Obsidian's theme and the tab itself, which can be moved to another window, until it closes. */

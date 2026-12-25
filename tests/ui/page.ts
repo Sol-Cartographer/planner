@@ -3,6 +3,14 @@
  * where, what is listened to, and what has the keyboard.
  */
 
+/** Where something lies in its window. */
+export interface Place {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 /** An element, or a piece of text, which has only `data`. */
 export class TestElement extends EventTarget {
   readonly localName: string;
@@ -10,6 +18,8 @@ export class TestElement extends EventTarget {
   readonly style = { setProperty: () => undefined };
   data: unknown = '';
   value = '';
+  /** A test says it, because nothing is laid out. */
+  place: Place = { left: 0, top: 0, right: 0, bottom: 0 };
   parentNode: TestElement | null = null;
   children: TestElement[] = [];
   // Preact looks whether these are there, to know what an event is called.
@@ -52,6 +62,10 @@ export class TestElement extends EventTarget {
     if (child.contains(page.activeElement)) page.activeElement = page.body;
     this.children = this.children.filter((other) => other !== child);
     child.parentNode = null;
+  }
+
+  getBoundingClientRect(): Place {
+    return this.place;
   }
 
   setAttribute(name: string, value: unknown): void {
@@ -105,6 +119,10 @@ export class TestPage extends EventTarget {
 
   createElementNS(_: string, name: string): TestElement {
     return new TestElement(name, this);
+  }
+
+  querySelector(selector: string): TestElement | null {
+    return this.body.querySelector(selector);
   }
 
   createTextNode(data: string): TestElement {

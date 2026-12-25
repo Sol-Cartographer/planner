@@ -3,7 +3,8 @@ import { beforeEach, describe, it, mock } from 'node:test';
 
 import type { TFile } from 'obsidian';
 
-import { TestPage } from '../ui/page.ts';
+import { TestElement, TestPage } from '../ui/page.ts';
+import type { Place } from '../ui/page.ts';
 import { loadPlugin, settled } from './plugin.ts';
 
 const TWO_TASKS = { 'Focus/tasks/Call mum.md': '', 'Focus/tasks/Tax.md': '' };
@@ -106,5 +107,40 @@ describe('the Focus tab', () => {
     assert.ok(listening() > before);
     await app.workspace.leaves[0]?.view?.close();
     assert.equal(listening(), before);
+  });
+});
+
+describe('what a tab keeps free at its foot for the status bar', () => {
+  const AT_THE_RIGHT: Place = { left: 980, top: 40, right: 1280, bottom: 800 };
+  const BAR: Place = { left: 900, top: 773, right: 1280, bottom: 800 };
+
+  /** An open tab that lies there, in a window whose status bar lies there. */
+  async function openBeside(pane: Place, bar: Place) {
+    const { app } = await openWith(TWO_TASKS);
+    const view = app.workspace.leaves[0]!.view!;
+    const { contentEl } = view;
+    const statusBar = Object.assign(new TestElement('div', contentEl.ownerDocument), { place: bar });
+    statusBar.setAttribute('class', 'status-bar');
+    contentEl.ownerDocument.body.insertBefore(statusBar, null);
+    contentEl.place = pane;
+    view.onResize();
+    return { contentEl, kept: () => contentEl.properties.get('--focus-status-bar') };
+  }
+
+  const places: [string, Place, Place, string][] = [
+    ['is as much as that covers of it', AT_THE_RIGHT, BAR, '27px'],
+    ['is nothing when it lies beside the bar', { ...AT_THE_RIGHT, left: 0, right: 600 }, BAR, '0px'],
+    ['is nothing when it ends above the bar', { ...AT_THE_RIGHT, bottom: 770 }, BAR, '0px'],
+    ['is nothing when a theme has the bar at the top', AT_THE_RIGHT, { ...BAR, top: 45, bottom: 72 }, '0px'],
+    ['is nothing when a theme has the bar at the left', AT_THE_RIGHT, { ...BAR, left: 0, right: 380 }, '0px'],
+  ];
+  for (const [what, pane, bar, room] of places) {
+    it(what, async () => assert.equal((await openBeside(pane, bar)).kept(), room));
+  }
+
+  it('is nothing once it is in a window of its own, which has no bar', async () => {
+    const { contentEl, kept } = await openBeside(AT_THE_RIGHT, BAR);
+    contentEl.moveTo(new TestPage());
+    assert.equal(kept(), '0px');
   });
 });
