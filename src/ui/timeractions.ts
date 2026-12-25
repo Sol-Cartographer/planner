@@ -52,7 +52,7 @@ export abstract class TimerActions extends SessionCore {
       const changed = await this.changeTask(id, (task) => startTask(withWinAnswers(task, felt, pickUp), today));
       if (!changed) return;
       this.log(`kept going on “${changed.after.title}”`);
-      this.beginTimer(id, 'keep-going', KEEP_GOING_SECONDS, rewardForKeepingGoing());
+      this.beginTimer(changed.after.id, 'keep-going', KEEP_GOING_SECONDS, rewardForKeepingGoing());
     });
   }
 

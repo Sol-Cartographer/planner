@@ -109,14 +109,14 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     if (!(await session.capture(draft))) setDraft((typed) => typed || draft);
   };
 
-  // The win form starts empty for every card.
+  // The win form starts empty for every win.
   useEffect(() => {
     setFelt(null);
     setPickUp('');
-  }, [card?.task.id, state.phase]);
+  }, [state.phase]);
   useOnLeaving(session, () => void session.noteAnswers(felt, pickUp));
 
-  const worked = useWorkedMini(state, card);
+  const worked = useWorkedMini(session);
   const runIds = new Set(state.run.map((c) => c.task.id));
   const asked = askedView(state, session);
   const primary = primaryAction(state, session, card, felt, pickUp, () => void saveThought());

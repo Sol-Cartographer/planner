@@ -6,7 +6,7 @@ import type { AiProvider } from '../../src/ai/provider.ts';
 import type { Block } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { OPENED_TODAY, PACKING, QUICK, STRONG_DAY, TOMORROW, URGENT, logged, noteOf, openSession, runIds, settle, writeInNote } from './sessions.ts';
+import { OPENED_TODAY, PACKING, QUICK, RenamesMeanwhile, STRONG_DAY, TOMORROW, URGENT, logged, noteOf, openSession, runIds, settle, writeInNote } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const block = (taskId: string, time: string, day = TODAY, minutes = 30): Block => ({ day, time, minutes, taskId });
@@ -111,6 +111,35 @@ describe('a win screen the app may not come back to', () => {
     const { session, store } = await openSession({ tasks: [QUICK] });
     await session.noteAnswers(4, 'Stopped at page two.');
     assert.equal((await noteOf(store, 'quick')).pickUp, '');
+  });
+});
+
+describe('a note that gets another name just as the win screen is answered', () => {
+  async function onWinScreenRenamed() {
+    const store = new RenamesMeanwhile({ tasks: [URGENT, QUICK], progress: OPENED_TODAY });
+    const { session } = await onWinScreen({ store });
+    store.renameNext(session, 'quick', 'Quick call');
+    return { session, store };
+  }
+
+  it('has its card leave when it is kept for another time', async () => {
+    const { session, store } = await onWinScreenRenamed();
+    await session.keep(null, 'Page two.');
+    assert.equal((await noteOf(store, 'Quick call')).pickUp, 'Page two.');
+    assert.equal(session.card?.task.id, 'urgent');
+  });
+
+  it('goes to the archive when it is finished', async () => {
+    const { session, store } = await onWinScreenRenamed();
+    await session.finish(null, '');
+    assert.deepEqual((await store.loadShelves()).archive, ['Quick call']);
+  });
+
+  it('has the longer timer for “Keep going”', async () => {
+    const { session, store } = await onWinScreenRenamed();
+    await session.keepGoing();
+    await settle();
+    assert.equal((await store.loadTimer())?.task, 'Quick call');
   });
 });
 

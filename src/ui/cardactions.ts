@@ -38,10 +38,11 @@ export abstract class CardActions extends TimerActions {
 
   /** The whole task is finished. */
   finish(felt: number | null, pickUp: string): Promise<void> {
-    return this.withCard(async ({ task: { id } }) => {
+    return this.withCard(async (card) => {
       const { today, phase } = this.state;
-      const changed = await this.changeTask(id, (task) => finishTask(withWinAnswers(task, felt, pickUp), today));
+      const changed = await this.changeTask(card.task.id, (task) => finishTask(withWinAnswers(task, felt, pickUp), today));
       if (!changed) return;
+      const { id } = changed.after;
       // One that was finished on another device meanwhile was paid there.
       const isPaid = !isOpen(changed.before) || (await this.changeProgress((progress) => applyReward(progress, rewardForFinish(changed.before))));
       if (!isPaid) return;
@@ -63,7 +64,7 @@ export abstract class CardActions extends TimerActions {
   keep(felt: number | null, pickUp: string): Promise<void> {
     return this.withCard(async ({ task: { id } }) => {
       const changed = await this.changeTask(id, (task) => withWinAnswers(task, felt, pickUp));
-      if (changed) this.advance(id, STATUS.kept);
+      if (changed) this.advance(changed.after.id, STATUS.kept);
     });
   }
 

@@ -66,6 +66,14 @@ describe('the Focus tab', () => {
     assert.equal(session.card, null);
   });
 
+  it('knows a note by its new name at once, so that nothing typed is saved to one that is gone', async () => {
+    const { vault, fileAt, session } = await openWith({ 'Focus/tasks/Call mum.md': '' });
+    await vault.rename(fileAt('Focus/tasks/Call mum.md'), 'Focus/tasks/Call home.md');
+    await session.minis.add('Call mum', ['Find the number']);
+    assert.match(vault.texts.get('Focus/tasks/Call home.md') ?? '', /- \[ \] Find the number/);
+    assert.equal(session.card?.task.id, 'Call home');
+  });
+
   it('follows the plan', async () => {
     const { vault, fileAt, session } = await openWith({ ...TWO_TASKS, 'Focus/plan.md': '' });
     await vault.process(fileAt('Focus/plan.md'), () => `- ${session.getState().today} 23:00-23:30 [[Tax]]\n`);

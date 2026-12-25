@@ -5,12 +5,12 @@ import { FIRST_TIMER_SECONDS } from '../../../src/core/run.ts';
 import { aboutBeforeWin } from '../../../src/ui/calm/hooks.ts';
 import type { About } from '../../../src/ui/calm/hooks.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
-import { PACKING, openSession, settle } from '../sessions.ts';
+import { PACKING, openSession, renameNote, settle } from '../sessions.ts';
 
 /** Follows the card as a screen does that is drawn each time it is told to look. */
 function watcher(session: FocusSession) {
   let about: About | null = null;
-  return () => (about = aboutBeforeWin(about, session.getState().phase, session.card))?.mini?.words;
+  return () => (about = aboutBeforeWin(about, session))?.mini?.words;
 }
 
 describe('the mini task a win offers to tick', () => {
@@ -21,6 +21,17 @@ describe('the mini task a win offers to tick', () => {
     session.start();
     await session.didIt();
     assert.equal(session.card?.step, 'Weigh the bag');
+    assert.equal(look(), 'Fold the shirts');
+  });
+
+  it('is still that one when the note gets another name', async () => {
+    const { session, store } = await openSession({ tasks: [PACKING] });
+    const look = watcher(session);
+    look();
+    session.start();
+    await session.didIt();
+    await renameNote(store, 'packing', 'Packing');
+    await session.noteRenamed('packing', 'Packing');
     assert.equal(look(), 'Fold the shirts');
   });
 

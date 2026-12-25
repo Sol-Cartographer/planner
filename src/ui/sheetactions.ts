@@ -44,10 +44,12 @@ export abstract class SheetActions extends CardActions {
   /** Saves what was changed on the edit sheet, `shown` being the task as the sheet opened with it. False when it could not be saved. */
   async edit(shown: Task, changes: TaskEdit): Promise<boolean> {
     if (editTask(shown, shown, changes) === shown) return true;
-    if (!(await this.changeTask(shown.id, (task) => editTask(task, shown, changes)))) return false;
+    const changed = await this.changeTask(shown.id, (task) => editTask(task, shown, changes));
+    if (!changed) return false;
+    const { id } = changed.after;
     // Drawn anew, so that a step "I'm stuck" made smaller gives way to the one on the sheet.
-    const run = this.state.run.map((card) => (card.task.id === shown.id ? toCard(card.task, card.role) : card));
-    this.set({ run, ...(this.card?.task.id === shown.id && { status: STATUS.edited }) });
+    const run = this.state.run.map((card) => (card.task.id === id ? toCard(card.task, card.role) : card));
+    this.set({ run, ...(this.card?.task.id === id && { status: STATUS.edited }) });
     return true;
   }
 

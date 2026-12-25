@@ -16,7 +16,7 @@ export function SillCard({ model }: { model: CalmModel }) {
   if (state.phase === 'won') return <Won model={model} card={card} />;
   if (asked) return <Asked model={model} card={card} asked={asked} />;
   // Keyed, so a different card is new content that arrives, not the old words edited in place.
-  return <Card key={card.task.id} model={model} card={card} />;
+  return <Card key={model.session.keyOf(card.task.id)} model={model} card={card} />;
 }
 
 /**

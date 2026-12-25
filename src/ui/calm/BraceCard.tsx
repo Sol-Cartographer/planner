@@ -40,7 +40,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
   const [leavingOff, setLeavingOff] = useState(false);
 
   // The leave-off line starts closed for every win.
-  useEffect(() => setLeavingOff(false), [card?.task.id, state.phase]);
+  useEffect(() => setLeavingOff(false), [state.phase]);
 
   return (
     <section class="brace__card">

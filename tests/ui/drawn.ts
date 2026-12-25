@@ -19,8 +19,14 @@ registerHooks({
   },
 });
 
+/** Nothing on this page has a size, so there is never another one to tell of. */
+class ResizeObserver {
+  observe(): void {}
+  disconnect(): void {}
+}
+
 // Preact makes its elements with the page of the main window, wherever they go.
-Object.assign(globalThis, { document: new TestPage(), HTMLElement: TestElement });
+Object.assign(globalThis, { document: new TestPage(), HTMLElement: TestElement, ResizeObserver });
 // What waits for the next frame would wait for ever here.
 options.requestAnimationFrame = queueMicrotask;
 

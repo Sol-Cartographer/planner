@@ -149,6 +149,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   saved its own copy of a task and wrote over a change made in the note meanwhile. Now every action
   changes the note as it is at that moment, and only the words it is about. A value Focus cannot read
   ("due: next friday") is left as typed.
+- **A task whose note is renamed is still the same task.** What is typed in a sheet about it or on its win screen
+  stays there, and is saved under the new name, also when that save was on its way already.
 - **The free text of a task's note belongs to the person, and Focus never writes it.** The line typed on the win
   screen ("Where do you pick this up?") has its own property, `pick-up`. Until 0.6.0 it was the body of the
   note, and typing it there replaced everything else in it. In a note without the property, a body of one line

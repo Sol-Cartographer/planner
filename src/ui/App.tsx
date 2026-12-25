@@ -41,6 +41,9 @@ export function App({ session, hardStop, page }: { session: FocusSession; hardSt
   useKeptKeyboard(focus);
   const scroller = useScrollerAtTopOf(state.mode);
   const tidyOffer = session.tidyQuestion;
+  const { subject } = session;
+  // The same when the note is renamed, so that what is typed in its sheet stays there.
+  const key = subject && session.keyOf(subject.id);
 
   return (
     <div
@@ -76,9 +79,9 @@ export function App({ session, hardStop, page }: { session: FocusSession; hardSt
         </p>
       )}
 
-      {state.sheet === 'edit' && session.subject && <EditSheet key={session.subject.id} task={session.subject} session={session} />}
-      {state.sheet === 'minis' && session.subject && <MinisSheet key={session.subject.id} task={session.subject} session={session} />}
-      {state.sheet === 'plan' && session.subject && <PlanSheet key={session.subject.id} task={session.subject} session={session} hardStop={hardStop} />}
+      {state.sheet === 'edit' && subject && <EditSheet key={key} task={subject} session={session} />}
+      {state.sheet === 'minis' && subject && <MinisSheet key={key} task={subject} session={session} />}
+      {state.sheet === 'plan' && subject && <PlanSheet key={key} task={subject} session={session} hardStop={hardStop} />}
       {state.sheet === 'gap' && state.gap && <GapSheet gap={state.gap} session={session} />}
       {state.sheet === 'block' && state.blockOpen && <BlockSheet block={state.blockOpen} session={session} />}
       <UndoLine session={session} />

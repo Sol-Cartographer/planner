@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 
-import type { RunCard } from '../../core/types.ts';
-import type { FocusSession, Phase, SessionState } from '../session.ts';
+import type { FocusSession } from '../session.ts';
 import { keyMeaning, takesPress } from './keys.ts';
 import type { KeyMeaning, PrimaryKind } from './keys.ts';
 
@@ -64,21 +63,22 @@ export function useSettled(kind: PrimaryKind | null): (press: () => void) => () 
 
 /** What a card is about: one of its mini tasks, or null for a step that is none. */
 export interface About {
-  id: string;
+  task: number;
   mini: MiniOnCard | null;
 }
 
 /** What the card was about right before its win. "I did it" ticks the mini task on it, and it then shows the next one. */
-export function aboutBeforeWin(last: About | null, phase: Phase, card: RunCard | null): About | null {
+export function aboutBeforeWin(last: About | null, session: FocusSession): About | null {
+  const { card } = session;
   if (!card) return null;
-  const { id } = card.task;
-  if (phase === 'won' && last?.id === id) return last;
+  const task = session.keyOf(card.task.id);
+  if (session.getState().phase === 'won' && last?.task === task) return last;
   // A timer found just ended is won before it was ever drawn. It has ticked nothing, so the card still says what it was about.
-  return { id, mini: card.miniIndex === null ? null : { words: card.step, index: card.miniIndex } };
+  return { task, mini: card.miniIndex === null ? null : { words: card.step, index: card.miniIndex } };
 }
 
-export function useWorkedMini({ phase }: SessionState, card: RunCard | null): MiniOnCard | null {
+export function useWorkedMini(session: FocusSession): MiniOnCard | null {
   const about = useRef<About | null>(null);
-  about.current = aboutBeforeWin(about.current, phase, card);
+  about.current = aboutBeforeWin(about.current, session);
   return about.current?.mini ?? null;
 }

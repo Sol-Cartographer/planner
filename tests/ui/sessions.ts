@@ -97,6 +97,27 @@ export class TellsFirst extends MemoryStore {
   }
 }
 
+/** A store with a note that gets another name while a change to it is on its way, which then fails for want of a file. */
+export class RenamesMeanwhile extends MemoryStore {
+  /** Has the next change to a note find that it is called `to` by now, and the session told of that. */
+  renameNext(session: FocusSession, from: string, to: string): void {
+    this.meanwhile = async () => {
+      this.meanwhile = async () => undefined;
+      await renameNote(this, from, to);
+      await session.noteRenamed(from, to);
+    };
+  }
+
+  private meanwhile = async (): Promise<void> => undefined;
+
+  override async changeTask(...change: Parameters<MemoryStore['changeTask']>) {
+    await this.meanwhile();
+    const changed = await super.changeTask(...change);
+    if (!changed) throw new Error('There is no such file.');
+    return changed;
+  }
+}
+
 /** A store that takes a moment to write the timer, as a vault does. */
 export class SlowTimer extends MemoryStore {
   override async saveTimer(timer: SavedTimer) {

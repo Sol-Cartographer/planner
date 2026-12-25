@@ -14,6 +14,7 @@ import { DayActions } from './dayactions.ts';
 import { MiniActions } from './miniactions.ts';
 import { STATUS, unopened } from './sessionstate.ts';
 import type { Host, SessionState } from './sessionstate.ts';
+import { TaskNames } from './tasknames.ts';
 
 const CANNOT_SAVE = 'That could not be saved just now. Your notes are as they were.';
 const CANNOT_CHANGE = 'Focus cannot change the properties of that note as they are written. Open it and give each one a line of its own.';
@@ -60,9 +61,10 @@ export abstract class SessionCore {
   /** When the card on screen appeared, so the log can say how long Start took. */
   protected cardShownAt: number;
   /** For each note with changes on their way: what it will say once they are answered. */
-  private readonly notes = new Map<string, Promise<Task | null>>();
+  private readonly notes = new Map<string, Promise<Task | null | undefined>>();
   /** The tasks whose card has a press that is still being saved. */
   private readonly pressed = new Set<string>();
+  protected readonly names = new TaskNames();
   private taken: TakenAway | null = null;
   private nextText: string | null = null;
   private nextSaved: Promise<void> = Promise.resolve();
@@ -96,6 +98,11 @@ export abstract class SessionCore {
   /** The card on screen, or null when the run is complete or there is nothing to do. */
   get card(): RunCard | null {
     return this.state.run[this.state.position] ?? null;
+  }
+
+  /** What tells this task from any other for as long as Focus is open, whatever its note is called by then. */
+  keyOf(id: string): number {
+    return this.names.numberOf(id);
   }
 
   /** Puts back what was last taken away. When that cannot be done just now, it is still offered. */
@@ -140,11 +147,17 @@ export abstract class SessionCore {
     return this.state.tasks.find((task) => task.id === id) ?? null;
   }
 
+  /** What a note is called by now that had this name when somebody last looked. */
+  private nameNow(name: string): string {
+    return this.state.tasks.find(({ id }) => this.keyOf(id) === this.keyOf(name))?.id ?? name;
+  }
+
   /**
    * The one way a task changes: at once on the screen, and in its note, which is handed the change and
    * never a copy, so nothing written there is lost. Null when the action must stop there.
    */
-  protected async changeTask(id: string, change: (task: Task) => Task): Promise<Changed | null> {
+  protected async changeTask(name: string, change: (task: Task) => Task): Promise<Changed | null> {
+    const id = this.nameNow(name);
     const held = this.taskById(id);
     let before: Task | null = null;
     const saving = this.inTurn(id, () =>
@@ -155,22 +168,26 @@ export abstract class SessionCore {
     );
     if (held) this.set(this.withTask(change(held)));
     const after = await this.save(saving);
-    return before && after ? { before, after } : null;
+    if (before && after) return { before, after };
+    // Its note may have got another name while this was on its way, and then the change belongs there.
+    const now = this.nameNow(id);
+    return now === id ? null : this.changeTask(now, change);
   }
 
   /**
    * One change to a note at a time, in the order they were pressed. Only the last answer is shown, or a
-   * second tick would vanish for a moment. One that fails leaves the note as the one before it did.
+   * second tick would vanish for a moment. One that fails leaves the note as the one before it did,
+   * unless that has another name by now.
    */
   private async inTurn(id: string, ask: () => Promise<Task | null>): Promise<Task | null> {
     const before = this.notes.get(id) ?? Promise.resolve(this.taskById(id));
     const answer = before.then(ask);
-    const said = answer.catch(() => before);
+    const said = answer.catch(() => (this.taskById(id) ? before : undefined));
     this.notes.set(id, said);
     const task = await said;
     if (this.notes.get(id) === said) {
       this.notes.delete(id);
-      this.showNote(id, task);
+      if (task !== undefined) this.showNote(id, task);
     }
     return answer;
   }
@@ -215,7 +232,9 @@ export abstract class SessionCore {
   protected takeIn(created: readonly Task[]): void {
     const { run, progress, today } = this.state;
     // The app may have told of a new note before the store had answered.
-    const tasks = [...this.state.tasks, ...created.filter((task) => !this.taskById(task.id))];
+    const added = created.filter((task) => !this.taskById(task.id));
+    for (const { id } of added) this.names.isNew(id);
+    const tasks = [...this.state.tasks, ...added];
     this.set({ tasks, run: toppedUp(run, tasks, progress.energy, today) });
   }
 

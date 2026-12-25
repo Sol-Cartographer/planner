@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import type { Task } from '../../src/core/types.ts';
+import type { LayoutId } from '../../src/settings.ts';
+import type { FocusSession } from '../../src/ui/session.ts';
 import { drawFocus } from './drawn.ts';
-import { QUICK, noteOf, openSession, settle } from './sessions.ts';
+import { PACKING, QUICK, URGENT, noteOf, openSession, renameNote, settle } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const TITLE = 'focus-edit-title';
@@ -22,6 +25,13 @@ async function typeInPencil() {
 }
 
 type Opened = Awaited<ReturnType<typeof typeInPencil>>;
+
+/** Goes from the card on screen to its win screen. */
+async function win(session: FocusSession): Promise<void> {
+  session.start();
+  await session.didIt();
+  await settle();
+}
 
 describe('what is typed in a sheet', () => {
   const ways: [string, (opened: Opened) => unknown][] = [
@@ -85,14 +95,92 @@ describe('a sheet that was open when its tab was moved to a window of its own', 
 });
 
 describe('what is typed on the win screen', () => {
+  async function typeAfterWin() {
+    const opened = await openFocus({ tasks: [QUICK, URGENT] });
+    await win(opened.session);
+    await opened.screen.type(PICK_UP, 'Page two.');
+    return opened;
+  }
+
   it('is saved when the app may be left', async () => {
-    const { session, store, screen } = await openFocus({ tasks: [QUICK] });
-    session.start();
-    await session.didIt();
-    await settle();
-    await screen.type(PICK_UP, 'Page two.');
+    const { session, store } = await typeAfterWin();
     session.leave();
     await settle();
     assert.equal((await noteOf(store, 'quick')).pickUp, 'Page two.');
+  });
+
+  it('is not there any more at the next win', async () => {
+    const { session, screen } = await typeAfterWin();
+    await session.keep(null, 'Page two.');
+    await win(session);
+    assert.equal(screen.field(PICK_UP).value, '');
+  });
+});
+
+describe('what is typed about a task whose note gets another name', () => {
+  /** Focus with one task, and the way to rename its note. */
+  async function openWith(task: Task, layout: LayoutId = 'instrument') {
+    const opened = await openFocus({ tasks: [task], layout });
+    const rename = async () => {
+      await renameNote(opened.store, task.id, 'Another name');
+      await opened.session.noteRenamed(task.id, 'Another name');
+      await settle();
+    };
+    return { ...opened, rename, renamed: () => noteOf(opened.store, 'Another name') };
+  }
+
+  it('stays in the pencil, and is saved in that note', async () => {
+    const { screen, rename, renamed } = await openWith(QUICK);
+    await screen.press('Edit this card');
+    await screen.type(TITLE, 'Call Ana');
+    await rename();
+    assert.equal(screen.field(TITLE).value, 'Call Ana');
+    await screen.press('Done');
+    assert.equal((await renamed()).title, 'Call Ana');
+  });
+
+  it('stays among the mini tasks, one that is half typed and one that is reworded', async () => {
+    const { session, screen, rename, renamed } = await openWith(PACKING);
+    await session.openAbout('minis', 'packing');
+    await settle();
+    await screen.type('Add one', 'Find the k');
+    await screen.press('Change “Weigh the bag”');
+    await screen.type('Its words', 'Weigh the big bag');
+    await rename();
+    assert.deepEqual([screen.field('Add one').value, screen.field('Its words').value], ['Find the k', 'Weigh the big bag']);
+    await screen.press('Close');
+    assert.deepEqual((await renamed()).miniTasks.slice(-2).map(({ text }) => text), ['Weigh the big bag', 'Find the k']);
+  });
+
+  it('stays on the plan sheet', async () => {
+    const { session, store, screen, rename } = await openWith(QUICK);
+    await session.openAbout('plan', 'quick');
+    await settle();
+    await screen.type('focus-plan-time', '16:10');
+    await rename();
+    await screen.press('Plan it');
+    assert.match(store.plan, /16:10-16:25 \[\[Another name\]\]/);
+  });
+
+  it('stays on the win screen', async () => {
+    const { session, screen, rename, renamed } = await openWith(QUICK);
+    await win(session);
+    await screen.type(PICK_UP, 'Page two.');
+    await rename();
+    assert.equal(screen.field(PICK_UP).value, 'Page two.');
+    await screen.close();
+    assert.equal((await renamed()).pickUp, 'Page two.');
+  });
+
+  it('stays in the field that the win screen of Brace opens with a key', async ({ mock }) => {
+    const { session, screen, rename } = await openWith(QUICK, 'brace');
+    await win(session);
+    // For a second after the win its keys do nothing.
+    const soon = performance.now() + 1000;
+    mock.method(performance, 'now', () => soon);
+    await screen.press('More to do');
+    await screen.type('focus-brace-pick-up', 'Page two.');
+    await rename();
+    assert.equal(screen.field('focus-brace-pick-up').value, 'Page two.');
   });
 });

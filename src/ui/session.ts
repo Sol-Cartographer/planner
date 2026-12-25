@@ -203,6 +203,7 @@ export class FocusSession extends TidyActions {
   /** The note was renamed: its task keeps its card, its running timer and its blocks. */
   async noteRenamed(from: string, to: string): Promise<void> {
     if (from !== to && this.taskById(from)) {
+      this.names.renamed(from, to);
       const { tasks, run, blocks, blockOpen, subject } = this.state;
       const moved = (block: Block) => (block.taskId === from ? { ...block, taskId: to } : block);
       this.set({

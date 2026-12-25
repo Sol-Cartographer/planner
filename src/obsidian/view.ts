@@ -84,8 +84,10 @@ export class FocusView extends ItemView {
     const inFolder = (path: string | null) => (path === null ? null : this.context.files.pathInFolder(path));
     const report = { before: inFolder(before), after: inFolder(after) };
     if (report.before === null && report.after === null) return;
-    if (this.reports.length === 0) window.setTimeout(() => void this.tellSession(), GATHER_MS);
     this.reports.push(report);
+    // At once, because whatever is saved from now on belongs in the note of that name.
+    if (newsIn([report]).renamed.length > 0) void this.tellSession();
+    else if (this.reports.length === 1) window.setTimeout(() => void this.tellSession(), GATHER_MS);
   }
 
   private async tellSession(): Promise<void> {

@@ -13,6 +13,7 @@ import {
   LATER,
   OPENED_TODAY,
   QUICK,
+  RenamesMeanwhile,
   STRONG_DAY,
   StubbornStore,
   TOMORROW,
@@ -324,6 +325,40 @@ describe('a note that was renamed', () => {
     assert.equal(session.getState().progress.timber, 1);
     await session.finish(null, '');
     assert.equal((await noteOf(store, 'Quick call')).done, TODAY);
+  });
+
+  it('is the same task to the screens as before, and another note that gets the old name is not', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK] });
+    const key = session.keyOf('quick');
+    for (const [from, to] of [['quick', 'Quick call'], ['Quick call', 'quick'], ['quick', 'Call']] as const) {
+      await renameNote(store, from, to);
+      await session.noteRenamed(from, to);
+      assert.equal(session.keyOf(to), key);
+    }
+    await store.createTask({ title: 'quick' }, TODAY);
+    await session.noteChanged('quick');
+    assert.deepEqual(session.getState().tasks.map(({ id }) => id), ['Call', 'quick']);
+    assert.notEqual(session.keyOf('quick'), key);
+  });
+
+  it('gets what was typed when it still had its old name', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK] });
+    await renameNote(store, 'quick', 'Quick call');
+    await session.noteRenamed('quick', 'Quick call');
+    const edit = { title: 'Call Ana', step: QUICK.step, due: '', minutes: QUICK.minutes, urgency: null };
+    assert.equal(await session.edit(QUICK, edit), true);
+    assert.equal((await noteOf(store, 'Quick call')).title, 'Call Ana');
+    assert.equal(session.getState().status, 'Card changed');
+  });
+
+  it('gets what was on its way to its old name', async () => {
+    const store = new RenamesMeanwhile({ tasks: [QUICK], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    store.renameNext(session, 'quick', 'Quick call');
+    assert.equal(await session.minis.add('quick', ['Find the pen']), true);
+    assert.deepEqual((await noteOf(store, 'Quick call')).miniTasks, [{ text: 'Find the pen', done: false }]);
+    assert.deepEqual(session.getState().tasks, await store.loadTasks());
+    assert.equal(session.getState().problem, null);
   });
 
   it('is only read again when it was moved to another folder, and joins when Focus did not know it', async () => {
