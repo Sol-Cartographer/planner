@@ -18,4 +18,7 @@ struct Dress: Codable, Equatable {
     let parts = [16, 8, 0].map { Double(colour >> $0 & 0xFF) / 255 }
     return Color(red: parts[0], green: parts[1], blue: parts[2])
   }
+
+  /// The words on it. Every theme of the page leaves white or black at 7:1 (`CONTRAST_RULES` in `src/ui/themes.ts`).
+  var ink: Color { isDark ? .white : .black }
 }

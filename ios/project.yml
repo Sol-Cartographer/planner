@@ -43,6 +43,8 @@ targets:
       - app
       - shared
       - { path: ../build/ios/page, type: folder }
+    dependencies:
+      - target: FocusWidget
     info:
       properties:
         LSRequiresIPhoneOS: true
@@ -65,3 +67,15 @@ targets:
           Focus shows your appointments beside your plan and plans nothing over them. It never changes your calendar, and nothing
           of it leaves this phone.
         ITSAppUsesNonExemptEncryption: false
+
+  FocusWidget:
+    templates: [OnThePhone]
+    type: app-extension
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: $(FOCUS_ID).widget
+      SKIP_INSTALL: YES
+    sources: [widget, shared]
+    info:
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
