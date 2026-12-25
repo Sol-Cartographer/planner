@@ -1,6 +1,28 @@
 import Foundation
 @testable import FocusKit
 
+/// A folder for one test, which goes with it.
+final class Room: Sendable {
+  let url: URL
+
+  init() throws {
+    url = FileManager.default.temporaryDirectory.appending(path: "focuskit-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+  }
+
+  deinit { try? FileManager.default.removeItem(at: url) }
+
+  func at(_ path: String) -> URL { url.appending(path: path) }
+  func text(_ path: String) -> String? { try? String(contentsOf: at(path), encoding: .utf8) }
+  func remove(_ path: String) throws { try FileManager.default.removeItem(at: at(path)) }
+
+  /// Writes a file as anyone else would, not Focus.
+  func write(_ path: String, _ text: String = "text") throws {
+    try FileManager.default.createDirectory(at: at(path).deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(text.utf8).write(to: at(path))
+  }
+}
+
 extension Bridge {
   /// What the page gets for a call, as JSON with the keys in the order of the alphabet.
   func ask(_ name: String, _ input: Any = NSNull()) async throws -> String {
@@ -14,4 +36,11 @@ extension Bridge {
 extension AsyncStream where Element: Sendable {
   /// What comes next, waiting for it.
   func next() async -> Element? { await first { _ in true } }
+}
+
+extension Notes {
+  /// The notes in a room, as the app has them in its own folder.
+  init(in room: Room, watch: Watch? = nil) {
+    self.init(root: room.url, trash: "Trash", watch: watch)
+  }
 }
