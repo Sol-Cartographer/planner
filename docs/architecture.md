@@ -27,11 +27,13 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 - **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`. It receives
   a `CalmModel` and may arrange things however it likes, but every action it offers is a method
   the session already has. Adding a design means: those two files, its id in `LayoutId`
-  (`src/settings.ts`), a case in `src/ui/App.tsx`, an entry in `src/ui/LookSheet.tsx`, and an
+  (`src/settings.ts`), a case in `src/ui/App.tsx`, an entry in `src/ui/layouts.ts`, and an
   import in `src/styles/index.css`.
-- **Look** is four independent choices: design, colour theme, button shape, font. A theme is
-  eleven colours (`src/ui/themes.ts`) and a test holds every theme to the same contrast rules.
-  Shape and font are applied by `src/styles/options.css`, the one place `!important` is allowed.
+- **Look** is a handful of independent choices: design, colours, button shape, font, text size, and
+  which parts are drawn. A theme is eleven colours, from the list (`src/ui/themes.ts`) or worked out from
+  Obsidian's theme or three of the person's own (`src/ui/madethemes.ts`); tests hold all of them to the same
+  contrast rules. `src/ui/appearance.ts` turns a look into what the root element wears. Shape, font and size
+  are applied by `src/styles/options.css`, the one place `!important` is allowed.
 - **Only `src/main.ts` and `src/obsidian`** import from `obsidian`.
 
 ## What is stored where
@@ -90,3 +92,5 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - A component that subscribes to the session must read its state once after subscribing; the
   session can change between first render and the effect.
 - The preview with sample data hides empty-state problems. Test from `?empty=1`.
+- Text size is CSS `zoom` on the root, so the largest text in a docked sidebar leaves a design 215 px
+  (`src/styles/narrow.css`). Look at `?size=1.3` in a 280 px pane. Safari counts the zoom twice in `cqi` and `cqb`.
