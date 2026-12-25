@@ -56,6 +56,11 @@ export function findMiniTask(task: Task, words: string, index: number): number |
   return nearest;
 }
 
+/** Whether there is a list and all of it is ticked. */
+export function isListDone(task: Task): boolean {
+  return task.miniTasks.length > 0 && nextMiniTask(task) === null;
+}
+
 /** How far along the list is; null for a task without mini tasks. */
 export function miniProgress(task: Task): { done: number; total: number } | null {
   const total = task.miniTasks.length;

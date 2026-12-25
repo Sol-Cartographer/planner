@@ -1,6 +1,7 @@
 /** What the large key, the small keys and the keys offered beside the large one do, and when each is there. */
 
 import { nextTime } from '../../core/comingback.ts';
+import { isListDone } from '../../core/minitasks.ts';
 import { isAvailable } from '../../core/rank.ts';
 import { KEEP_GOING_MINUTES } from '../../core/timer.ts';
 import type { RunCard } from '../../core/types.ts';
@@ -13,7 +14,7 @@ import type { FocusSession, SessionState } from '../session.ts';
  * the rest are what the key does when left to itself.
  */
 export type PrimaryKind = 'catch' | 'back' | RestingKind;
-type RestingKind = 'oneMore' | 'sortTray' | 'capture' | 'start' | 'didIt' | 'moreToDo' | 'gotToIt';
+type RestingKind = 'oneMore' | 'sortTray' | 'capture' | 'start' | 'didIt' | 'moreToDo' | 'allFinished' | 'gotToIt';
 
 /** The one large action on the Calm screen. Its meaning follows what the user is in the middle of. */
 export interface PrimaryAction {
@@ -92,7 +93,7 @@ function restingKind(state: SessionState, card: RunCard | null): RestingKind {
     case 'running':
       return 'didIt';
     case 'won':
-      return 'moreToDo';
+      return isListDone(card.task) ? 'allFinished' : 'moreToDo';
     case 'asked':
       return 'gotToIt';
   }
@@ -131,7 +132,12 @@ export function smallKeys(state: SessionState, card: RunCard | null, canSwitch: 
 /** The words of "Keep going". The hint names the length, so the key never promises an open-ended stretch. */
 export const KEEP_GOING = { label: 'Keep going', hint: `${KEEP_GOING_MINUTES} more minutes on this` } as const;
 
-/** "It is all finished", the way to leave a win that is not the large key. Of a task that comes back it says when that is. */
+/** "More to do", one of the two ways to leave a win. One of them is the large key, and the other stands on the win screen. */
+export function keepAction(session: FocusSession, felt: number | null, pickUp: string): OfferedAction {
+  return { label: 'More to do', hint: 'Keeps it for another time', run: () => void session.keep(felt, pickUp) };
+}
+
+/** "It is all finished", the other one. Of a task that comes back it says when that is. */
 export function finishAction(session: FocusSession, felt: number | null, pickUp: string): OfferedAction {
   const { card } = session;
   const { today } = session.getState();
@@ -200,7 +206,11 @@ export function primaryAction(
     case 'didIt':
       return { kind, label: 'I did it', hint: 'Or let it run to zero', run: () => void session.didIt() };
     case 'moreToDo':
-      return { kind, label: 'More to do', hint: 'Keeps it for another time', run: () => void session.keep(felt, pickUp) };
+      return { kind, ...keepAction(session, felt, pickUp) };
+    case 'allFinished': {
+      const finish = finishAction(session, felt, pickUp);
+      return { kind, ...finish, hint: finish.hint || 'Every mini task is ticked' };
+    }
     case 'gotToIt':
       return { kind, ...ASKED.yes, run: () => void session.gotToIt() };
   }

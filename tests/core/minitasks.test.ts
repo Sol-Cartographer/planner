@@ -6,6 +6,7 @@ import {
   addMiniTasks,
   cleanWords,
   findMiniTask,
+  isListDone,
   miniProgress,
   miniTasksFrom,
   moveMiniTask,
@@ -93,6 +94,17 @@ describe('miniProgress', () => {
   it('is null for a task without mini tasks, which has no list to be along on', () => {
     assert.equal(miniProgress(withList()), null);
   });
+});
+
+describe('isListDone', () => {
+  const cases: [string, MiniTask[], boolean][] = [
+    ['all of it is ticked', [done('a'), done('b')], true],
+    ['one is open', [done('a'), open('b')], false],
+    ['there is none', [], false],
+  ];
+  for (const [when, minis, isDone] of cases) {
+    it(`is ${isDone} when ${when}`, () => assert.equal(isListDone(withList(...minis)), isDone));
+  }
 });
 
 describe('stepFor', () => {

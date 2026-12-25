@@ -13,7 +13,7 @@ export function winTitle({ reward, look }: SessionState): string {
 
 /** Shown after a start: what was earned, and the ways on from here that are not the large key. */
 export function WinPanel({ model }: { model: CalmModel }) {
-  const { state, card, win, island, keepGoing } = model;
+  const { state, card, win, island, keepGoing, primary } = model;
   return (
     <div class="focus-win">
       <span class="focus-legend" role="status">
@@ -41,7 +41,7 @@ export function WinPanel({ model }: { model: CalmModel }) {
         onInput={(event) => win.setPickUp(event.currentTarget.value)}
       />
       <div class="focus-win__ways">
-        <OfferedKey action={win.finish} />
+        <OfferedKey action={primary.kind === 'allFinished' ? win.keep : win.finish} />
         {keepGoing && <OfferedKey action={keepGoing} />}
       </div>
     </div>

@@ -16,7 +16,7 @@ import { useAfterTyping } from '../saving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 import { useEscapeToCloseSheet, useFocusBackFromSheet, useLeavingWithPage, useSettled, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
-import { KEEP_GOING, askedView, finishAction, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
+import { KEEP_GOING, askedView, finishAction, keepAction, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
 import type { AskedView, OfferedAction, PrimaryAction, SmallKey } from './keys.ts';
 
 /**
@@ -67,12 +67,13 @@ export interface CalmModel {
   /** How long until the next fixed thing today, for example "2 h 10 min until Lunch (13:00)"; null when nothing is ahead. */
   anchor: string | null;
   island: { stars: number; nextLine: string };
-  /** What the win screen has collected so far, and the way to leave it that is not the large key. */
+  /** What the win screen has collected so far, and the ways to leave it. */
   win: {
     felt: number | null;
     pickUp: string;
     setFelt: (value: number) => void;
     setPickUp: (text: string) => void;
+    keep: OfferedAction;
     finish: OfferedAction;
   };
 }
@@ -140,7 +141,14 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
       stars: stars(state.progress.stone),
       nextLine: nextLine(state.progress.timber),
     },
-    win: { felt, pickUp, setFelt, setPickUp, finish: whenSettled(finishAction(session, felt, pickUp)) },
+    win: {
+      felt,
+      pickUp,
+      setFelt,
+      setPickUp,
+      keep: whenSettled(keepAction(session, felt, pickUp)),
+      finish: whenSettled(finishAction(session, felt, pickUp)),
+    },
   };
 }
 

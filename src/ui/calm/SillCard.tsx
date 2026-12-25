@@ -174,10 +174,9 @@ function Asked({ model, card, asked }: { model: CalmModel; card: RunCard; asked:
 
 /**
  * The win: one glass band, in the colours the daylight has just carried
- * across the sill. It holds both ways to leave the card: "It is all finished",
- * and the primary action, which here is "More to do" and saves the pick-up line.
- * "Keep going" stands beside them as the one plain key, so that leaving is not
- * the lesser choice.
+ * across the sill. It holds both ways to leave the card, "It is all finished" and
+ * "More to do", of which one is the primary action. "Keep going" stands beside them
+ * as the one plain key, so that leaving is not the lesser choice.
  */
 function Won({ model, card }: { model: CalmModel; card: RunCard }) {
   const { state } = model;

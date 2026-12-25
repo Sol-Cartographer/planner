@@ -173,8 +173,8 @@
 
     /* What a key does stands under its word and not in a sliver beside it. */
     .folio__primary {
-      flex-wrap: wrap;
-      gap: 4px 16px;
+      grid-template-columns: 1fr;
+      gap: 4px;
       padding-block: 14px;
     }
 

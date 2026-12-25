@@ -21,10 +21,11 @@
 
   /* --- Primary action ----------------------------------------------------- */
 
+  /* On a narrow page the hint wraps. Only when its longest word has no room either does the label take a second line. */
   .folio__primary {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(min-content, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 16px;
     width: 100%;
     min-height: 68px;
@@ -33,6 +34,8 @@
     background: var(--accent);
     color: var(--accent-ink);
     font: 700 20px/1.1 var(--font-ui);
+    text-align: left;
+    overflow-wrap: normal;
     transition:
       background-color 60ms linear,
       color 60ms linear;
@@ -42,11 +45,6 @@
   .folio__primary:active {
     background: var(--ink);
     color: var(--body);
-  }
-
-  /* The label keeps its line; on a narrow page it is the hint that wraps. */
-  .folio__primary-label {
-    flex: none;
   }
 
   .folio__primary > .focus-legend {

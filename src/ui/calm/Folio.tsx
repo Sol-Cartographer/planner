@@ -80,7 +80,7 @@ export function Folio({ model }: { model: CalmModel }) {
 
           <div class="folio__side">
             <button type="button" class="folio__primary" onClick={primary.run}>
-              <span class="folio__primary-label">{primary.label}</span>
+              <span>{primary.label}</span>
               <span class="focus-legend">{primary.hint}</span>
             </button>
             {model.notYet && <OfferedKey action={model.notYet} />}

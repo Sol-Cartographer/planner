@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { newSavedTimer } from '../../../src/core/timer.ts';
-import type { Task } from '../../../src/core/types.ts';
+import type { MiniTask, Task } from '../../../src/core/types.ts';
 import type { LayoutId } from '../../../src/settings.ts';
 import { ASKED, KEEP_GOING, finishAction, keyMeaning, offersKeepGoing, offersNotYet, primaryKind, smallKeys, takesPress } from '../../../src/ui/calm/keys.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY } from '../../helpers.ts';
-import { LATER, QUICK, URGENT, openSession as open } from '../sessions.ts';
+import { LATER, PACKING, QUICK, URGENT, openSession as open } from '../sessions.ts';
 import type { SessionOptions } from '../sessions.ts';
 
 /** The session alone, which is all these tests need. */
@@ -99,7 +99,22 @@ describe('a press on the large key', () => {
   });
 });
 
-describe('“It is all finished”', () => {
+describe('the large key of a win', () => {
+  const [charger, shirts] = PACKING.miniTasks as [MiniTask, MiniTask];
+  const lists: [string, MiniTask[], string][] = [
+    ['“More to do” without a list', [], 'moreToDo'],
+    ['“More to do” while something on the list is open', [charger, shirts, { text: 'Weigh the bag', done: false }], 'moreToDo'],
+    ['“It is all finished” once the last one is ticked', [charger, shirts], 'allFinished'],
+  ];
+  for (const [what, miniTasks, kind] of lists) {
+    it(`is ${what}`, async () => {
+      const session = await openSession({ tasks: [{ ...PACKING, miniTasks }] });
+      session.start();
+      await session.didIt();
+      assert.equal(kindOf(session), kind);
+    });
+  }
+
   it('says when a task is back that comes back, and nothing more of any other', async () => {
     const hintFor = async (task: Task) => finishAction(await openSession({ tasks: [task] }), null, '').hint;
     assert.equal(await hintFor({ ...QUICK, comesBack: 'every 3 days' }), 'Comes back on Friday');

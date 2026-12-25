@@ -72,6 +72,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Where the person left off stays in sight while the timer runs**, because that is when it is needed.
 - **"I did it" ticks the mini task on the card**, because that is what the key says. A timer that ran out
   ticks nothing: it does not know.
+- **Once every mini task is ticked, the large key of a win is "It is all finished".** Until then it is "More to do",
+  which loses nothing.
 - **For a second after the large key took on another meaning, a press on it does nothing**, and it does not look dead.
   The press was meant for what the key said before: the second half of a double tap, or on its way as the timer ran
   out. The keys beside it wait too, since they come to lie where it was. The key that saves

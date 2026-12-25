@@ -6,7 +6,7 @@ import type { LayoutId } from '../../src/settings.ts';
 import { LAYOUTS } from '../../src/ui/layouts.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import { drawFocus } from './drawn.ts';
-import { QUICK, TOMORROW, URGENT, noteOf, openSession, settle } from './sessions.ts';
+import { PACKING, QUICK, TOMORROW, URGENT, noteOf, openSession, settle } from './sessions.ts';
 
 async function openFocus(tasks: Task[], layout: LayoutId = 'instrument') {
   const { session, store, clock } = await openSession({ tasks, layout });
@@ -60,6 +60,38 @@ it('a finish leaves what is typed in the pencil at that moment, and the pencil l
   await screen.press('Done');
   const { title, due, lastDone } = await noteOf(store, 'quick');
   assert.deepEqual({ title, due, lastDone }, { title: 'Call Ana', due: '2027-01-15', lastDone: `${TODAY}T12:00:00` });
+});
+
+describe('“It is all finished” on the large key', () => {
+  it('does nothing for a second when the last tick came with the win, and then finishes', async ({ mock }) => {
+    const { session, screen } = await openFocus([{ ...PACKING, miniTasks: PACKING.miniTasks.slice(0, 2) }]);
+    session.start();
+    await session.didIt();
+    await settle();
+    const large = () => screen.page().body.querySelector('.instrument__start')!;
+    assert.match(large().textContent, /It is all finished/);
+    large().dispatchEvent(new Event('click'));
+    await settle();
+    assert.equal(session.getState().phase, 'won');
+
+    const soon = performance.now() + 1000;
+    mock.method(performance, 'now', () => soon);
+    large().dispatchEvent(new Event('click'));
+    await settle();
+    assert.equal(session.getState().tasks[0]?.done, TODAY);
+  });
+
+  it('leaves “More to do” among the other ways on', async ({ mock }) => {
+    const { session, store, screen } = await openFocus([{ ...PACKING, miniTasks: PACKING.miniTasks.slice(0, 1) }]);
+    session.start();
+    await session.didIt();
+    await settle();
+    const soon = performance.now() + 1000;
+    mock.method(performance, 'now', () => soon);
+    await screen.press('More to doKeeps it for another time');
+    assert.equal(session.getState().status, 'Kept for later');
+    assert.equal((await noteOf(store, 'packing')).done, null);
+  });
 });
 
 describe('“Done today”', () => {
