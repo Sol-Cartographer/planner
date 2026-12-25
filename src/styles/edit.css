@@ -60,6 +60,11 @@
     margin-left: -6px;
   }
 
+  /* What gets the keyboard is scrolled to between the sheet's head and the foot, and not to behind one of them. */
+  .focus-sheet__panel:has(.focus-edit__foot) {
+    scroll-padding-block: 88px;
+  }
+
   /*
    * Done stays at the foot of the sheet while the rest scrolls under it, so the way out is always in sight.
    * The foot covers the panel's own padding, and carries the colour of its lower edge.
