@@ -269,6 +269,15 @@
     font: 600 17px/1.25 var(--font-ui);
   }
 
+  /* The title is a key as tall as any. It gives the height back above and below, so the card is no taller. */
+  .full__card-title > .full__open {
+    margin-block: -11px;
+  }
+
+  .full__card-title .full__strong {
+    font: inherit;
+  }
+
   .full__card-step {
     font-size: 14px;
     line-height: 1.45;
@@ -308,7 +317,6 @@
     border-top: 1px solid var(--rule);
   }
 
-  .full__line > div,
   .full__open {
     display: flex;
     flex-direction: column;
@@ -362,7 +370,7 @@
 
   .full__time-row {
     display: flex;
-    gap: 14px;
+    gap: 2px 14px;
     font-size: 15px;
     line-height: 1.3;
   }
@@ -373,6 +381,16 @@
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  .full__kind {
+    margin-left: auto;
+  }
+
+  .full__whole-day {
+    position: relative;
+    align-self: flex-start;
+    margin: -10px 0 -8px -6px;
   }
 
   .full__add-time {

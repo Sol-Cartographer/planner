@@ -1,5 +1,6 @@
 import { CaptureInPlace, EnergyPicker, ModeSwitch, OfferedKey, SecondaryActions, StuckOptions } from '../parts.tsx';
 import { Brand, Face, Footer } from './Face.tsx';
+import { PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
 /**
@@ -12,6 +13,7 @@ import type { CalmModel } from './model.ts';
  */
 export function Instrument({ model }: { model: CalmModel }) {
   const { state, session, primary, runSize } = model;
+  const { parts } = state.look;
 
   return (
     <div class="instrument">
@@ -22,8 +24,10 @@ export function Instrument({ model }: { model: CalmModel }) {
             Look
           </button>
         </div>
-        <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
+        <ModeSwitch mode={state.mode} day={parts.day} onChange={(mode) => session.setMode(mode)} />
       </header>
+
+      <PlannedNow model={model} />
 
       <section class="focus-glass instrument__display">
         {state.sheet === 'stuck' ? (
@@ -45,15 +49,17 @@ export function Instrument({ model }: { model: CalmModel }) {
         )}
       </section>
 
-      <div class="instrument__energy">
-        <div class="instrument__legend-row focus-legend">
-          <span>Energy today</span>
-          <span>{runSize}</span>
+      {parts.energy && (
+        <div class="instrument__energy">
+          <div class="instrument__legend-row focus-legend">
+            <span>Energy today</span>
+            <span>{runSize}</span>
+          </div>
+          <div class="focus-well">
+            <EnergyPicker energy={state.progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
+          </div>
         </div>
-        <div class="focus-well">
-          <EnergyPicker energy={state.progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
-        </div>
-      </div>
+      )}
 
       <div class="focus-well instrument__primary">
         <button type="button" class="focus-key focus-key--accent instrument__start" onClick={primary.run}>

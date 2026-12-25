@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { clockText, elapsedShare, tidyQuestion } from '../../src/ui/format.ts';
+import type { Task } from '../../src/core/types.ts';
+import { DEFAULT_SETTINGS } from '../../src/settings.ts';
+import { clockText, elapsedShare, factsAsked, factsSaid, listLinkText, plannedText, progressText, tidyQuestion } from '../../src/ui/format.ts';
 import type { Timer } from '../../src/ui/session.ts';
+import { TODAY, makeTask } from '../helpers.ts';
 
 const timer = (left: number, total = 300): Timer => ({ total, left, kind: 'start' });
 
@@ -49,6 +52,73 @@ describe('elapsedShare', () => {
     assert.equal(elapsedShare(timer(0)), 1);
     assert.equal(elapsedShare({ total: 1500, left: 750, kind: 'keep-going' }), 0.5);
   });
+});
+
+describe('what is known about a task', () => {
+  const EVERYTHING = DEFAULT_SETTINGS.look.parts;
+  const RATED = makeTask({ minutes: 90, urgency: 8, due: '2026-12-26' });
+  const UNSAID = makeTask({ minutes: null });
+
+  it('is said in a few words, the length first', () => {
+    assert.deepEqual(factsSaid(RATED, EVERYTHING), ['About 1 h 30 min', 'Urgency 8', 'Due 26 Dec']);
+  });
+
+  it('never holds the length the rules assume while nobody has said one', () => {
+    assert.deepEqual(factsSaid(UNSAID, EVERYTHING), []);
+  });
+
+  it('leaves out what the person has switched off, but always the due date they wrote', () => {
+    assert.deepEqual(factsSaid(RATED, { ...EVERYTHING, length: false, urgency: false }), ['Due 26 Dec']);
+  });
+
+  const { length, urgency } = { length: { minutes: 30 }, urgency: { urgency: 5 } };
+  const questions: [string, Partial<Task>, Partial<typeof EVERYTHING>, string | null][] = [
+    ['both when neither is said', {}, {}, 'How long, how urgent?'],
+    ['only the length when that is missing', urgency, {}, 'How long?'],
+    ['only the urgency when that is missing', length, {}, 'How urgent?'],
+    ['nothing once both are said', { ...length, ...urgency }, {}, null],
+    ['nothing about a part that is switched off', {}, { urgency: false }, 'How long?'],
+    ['nothing at all with both switched off', {}, { urgency: false, length: false }, null],
+  ];
+  for (const [what, said, parts, question] of questions) {
+    it(`asks ${what}`, () => assert.equal(factsAsked({ ...UNSAID, ...said }, { ...EVERYTHING, ...parts }), question));
+  }
+});
+
+describe('how far along a list is', () => {
+  const listOf = (done: number, total: number) =>
+    makeTask({ miniTasks: Array.from({ length: total }, (_, place) => ({ text: `Part ${place + 1}`, done: place < done })) });
+
+  const lists: [string, Task, string | null, string][] = [
+    ['no list', makeTask(), null, 'Break it up'],
+    ['one that is begun', listOf(2, 5), '2 of 5 mini tasks', '2 of 5 · see all'],
+    ['one that is not begun, without a nought', listOf(0, 5), '5 mini tasks', 'See all 5'],
+    ['a list of one', listOf(0, 1), '1 mini task', 'See all 1'],
+    ['one that is all ticked', listOf(3, 3), '3 of 3 mini tasks', '3 of 3 · see all'],
+  ];
+  for (const [what, task, progress, link] of lists) {
+    it(`is said for ${what}`, () => {
+      assert.equal(progressText(task), progress);
+      assert.equal(listLinkText(task, false), link);
+    });
+  }
+
+  it('is not said on a card that is only a look', () => {
+    assert.equal(listLinkText(listOf(0, 12), true), 'See all');
+    assert.equal(listLinkText(makeTask(), true), 'Break it up');
+  });
+});
+
+describe('when something is planned', () => {
+  const days: [string, string][] = [
+    [TODAY, 'Planned for 14:00'],
+    ['2026-12-16', 'Planned for Wed 14:00'],
+    ['2026-12-21', 'Planned for Mon 14:00'],
+    ['2026-12-22', 'Planned for 22 Dec 14:00'],
+  ];
+  for (const [day, words] of days) {
+    it(`reads ${words}`, () => assert.equal(plannedText({ day, time: '14:00', minutes: 30, taskId: 'task' }, TODAY), words));
+  }
 });
 
 describe('tidyQuestion', () => {

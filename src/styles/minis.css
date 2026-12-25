@@ -1,0 +1,238 @@
+/* Mini tasks: the tick box, the step on the card that has one, and the sheet with the whole list. */
+
+.focus {
+  /* --- The tick box ------------------------------------------------------- */
+
+  /* As tall as the first line of the words beside it, so the box stands level with them at any size of type. */
+  .focus-tick {
+    --tick-size: 22px;
+
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--tick-size);
+    height: 1lh;
+  }
+
+  /* The real checkbox: unseen, and 44 px to press. Obsidian draws its own box on it, so ours is drawn beside it. */
+  .focus-tick > .focus-tick__input {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    translate: -50% -50%;
+  }
+
+  .focus-tick__box {
+    display: grid;
+    place-items: center;
+    width: var(--tick-size);
+    height: var(--tick-size);
+    border: 1.5px solid var(--text-muted);
+    border-radius: 7px;
+    transition:
+      background-color 90ms ease-out,
+      border-color 90ms ease-out;
+  }
+
+  .focus-tick__box::after {
+    width: 30%;
+    height: 60%;
+    border: solid transparent;
+    border-width: 0 2px 2px 0;
+    content: '';
+    rotate: 45deg;
+    translate: 0 -10%;
+  }
+
+  .focus-tick__input:checked + .focus-tick__box {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .focus-tick__input:checked + .focus-tick__box::after {
+    border-color: currentColor;
+  }
+
+  .focus-tick__input:focus-visible + .focus-tick__box {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  /* --- The step on the card ------------------------------------------------ */
+
+  .focus-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .focus-step__words {
+    min-width: 0;
+  }
+
+  .focus-step__words > span {
+    display: block;
+    animation: focus-next-step 180ms ease-out;
+  }
+
+  /* Small on its line, and as easy to press as any key: the target reaches out of the line above and below. */
+  .focus-list-link {
+    position: relative;
+    flex: none;
+    min-height: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .focus-list-link::after {
+    position: absolute;
+    inset: -16px -6px;
+    content: '';
+  }
+
+  /* On the win screen: what was worked on, and the way to the rest of the list, which goes under it where the words need the width. */
+  .focus-worked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    min-height: 44px;
+    font: 400 15px/1.4 var(--font-ui);
+  }
+
+  .focus-worked > .focus-step {
+    flex: 1 1 160px;
+  }
+
+  .focus-worked > .focus-list-link {
+    margin-left: auto;
+  }
+
+  /* --- The sheet with the list ---------------------------------------------- */
+
+  /* The list scrolls between the sheet's title and the field at its foot, which both stay. */
+  .minis {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .minis__list {
+    position: relative;
+    min-height: 88px;
+    /* Room for the ring of a focused box or key, which the scroller would cut off. */
+    margin: 0 -6px;
+    padding: 0 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .minis__line {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    font: 500 16px/22px var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+
+  .minis__line + .minis__line {
+    border-top: 1px solid var(--rule);
+  }
+
+  /* Level with the first line of the words, whose padding makes one line 44 px to press. */
+  .minis__line > .focus-tick {
+    margin-top: 11px;
+  }
+
+  /* What is ticked is set down: on a long list the eye goes to what is next. */
+  .minis__line .focus-tick__input:checked + .focus-tick__box {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+    color: var(--ink);
+  }
+
+  .minis__words {
+    padding: 11px 0;
+    text-align: left;
+  }
+
+  .minis__line[data-done='true'] > .minis__words {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .minis__words:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* What the note holds under a mini task, line by line. A long remark shows its start. */
+  .minis__remarks {
+    display: -webkit-box;
+    grid-column: 2;
+    margin: -5px 0 11px;
+    overflow: hidden;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .minis__open {
+    padding-top: 2px;
+  }
+
+  .minis__keys {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+    margin-left: -6px;
+  }
+
+  .minis__keys > .focus-link {
+    min-width: 44px;
+    font-size: 14px;
+  }
+
+  .minis__add {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+  }
+
+  /* Obsidian styles every text area. It is one line tall, and grows with what is typed or pasted. */
+  .minis__add > textarea {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    max-height: 132px;
+    padding-block: 12px;
+    border: 0;
+    line-height: 22px;
+    resize: none;
+    field-sizing: content;
+  }
+
+  .minis__add > textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes focus-next-step {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

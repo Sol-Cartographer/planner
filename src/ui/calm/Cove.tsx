@@ -1,6 +1,7 @@
 import { EnergyPicker, ModeSwitch, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { Crossing } from '../scenes.tsx';
 import { Brand, Face, Footer } from './Face.tsx';
+import { PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
 /**
@@ -15,6 +16,7 @@ import type { CalmModel } from './model.ts';
  */
 export function Cove({ model }: { model: CalmModel }) {
   const { state, session, primary } = model;
+  const { parts } = state.look;
 
   return (
     <div class="cove">
@@ -25,8 +27,10 @@ export function Cove({ model }: { model: CalmModel }) {
             Look
           </button>
         </div>
-        <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
+        <ModeSwitch mode={state.mode} day={parts.day} onChange={(mode) => session.setMode(mode)} />
       </header>
+
+      <PlannedNow model={model} />
 
       <section class="cove__card">
         <Crossing elapsed={model.showLine ? model.elapsed : 0} />
@@ -42,10 +46,12 @@ export function Cove({ model }: { model: CalmModel }) {
 
       <SecondaryActions model={model} />
 
-      <div class="cove__energy">
-        <span class="focus-legend">Energy today</span>
-        <EnergyPicker energy={state.progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
-      </div>
+      {parts.energy && (
+        <div class="cove__energy">
+          <span class="focus-legend">Energy today</span>
+          <EnergyPicker energy={state.progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
+        </div>
+      )}
 
       <Footer model={model} />
     </div>

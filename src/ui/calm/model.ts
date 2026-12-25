@@ -3,15 +3,18 @@ import { useEffect, useState } from 'preact/hooks';
 import { anchorText, nextAnchor } from '../../core/anchor.ts';
 import { blocksAsAppointments } from '../../core/dayplan.ts';
 import { nextLine, stars, structures } from '../../core/island.ts';
+import { LIST_DONE_STEP } from '../../core/minitasks.ts';
 import { whyNow } from '../../core/reason.ts';
 import { isAvailable, isOpen } from '../../core/rank.ts';
-import { RUN_SIZE } from '../../core/run.ts';
+import { LOOK_ONLY_SECONDS, RUN_SIZE } from '../../core/run.ts';
 import { KEEP_GOING_MINUTES } from '../../core/timer.ts';
 import type { TimerKind } from '../../core/timer.ts';
-import type { Appointment, RunCard, Structure } from '../../core/types.ts';
+import type { RunCard, Structure } from '../../core/types.ts';
 import type { ClockLook, LayoutId } from '../../settings.ts';
 import { clockText, elapsedShare, minutesText, runSizeText } from '../format.ts';
 import type { FocusSession, SessionState } from '../session.ts';
+import { useEscapeToCloseSheet, useFocusBackFromSheet, useWorkedMini } from './hooks.ts';
+import type { MiniOnCard } from './hooks.ts';
 
 /**
  * What the large key does. `catch` and `back` are borrowed by an open sheet;
@@ -64,8 +67,10 @@ export interface CalmModel {
    * for while it runs. Not for the `asked` phase, where the question's own line takes its place.
    */
   status: string;
-  /** What to call the card's step when a design's own label would be wrong (a Keep going run); null leaves the design's own. */
+  /** What to call the card's step when a design's own label would be wrong; null leaves the design's own. */
   stepLabel: string | null;
+  /** The mini task that was last on this card before the win; null when there was none. */
+  worked: MiniOnCard | null;
   /** The small keys that can do something right now, in the order they are drawn. A key that cannot act is not here. */
   smallKeys: SmallKey[];
   /** Countdown text while running; null when nothing runs or the look asks for no numbers. */
@@ -127,24 +132,10 @@ export function useSession(session: FocusSession): SessionState {
   return state;
 }
 
-/**
- * Escape closes whatever sheet is open. Every sheet, raised from the bottom or
- * drawn in place by a design, is the session's, so listening here covers them all.
- */
-function useEscapeToCloseSheet(session: FocusSession, open: boolean): void {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') session.closeSheet();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [session, open]);
-}
-
 export function useCalm(session: FocusSession, hardStop: string): CalmModel {
   const state = useSession(session);
   useEscapeToCloseSheet(session, state.sheet !== null);
+  useFocusBackFromSheet(state.sheet !== null);
   const [felt, setFelt] = useState<number | null>(null);
   const [pickUp, setPickUp] = useState('');
   const [draft, setDraft] = useState('');
@@ -161,6 +152,7 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     setPickUp('');
   }, [card?.task.id, state.phase]);
 
+  const worked = useWorkedMini(state, card);
   const runIds = new Set(state.run.map((c) => c.task.id));
   const asked = askedView(state, session);
 
@@ -170,7 +162,8 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     card,
     primary: primaryAction(state, session, card, felt, pickUp, () => void saveThought()),
     status: statusLine(state),
-    stepLabel: stepLabel(state),
+    stepLabel: stepLabel(state, card),
+    worked,
     smallKeys: smallKeys(state, card, session.canSwitch),
     clock: state.timer ? clockText(state.timer, state.look.clock) : null,
     showLine: state.look.clock.line,
@@ -182,7 +175,7 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
     putAway: state.tasks.filter((task) => isOpen(task) && !runIds.has(task.id)).length,
-    why: card ? whyNow(card, state.today) : '',
+    why: card ? whyLine(state, card) : '',
     anchor: anchorLine(state, hardStop),
     island: {
       structures: structures(state.progress.timber),
@@ -194,16 +187,16 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
   };
 }
 
-/** The person's own appointments today, in order. */
-export function appointmentsToday(state: SessionState): Appointment[] {
-  return state.appointments.filter(({ day }) => day === state.today).sort((a, b) => a.time.localeCompare(b.time));
+/** With urgency switched off, a rating that is still in the note is no reason to give. */
+function whyLine({ look, today }: SessionState, card: RunCard): string {
+  return whyNow(look.parts.urgency ? card : { ...card, task: { ...card.task, urgency: null } }, today);
 }
 
 /** How long until the next fixed thing: an appointment, something in a connected calendar, a block, or the hard stop. */
 export function anchorLine(state: SessionState, hardStop: string): string | null {
-  const { appointments, outside, blocks, tasks, today, minute } = state;
-  const ahead = [...appointments, ...outside.appointments, ...blocksAsAppointments(blocks, tasks)];
-  const anchor = nextAnchor(ahead, hardStop, today, minute);
+  const { appointments, outside, blocks, tasks, today, minute, look } = state;
+  const planned = look.parts.day ? blocksAsAppointments(blocks, tasks) : [];
+  const anchor = nextAnchor([...appointments, ...outside.appointments, ...planned], hardStop, today, minute);
   return anchor ? anchorText(anchor) : null;
 }
 
@@ -231,16 +224,15 @@ function restingKind(state: SessionState, card: RunCard | null): RestingKind {
 }
 
 /**
- * What the large key does now. While a thought is being typed the largest key
- * must save it; a key that discarded it would be a trap. That can only be
- * promised where the key can be reached. A bottom sheet covers the page, and
- * pressing anything under it closes the sheet without saving, so in those
- * designs the sheet's own Save is the largest key in reach and this one keeps
- * its ordinary words.
+ * What the large key does now. Where stuck and capture are drawn in place the key stays in reach and
+ * serves what is open: while a thought is being typed it saves it, since a large key that discarded it
+ * would be a trap. A bottom sheet covers the key, which then keeps its ordinary words.
  */
 export function primaryKind(state: SessionState, card: RunCard | null): PrimaryKind {
-  if (state.sheet === 'capture') return drawsOwnSheets(state.look.layout) ? 'catch' : restingKind(state, card);
-  if (state.sheet !== null) return 'back';
+  if (drawsOwnSheets(state.look.layout)) {
+    if (state.sheet === 'capture') return 'catch';
+    if (state.sheet === 'stuck') return 'back';
+  }
   return restingKind(state, card);
 }
 
@@ -272,9 +264,21 @@ export function statusLine(state: SessionState): string {
 /** Over the step during a Keep going run: by then the step is where the card began, no longer the only thing asked. */
 export const BEGAN_WITH = 'You began with';
 
+/** Over a step that came up later on a list, which is not the first any more. */
+export const NOW_ONLY_THIS = 'Now, only this';
+
 /** The step's label when a design's own ("First, only this") would be wrong; null when the design's own stands. */
-export function stepLabel(state: SessionState): string | null {
-  return state.phase === 'running' && state.timer?.kind === 'keep-going' ? BEGAN_WITH : null;
+export function stepLabel({ phase, timer }: SessionState, card: RunCard | null): string | null {
+  if (!card) return null;
+  const isKeepingGoing = phase === 'running' && timer?.kind === 'keep-going';
+  const isFromList = card.miniIndex !== null || card.step === LIST_DONE_STEP;
+  if (!isFromList) return isKeepingGoing ? BEGAN_WITH : null;
+  return isKeepingGoing || card.task.miniTasks.some(({ done }) => done) ? NOW_ONLY_THIS : null;
+}
+
+/** Whether the card asks for no more than two minutes of looking. It stays so while that timer runs. */
+export function isOnlyALook(card: RunCard): boolean {
+  return card.dreaded && card.seconds === LOOK_ONLY_SECONDS;
 }
 
 /**

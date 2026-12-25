@@ -1,6 +1,7 @@
 import { EnergyPicker, ModeSwitch, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { Filament } from '../scenes.tsx';
 import { Brand, Face, Footer } from './Face.tsx';
+import { PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
 /**
@@ -13,6 +14,7 @@ import type { CalmModel } from './model.ts';
  */
 export function Lantern({ model }: { model: CalmModel }) {
   const { state, session, primary } = model;
+  const { parts } = state.look;
   const running = state.phase === 'running';
 
   return (
@@ -24,12 +26,16 @@ export function Lantern({ model }: { model: CalmModel }) {
             Look
           </button>
         </div>
-        <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
+        <ModeSwitch mode={state.mode} day={parts.day} onChange={(mode) => session.setMode(mode)} />
       </header>
 
-      <div class="focus-well lantern__energy">
-        <EnergyPicker energy={state.progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
-      </div>
+      {parts.energy && (
+        <div class="focus-well lantern__energy">
+          <EnergyPicker energy={state.progress.energy} onChange={(energy) => void session.setEnergy(energy)} />
+        </div>
+      )}
+
+      <PlannedNow model={model} />
 
       <div class="lantern__stage">
         <div class="lantern__halo" aria-hidden="true" />

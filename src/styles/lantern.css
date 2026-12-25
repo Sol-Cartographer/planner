@@ -131,6 +131,42 @@
     box-shadow: inset 0 1px 3px var(--glass-shade);
   }
 
+  /* Round, like the seal, and burning when ticked. */
+  .lantern .focus-tick__box {
+    border-radius: 50%;
+  }
+
+  .lantern .focus-tick__input:checked + .focus-tick__box {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+
+  @container (max-height: 560px) {
+    .lantern {
+      gap: 8px;
+    }
+
+    .lantern__top {
+      min-height: 50px;
+    }
+
+    .lantern__stage,
+    .lantern__slab {
+      min-height: 0;
+    }
+
+    .lantern__slab {
+      padding: 16px 16px 58px;
+    }
+
+    .lantern .focus-face__title {
+      font-size: 23px;
+    }
+
+    .lantern .focus-face__step {
+      padding: 10px 12px;
+    }
+  }
+
   /* The burning rim. Hidden until the timer runs. */
   .focus-filament {
     position: absolute;

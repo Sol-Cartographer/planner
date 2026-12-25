@@ -117,12 +117,58 @@
     transform: none;
   }
 
+  /* Soft and round as everything here, and cut out of the card's own surface. */
+  .cove .focus-tick__box {
+    border-width: 2px;
+    border-radius: 9px;
+    background: var(--body);
+  }
+
+  .cove .focus-tick__input:checked + .focus-tick__box {
+    background: var(--accent);
+  }
+
   /* --- The waterscape --------------------------------------------------- */
 
   .focus-crossing {
     display: block;
     width: 100%;
     height: 108px;
+  }
+
+  @container (max-height: 560px) {
+    .cove {
+      gap: 8px;
+    }
+
+    .cove__top {
+      min-height: 50px;
+    }
+
+    .cove .focus-crossing {
+      height: 52px;
+    }
+
+    .cove__body {
+      gap: 12px;
+      padding: 8px 16px 14px;
+    }
+
+    .cove .focus-face__title {
+      margin-top: 0;
+      font-size: 23px;
+      line-height: 28px;
+    }
+
+    .cove .focus-face__step {
+      margin-top: 0;
+      padding: 10px 12px;
+    }
+
+    .cove .focus-face__step > p:not(.focus-small) {
+      font-size: 17px;
+      line-height: 22px;
+    }
   }
 
   .focus-crossing__sky {

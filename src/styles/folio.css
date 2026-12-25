@@ -16,17 +16,6 @@
     background: var(--body);
   }
 
-  /*
-   * The first spread is sized from the height of the screen, and a percentage
-   * height cannot reach the scroller through the auto-height column. Making
-   * the scroller a size container gives the page `cqb` to measure it with.
-   * The scroller is as wide as the root, so `cqi` and the width query below
-   * read the same as they do against the root.
-   */
-  &[data-layout='folio'][data-mode='calm'] > .focus__scroll {
-    container-type: size;
-  }
-
   .folio {
     width: min(100%, 600px);
     margin: 0 auto;
@@ -38,9 +27,9 @@
   /* --- The first spread: masthead, rule, card and actions ----------------- */
 
   /*
-   * One screen tall, less a strip at the foot, so the page still opens on a
-   * single card. The strip shows the rule and heading of the next section:
-   * without them nothing says the page goes on, and the Look link is at its end.
+   * One screen tall, less a strip at the foot, so the page still opens on a single card. A percentage
+   * height cannot reach here through the auto-height column, but `cqb` measures the scroller. The strip
+   * shows the rule and heading of the next section: without them nothing says the page goes on.
    */
   .folio__spread {
     --peek: 44px;
@@ -60,11 +49,16 @@
     min-height: 52px;
   }
 
-  /* The right end of the masthead: the tally, then the way into Look on the page's right edge. */
+  /*
+   * The right end of the masthead: the tally, then the ways to the Day and to Look. It goes under the
+   * name only when it cannot have this width.
+   */
   .folio__masthead-end {
     display: flex;
+    flex: 1 1 150px;
     align-items: center;
-    gap: 10px;
+    justify-content: flex-end;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -74,16 +68,22 @@
     text-align: right;
   }
 
-  /*
-   * Set like the footer's links, in the small capitals of the tally beside it, and pulled out by its own
-   * side padding so its word ends on the page's edge. Its 44 px touch target fits inside the masthead's height.
-   */
-  .folio__look {
+  /* Set in the small capitals of the tally beside them. The last is pulled out by its own padding, so its word ends on the page's edge. */
+  .folio__masthead-end > .focus-link {
     flex: none;
-    margin-right: -6px;
+    justify-content: center;
+    min-width: 44px;
     font: 500 11px/1.25 var(--font-mono);
     letter-spacing: 0.1em;
     text-transform: uppercase;
+  }
+
+  .folio__masthead-end > .focus-link:last-child {
+    margin-right: -6px;
+  }
+
+  .folio .focus-planned {
+    margin-block: 0 -20px;
   }
 
   /* Ink, not accent: the accent belongs to the bar and the rule below. */
@@ -151,6 +151,19 @@
   .folio .focus-face__step > p:not(.focus-small) {
     font-size: 20px;
     line-height: 1.4;
+  }
+
+  /* A square ruled by hand, and inked when ticked. */
+  .folio .focus-tick__box {
+    border-color: var(--ink);
+    border-width: 1px;
+    border-radius: 3px;
+  }
+
+  .folio .focus-tick__input:checked + .focus-tick__box {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--body);
   }
 
   /* --- Shared keys, flattened --------------------------------------------- */
@@ -399,6 +412,10 @@
     font: 500 14px/1 var(--font-mono);
   }
 
+  .folio__kind {
+    margin-left: auto;
+  }
+
   /*
    * The way back to a note. The link keeps its 44 px touch target but gives
    * the height back with negative margins, so the line is no taller than its
@@ -430,6 +447,8 @@
    * on the footer's rule.
    */
   .folio .focus-anchor {
+    width: 100%;
+    margin-block: 0;
     padding: 12px 0;
     border-top: 1px solid var(--rule);
     text-align: left;
@@ -454,6 +473,53 @@
   @container (max-width: 359px) {
     .folio__energy {
       padding-top: var(--wrapped-energy-gap);
+    }
+
+    .folio__masthead,
+    .folio__masthead-end {
+      gap: 4px;
+    }
+
+    .folio__tally {
+      letter-spacing: 0.04em;
+    }
+
+    .folio__masthead-end > .focus-link {
+      min-width: 36px;
+      padding: 0 4px;
+    }
+
+    .folio__masthead-end > .focus-link:last-child {
+      margin-right: -4px;
+    }
+  }
+
+  /* --- Panes that are not tall: the whole card in the first screen ---------- */
+
+  @container (max-height: 560px) {
+    .folio__spread {
+      padding-top: 0;
+    }
+
+    .folio__card {
+      padding: 16px 0 12px;
+    }
+
+    .folio .focus-face__title {
+      font-size: 28px;
+    }
+
+    .folio .focus-face__why {
+      font-size: 15px;
+    }
+
+    .folio .focus-face__step > p:not(.focus-small) {
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .folio__primary {
+      min-height: 58px;
     }
   }
 

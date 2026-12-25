@@ -68,7 +68,7 @@
     font-weight: 400;
   }
 
-  /* --- Top bar and the day's appointments --------------------------------- */
+  /* --- Top bar ------------------------------------------------------------- */
 
   .sill__top {
     display: flex;
@@ -86,9 +86,9 @@
   }
 
   /*
-   * The name, with the way into Look hung under it. The link is taken out of the bar's layout, so the bar is no
-   * taller with it and the time anchor keeps its width. Its 44 px target reaches up over the name, which presses
-   * nothing itself, and ends a little inside the bar, so its underline stands clear of the band below.
+   * The name, with the ways to the Day and to Look hung under it. They are taken out of the bar's layout, so
+   * the bar is no taller with them and the time anchor keeps its width. Their 44 px targets reach up over the
+   * name, which presses nothing itself, and end a little inside the bar, clear of the band below.
    */
   .sill__name {
     position: relative;
@@ -96,104 +96,59 @@
     flex: none;
   }
 
-  /* Set like the Look at the foot of the screen, with its word under the first letter of the name, past the lamp. */
-  .sill__name-look {
+  /* The first word stands under the first letter of the name, past the lamp. */
+  .sill__places {
     position: absolute;
     bottom: -15px;
     left: 12px;
+    display: flex;
+  }
+
+  .sill__places > .focus-link {
     align-items: flex-end;
     min-width: 44px;
     font-size: 13px;
+    white-space: nowrap;
   }
 
-  /* The time anchor. A long appointment name wraps to a second line instead of pushing the brand out. */
-  .sill .sill__anchor {
-    gap: 6px;
+  /* The time anchor. A long name wraps instead of pushing the brand out, to three lines and no further. */
+  .sill .focus-anchor {
+    display: -webkit-box;
     min-width: 0;
-    /* A name long enough to wrap to a third line would otherwise touch the top edge of the pane. */
-    padding-block: 6px;
-    /* The link's own side padding, given back so its text ends on the content edge. */
-    margin-right: -6px;
+    margin-block: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
     font: 500 13px/1.3 var(--font-mono);
     text-align: right;
-    text-decoration: none;
     text-wrap: balance;
   }
 
-  .sill__chevron {
-    flex: none;
-    transition: rotate 220ms ease-out;
-  }
-
-  [aria-expanded='true'] > .sill__chevron {
-    rotate: 180deg;
-  }
-
-  .sill__day {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 4px var(--sill-gutter) 16px;
-  }
-
-  .sill__times {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .sill__times > li {
-    display: flex;
-    gap: 14px;
-  }
-
-  .sill__time {
-    flex: none;
-    width: 52px;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sill__add {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-  }
-
-  /* The browser draws this field's clock button, and has to be told which kind of theme it is on. */
-  .sill__add input[type='time'] {
-    flex: none;
-    width: 112px;
-    border: 0;
-    font-family: var(--font-mono);
-    color-scheme: light;
-  }
-
-  &[data-dark='true'] .sill__add input[type='time'] {
-    color-scheme: dark;
-  }
-
-  .sill__add input[type='text'] {
-    flex: 1 1 140px;
-    min-width: 0;
+  .sill .focus-planned {
+    margin-block: -4px;
+    padding: 0 var(--sill-gutter);
   }
 
   /* --- Run rail ----------------------------------------------------------- */
 
+  /* What is known about the card stands at the rail's end, or under the rail where that leaves it no room. */
   .sill__rail {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    column-gap: 12px;
     min-height: 36px;
     padding: 0 var(--sill-gutter);
   }
 
   .sill__segments {
     display: flex;
-    flex: 1;
+    flex: 1 1 56px;
     gap: 4px;
+  }
+
+  .sill .focus-facts {
+    align-self: auto;
   }
 
   /*
@@ -224,12 +179,6 @@
     background: var(--accent);
   }
 
-  .sill__minutes {
-    flex: none;
-    color: var(--muted);
-    font: 500 13px/1 var(--font-mono);
-  }
-
   /* --- Shaded ledge: the task, kept small --------------------------------- */
 
   .sill__ledge {
@@ -241,14 +190,10 @@
   }
 
   .sill__status {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
     min-height: 24px;
     color: var(--muted);
     font-size: 13px;
-    line-height: 1.3;
+    line-height: 24px;
   }
 
   /*
@@ -262,11 +207,6 @@
     margin-block: -10px;
     margin-left: 4px;
     font: inherit;
-  }
-
-  .sill__due {
-    flex: none;
-    font-family: var(--font-mono);
   }
 
   .sill__heading {
@@ -286,6 +226,10 @@
     align-items: center;
     min-height: 44px;
     color: var(--ink);
+  }
+
+  .sill__open > .focus-start-of {
+    --lines: 2;
   }
 
   .sill__open:hover {
@@ -364,6 +308,24 @@
     min-height: 18px;
   }
 
+  .sill .focus-list-link {
+    margin-left: auto;
+    font-size: 13px;
+  }
+
+  .sill .focus-tick {
+    --tick-size: 25px;
+  }
+
+  /* An outline and a flat fill: nothing in this room is raised. */
+  .sill .focus-tick__box {
+    border-radius: 6px;
+  }
+
+  .sill .focus-step {
+    gap: 14px;
+  }
+
   .sill__clock {
     color: var(--text-muted);
     font: 500 13px/1 var(--font-mono);
@@ -435,15 +397,16 @@
     background: var(--body);
   }
 
-  /* 8 px here and the links' own 6 px of side padding put 20 px between the two phrases. */
   .sill__quiet {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    column-gap: 6px;
     margin-left: -6px;
   }
 
   .sill__quiet > .focus-link {
     font-size: 14px;
+    white-space: nowrap;
   }
 
   .sill__panel {
@@ -591,8 +554,14 @@
    */
   .sill__won .focus-win > .focus-legend:first-child,
   .sill__won .focus-win > .focus-win__reward,
-  .sill__won .focus-win > .focus-small {
+  .sill__won .focus-win > .focus-small,
+  .sill__won .focus-win > .focus-worked {
     order: -1;
+  }
+
+  /* With the island switched off there is no mark for the reward to stand beside. */
+  .sill__won:not(:has(> .sill__timber)) .focus-win > .focus-win__reward {
+    grid-column: 1 / -1;
   }
 
   /* A record, not a control: its chips lose their outlines, and the one chosen is ringed, not filled. */
@@ -723,6 +692,15 @@
     font-size: 13px;
   }
 
+  .sill__chevron {
+    flex: none;
+    transition: rotate 220ms ease-out;
+  }
+
+  [aria-expanded='true'] > .sill__chevron {
+    rotate: 180deg;
+  }
+
   .sill__foot > .sill__away-toggle {
     margin-left: -6px;
   }
@@ -778,6 +756,45 @@
   .sill__away > .focus-key {
     flex: none;
     padding: 0 14px;
+  }
+
+  /* --- Panes that are not tall: the whole card in the first screen --------- */
+
+  @container (max-height: 560px) {
+    .sill__rail {
+      min-height: 28px;
+    }
+
+    .sill__ledge {
+      gap: 0;
+      padding-block: 8px;
+    }
+
+    .sill__status {
+      min-height: 18px;
+      line-height: 18px;
+    }
+
+    .sill__light {
+      padding-top: 10px;
+    }
+
+    .sill__step {
+      font-size: 23px;
+    }
+
+    .sill__primary {
+      padding-top: 10px;
+    }
+
+    .sill .sill__start {
+      min-height: 56px;
+      padding: 8px 16px;
+    }
+
+    .sill__start-hint {
+      font-size: 12px;
+    }
   }
 
   /* --- Wide panes --------------------------------------------------------- */

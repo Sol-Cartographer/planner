@@ -1,10 +1,13 @@
-import { ExpectedScale, WinPanel } from '../parts.tsx';
 import type { RunCard } from '../../core/types.ts';
-import { clockForm, emptyMessage } from './model.ts';
+import { ExpectedScale } from '../parts.tsx';
+import { Anchor, Facts, WaysPast } from './lines.tsx';
+import { clockForm, emptyMessage, isOnlyALook } from './model.ts';
 import type { AskedView, CalmModel } from './model.ts';
+import { ListLink, Step } from './Step.tsx';
+import { WinPanel } from './Win.tsx';
 
 /**
- * The face of the card: status, title, why it matters and the first step.
+ * The face of the card: status, title, why it matters, what is known about it and the first step.
  *
  * Every layout shows this same content. `clockIn` says where the countdown
  * goes while the timer runs: as its own line in the body, or in the status
@@ -56,7 +59,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
       <div class="focus-face__heading">
         <h1 class="focus-face__title">
           <button type="button" class="focus-face__open" title="Open the note" onClick={() => session.openTask(card.task.id)}>
-            {card.task.title}
+            <span class="focus-start-of">{card.task.title}</span>
           </button>
         </h1>
         {!running && (
@@ -73,6 +76,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
           From {noteName(card.task.source)}
         </button>
       )}
+      <Facts model={model} />
 
       {running && clockIn === 'body' && clock !== null && (
         <div class="focus-face__clock" role="timer" aria-live="off" data-form={clockForm(state.look.clock)}>
@@ -81,24 +85,23 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
       )}
 
       <div class="focus-face__step">
-        <span class="focus-legend">{model.stepLabel ?? (card.dreaded && card.task.starts === 0 ? 'Only a look' : 'First, only this')}</span>
-        <p>{card.step}</p>
+        <div class="focus-face__step-head">
+          <span class="focus-legend">{model.stepLabel ?? (isOnlyALook(card) ? 'Only a look' : 'First, only this')}</span>
+          <ListLink model={model} />
+        </div>
+        <p>
+          <Step key={card.task.id} model={model} card={card} />
+        </p>
         {card.task.pickUp && !running && <p class="focus-small">Last time: {card.task.pickUp}</p>}
         {running && <p class="focus-small">Stopping when it reaches zero counts as a win.</p>}
       </div>
 
-      <ExpectedScale model={model} />
-
       {!running && (
         <div class="focus-face__more">
-          <button type="button" class="focus-link" onClick={() => void session.alreadyDone()}>
-            Already done
-          </button>
-          <button type="button" class="focus-link" onClick={() => void session.notToday()}>
-            Not today
-          </button>
+          <WaysPast model={model} />
         </div>
       )}
+      <ExpectedScale model={model} />
     </div>
   );
 }
@@ -115,7 +118,7 @@ function AskedFace({ model, card, asked }: { model: CalmModel; card: RunCard; as
       <div class="focus-face__heading">
         <h1 class="focus-face__title">
           <button type="button" class="focus-face__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
-            {card.task.title}
+            <span class="focus-start-of">{card.task.title}</span>
           </button>
         </h1>
       </div>
@@ -150,7 +153,7 @@ export function noteName(path: string): string {
 export function Footer({ model }: { model: CalmModel }) {
   return (
     <>
-      {model.anchor && <p class="focus-small focus-anchor">{model.anchor}</p>}
+      <Anchor model={model} />
       <FooterLinks model={model} />
     </>
   );

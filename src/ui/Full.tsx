@@ -6,11 +6,11 @@ import { dreadRecord } from '../core/dread.ts';
 import { nextStage, stars, structures } from '../core/island.ts';
 import { isOpen } from '../core/rank.ts';
 import { upcoming } from '../core/startby.ts';
-import { workMinutes } from '../core/tasks.ts';
-import type { Day, RunCard, Task } from '../core/types.ts';
+import type { RunCard, Task } from '../core/types.ts';
 import { Brand } from './calm/Face.tsx';
-import { appointmentsToday, useSession } from './calm/model.ts';
-import { durationText, minutesText } from './format.ts';
+import { isOnlyALook, useSession } from './calm/model.ts';
+import { factsSaid, minutesText, progressText } from './format.ts';
+import { onTheClock } from './ontheclock.ts';
 import { ModeSwitch } from './parts.tsx';
 import { RUN_CARD_WORDS, runCardOffer } from './runcards.ts';
 import { IslandScene } from './scenes.tsx';
@@ -37,12 +37,13 @@ const ROLE_LABEL: Record<RunCard['role'], string> = { warmUp: 'Warm-up', main: '
  */
 export function Full({ session, hardStop }: { session: FocusSession; hardStop: string }) {
   const state = useSession(session);
+  const { parts } = state.look;
 
   return (
     <div class="full">
       <header class="full__top">
         <Brand />
-        <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
+        <ModeSwitch mode={state.mode} day={parts.day} onChange={(mode) => session.setMode(mode)} />
         <button type="button" class="focus-key" onClick={() => session.openSheet('look')}>
           Look
         </button>
@@ -58,11 +59,11 @@ export function Full({ session, hardStop }: { session: FocusSession; hardStop: s
         <div class="full__rest">
           <div class="full__back">
             <FeltModule state={state} />
-            <IslandModule state={state} />
+            {parts.island && <IslandModule state={state} />}
           </div>
 
           <div class="full__lists">
-            <StartByModule state={state} />
+            <StartByModule state={state} session={session} />
             <WaitingModule state={state} session={session} />
             <TrayModule state={state} session={session} />
             <PutAwayModule state={state} session={session} />
@@ -92,6 +93,17 @@ function Module({
       </div>
       {children}
     </section>
+  );
+}
+
+/** A task's name in any of the lists. Pressing it opens what can be changed about the task, unless it is finished. */
+function Title({ task, session, children }: { task: Task; session: FocusSession; children?: ComponentChildren }) {
+  if (!isOpen(task)) return <span class="full__strong">{task.title}</span>;
+  return (
+    <button type="button" class="full__open" title="Edit this card" onClick={() => void session.openAbout('edit', task.id)}>
+      <span class="full__strong">{task.title}</span>
+      {children && <span class="focus-small">{children}</span>}
+    </button>
   );
 }
 
@@ -126,8 +138,10 @@ function QuickCapture({ onSave }: { onSave: (thought: string) => Promise<boolean
 
 /** Today's cards. What each one offers is decided by `runCardOffer`; this only draws it. */
 function RunModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  const { parts } = state.look;
+  const sizedBy = parts.energy ? 'Sized by today’s energy. ' : '';
   return (
-    <Module title="Today's run" note="Sized by today's energy. Nothing else is asked of today.">
+    <Module title="Today's run" note={`${sizedBy}Nothing else is asked of today.`}>
       {state.run.length === 0 ? (
         <p class="focus-small">Nothing is waiting. Catch a thought and it becomes your first card.</p>
       ) : (
@@ -137,9 +151,12 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
               <span class="focus-legend">
                 {index + 1} · {ROLE_LABEL[card.role]} · {minutesText(card.seconds)}
               </span>
-              <h3 class="full__card-title">{card.task.title}</h3>
+              <h3 class="full__card-title">
+                <Title task={card.task} session={session} />
+              </h3>
               <p class="full__card-step">{card.step}</p>
-              {card.dreaded && (
+              {parts.minis && card.task.miniTasks.length > 0 && <p class="focus-small">{progressText(card.task)}</p>}
+              {isOnlyALook(card) && (
                 <p class="focus-small full__flag">
                   <span class="focus-brand__lamp" aria-hidden="true" />
                   It keeps slipping, so today it is only a look.
@@ -183,12 +200,11 @@ function RunCardOffered({ index, state, session }: { index: number; state: Sessi
 }
 
 /**
- * The clock and the form that adds to it. Both fields are required, so pressing Add with one of
- * them empty is answered by the browser pointing at it, not by silence. What it is comes first
- * and has a line to itself; beside the time field its placeholder was cut off.
+ * Everything with a time today, and the form that adds to it. Both fields are required, so pressing
+ * Add with one of them empty is answered by the browser pointing at it, not by silence. What it is
+ * comes first and has a line to itself; beside the time field its placeholder was cut off.
  */
 function ClockModule({ state, session, hardStop }: { state: SessionState; session: FocusSession; hardStop: string }) {
-  const rows = appointmentsToday(state);
   const [time, setTime] = useState('');
   const [title, setTitle] = useState('');
   const add = async (event: Event) => {
@@ -199,19 +215,18 @@ function ClockModule({ state, session, hardStop }: { state: SessionState; sessio
     }
   };
 
+  const lines = [...onTheClock(session), { time: hardStop, title: 'Hard stop', kind: '' }].sort((a, b) => a.time.localeCompare(b.time));
+
   return (
-    <Module title="On the clock" note="Only real appointments." glass>
+    <Module title="On the clock" note="What has a time today." glass>
       <ul class="full__list full__clock">
-        {rows.map((appointment) => (
+        {lines.map((line) => (
           <li class="full__time-row">
-            <span class="full__time">{appointment.time}</span>
-            <span>{appointment.title}</span>
+            <span class="full__time">{line.time}</span>
+            <span>{line.title}</span>
+            <span class="focus-small full__kind">{line.kind}</span>
           </li>
         ))}
-        <li class="full__time-row">
-          <span class="full__time">{hardStop}</span>
-          <span>Hard stop</span>
-        </li>
       </ul>
       <form class="full__add-time" onSubmit={(event) => void add(event)}>
         <input
@@ -236,27 +251,29 @@ function ClockModule({ state, session, hardStop }: { state: SessionState; sessio
           Add
         </button>
       </form>
-      <p class="focus-small">You get a reminder ten minutes before each, while Obsidian is open.</p>
+      <p class="focus-small">You get a reminder ten minutes before your own appointments, while Obsidian is open.</p>
+      {state.look.parts.day && (
+        <button type="button" class="focus-link full__whole-day" onClick={() => session.setMode('day')}>
+          See the whole day
+        </button>
+      )}
     </Module>
   );
 }
 
-function StartByModule({ state }: { state: SessionState }) {
+function StartByModule({ state, session }: { state: SessionState; session: FocusSession }) {
   const rows = upcoming(state.tasks, state.today, LIST_LIMIT);
   return (
     <Module title="Start by" note="Worked back from the due date and how long it takes.">
       {rows.length === 0 ? (
-        <p class="focus-small">Nothing has a due date yet. Open a card's note to give it one.</p>
+        <p class="focus-small">Nothing has a due date yet. Press the pencil on a card to give it one.</p>
       ) : (
         <ul class="full__list">
           {rows.map((row) => (
             <li class="full__line">
-              <div>
-                <span class="full__strong">{row.task.title}</span>
-                <span class="focus-small">
-                  Due {shortDate(row.task.due as string)} · about {durationText(workMinutes(row.task))}
-                </span>
-              </div>
+              <Title task={row.task} session={session}>
+                {factsSaid(row.task, state.look.parts).join(' · ')}
+              </Title>
               <span class="full__chip" data-late={row.late}>
                 {row.late ? 'Now' : shortDate(row.startBy)}
               </span>
@@ -327,10 +344,9 @@ function WaitingModule({ state, session }: { state: SessionState; session: Focus
       <ul class="full__list">
         {waiting.map((task) => (
           <li class="full__line">
-            <div>
-              <span class="full__strong">{task.title}</span>
-              <span class="focus-small">From {task.waitingOn}</span>
-            </div>
+            <Title task={task} session={session}>
+              From {task.waitingOn}
+            </Title>
             <button type="button" class="focus-key" onClick={() => void session.gotIt(task)}>
               Got it
             </button>
@@ -352,14 +368,13 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
   const shown = tasks.slice(0, PUT_AWAY_LIMIT);
 
   return (
-    <Module title="Put away" note="Not in today's run. Nothing here is overdue; each waits its turn.">
+    <Module title="Put away" note="Not in today's run. Each waits its turn.">
       <ul class="full__list">
         {shown.map((task) => (
           <li class="full__line">
-            <button type="button" class="full__open" onClick={() => session.openTask(task.id)}>
-              <span class="full__strong">{task.title}</span>
-              <span class="focus-small">{putAwayNote(task, state.today)}</span>
-            </button>
+            <Title task={task} session={session}>
+              {putAwayNote(task, state)}
+            </Title>
             <button type="button" class="focus-key" onClick={() => void session.bringToday(task)}>
               Today
             </button>
@@ -373,44 +388,34 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
   );
 }
 
-function putAwayNote(task: Task, today: Day): string {
+/** When a put-away task comes back, or what is known about it when it could be any day. */
+function putAwayNote(task: Task, { today, look }: SessionState): string {
   if (task.reviewOn !== null && task.reviewOn > today) return `Back on ${shortDate(task.reviewOn)}`;
-  if (task.due !== null) return `Due ${shortDate(task.due)}`;
-  return `About ${durationText(workMinutes(task))}`;
+  return factsSaid(task, look.parts).join(' · ');
 }
 
+/** Lines that were added to the tray's note from outside, by a Shortcut or by hand. Drawn only when there are some. */
 function TrayModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  if (state.tray.length === 0) return null;
+  const sorting = session.assisted ? 'Sorting gives each a first step and an estimate.' : 'Sorting makes each one a task as written.';
   return (
-    <Module
-      title="The tray"
-      note={
-        session.assisted
-          ? 'Caught, not sorted yet. Sorting gives each a first step and an estimate.'
-          : 'Caught, not sorted yet. Sorting makes each one a task as written.'
-      }
-    >
-      {state.tray.length === 0 ? (
-        <p class="focus-small">Empty. Anything you catch lands here.</p>
-      ) : (
-        <ul class="full__tray">
-          {state.tray.map((thought) => (
-            <li class="full__thought">
-              <span>{thought}</span>
-              <button type="button" class="focus-link" onClick={() => void session.makeTask(thought)}>
-                Make a task
-              </button>
-              <button type="button" class="focus-link" aria-label={`Drop “${thought}”`} onClick={() => void session.dropThought(thought)}>
-                Drop
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {state.tray.length > 0 && (
-        <button type="button" class="focus-key" disabled={state.sorting} onClick={() => void session.sortTray()}>
-          {state.sorting ? 'Sorting…' : 'Sort the tray'}
-        </button>
-      )}
+    <Module title="The tray" note={`Added from outside Focus, by a Shortcut or by hand. ${sorting}`}>
+      <ul class="full__tray">
+        {state.tray.map((thought) => (
+          <li class="full__thought">
+            <span>{thought}</span>
+            <button type="button" class="focus-link" onClick={() => void session.makeTask(thought)}>
+              Make a task
+            </button>
+            <button type="button" class="focus-link" aria-label={`Drop “${thought}”`} onClick={() => void session.dropThought(thought)}>
+              Drop
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" class="focus-key" disabled={state.sorting} onClick={() => void session.sortTray()}>
+        {state.sorting ? 'Sorting…' : 'Sort the tray'}
+      </button>
     </Module>
   );
 }

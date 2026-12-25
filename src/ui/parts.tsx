@@ -1,16 +1,21 @@
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
 import type { CalmModel, OfferedAction, SmallKey } from './calm/model.ts';
-import { rewardText } from './format.ts';
 import type { FocusSession, Mode, Sheet } from './session.ts';
 
 /**
  * Small pieces shared by every layout. Each layout arranges and styles them
  * its own way; the behaviour is the same everywhere.
  */
+
+const MODES: ReadonlyArray<{ id: Mode; label: string }> = [
+  { id: 'calm', label: 'Calm' },
+  { id: 'day', label: 'Day' },
+  { id: 'full', label: 'Full' },
+];
 
 const ENERGIES: ReadonlyArray<{ id: Energy; label: string; cards: number }> = [
   { id: 'low', label: 'Low', cards: 1 },
@@ -29,18 +34,13 @@ const FEELINGS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 10, label: 'Awful' },
 ];
 
-/** The Calm / Full switch. The selected side sits on a raised thumb. */
-export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+/** Calm, Day or Full. The selected side sits on a raised thumb. `day` is off for someone who has switched the day plan off. */
+export function ModeSwitch({ mode, day = true, onChange }: { mode: Mode; day?: boolean; onChange: (mode: Mode) => void }) {
   return (
     <div class="focus-switch" role="group" aria-label="Mode">
-      {(['calm', 'full'] as const).map((option) => (
-        <button
-          type="button"
-          class="focus-switch__side"
-          aria-pressed={mode === option}
-          onClick={() => onChange(option)}
-        >
-          {option === 'calm' ? 'Calm' : 'Full'}
+      {MODES.filter(({ id }) => day || id !== 'day').map(({ id, label }) => (
+        <button type="button" class="focus-switch__side" aria-pressed={mode === id} onClick={() => onChange(id)}>
+          {label}
         </button>
       ))}
     </div>
@@ -115,7 +115,7 @@ export function CaptureForm({ capture }: { capture: CalmModel['capture'] }) {
           Save
         </button>
       </div>
-      <p class="focus-small">There is nothing to decide now. It is kept, and sorted later.</p>
+      <p class="focus-small">There is nothing to decide now. It becomes a task.</p>
     </form>
   );
 }
@@ -179,43 +179,6 @@ export function OfferedKey({ action }: { action: OfferedAction }) {
   );
 }
 
-/**
- * Shown after a start or a finish: what was earned, and the ways on from here that are not the
- * large key: "It is all finished" and, beside it, "Keep going".
- */
-export function WinPanel({ model }: { model: CalmModel }) {
-  const { state, card, win, island, keepGoing } = model;
-  return (
-    <div class="focus-win">
-      <span class="focus-legend">That counts</span>
-      <p class="focus-win__reward">{state.reward ? rewardText(state.reward) : 'Done'}</p>
-      <p class="focus-small">
-        {state.reward ? `${state.reward.reason}. ` : ''}
-        {island.nextLine} It stays built whatever tomorrow is like.
-      </p>
-      {card?.dreaded && <FeelingScale label="How did it actually feel?" value={win.felt} onChange={win.setFelt} />}
-      <label class="focus-legend" for="focus-pick-up">
-        Where do you pick this up? (optional)
-      </label>
-      <input
-        id="focus-pick-up"
-        class="focus-input"
-        type="text"
-        value={win.pickUp}
-        placeholder="One line for next time"
-        autocomplete="off"
-        onInput={(event) => win.setPickUp(event.currentTarget.value)}
-      />
-      <div class="focus-win__ways">
-        <button type="button" class="focus-key" onClick={win.finish}>
-          It is all finished
-        </button>
-        {keepGoing && <OfferedKey action={keepGoing} />}
-      </div>
-    </div>
-  );
-}
-
 /** Asked once, before a dreaded task, so the guess can later be set beside how it really felt. */
 export function ExpectedScale({ model }: { model: CalmModel }) {
   const { card, session, state } = model;
@@ -225,25 +188,50 @@ export function ExpectedScale({ model }: { model: CalmModel }) {
   return <FeelingScale label="How bad do you expect it to feel?" value={null} onChange={(v) => void session.expect(v)} />;
 }
 
-/** A panel that rises from the bottom of the pane. Tapping outside it closes it; Escape does too, for every sheet at once, in `useCalm`. */
+/** Takes the keyboard into a sheet, and keeps it and a screen reader from the page behind while the sheet is up. */
+function useOnlyThisSheet(sheet: RefObject<HTMLElement>): void {
+  useLayoutEffect(() => {
+    const panel = sheet.current;
+    const page = panel?.closest('.focus')?.querySelector<HTMLElement>('.focus__scroll');
+    if (!panel || !page) return;
+    page.inert = true;
+    // A sheet that begins with a field has put the keyboard there already.
+    if (!panel.contains(panel.ownerDocument.activeElement)) panel.focus({ preventScroll: true });
+    return () => {
+      page.inert = false;
+    };
+  }, [sheet]);
+}
+
+/**
+ * A panel that rises from the bottom of the pane. Tapping outside it closes it; Escape does too, for
+ * every sheet at once, in `useCalm`. A sheet with a Done key of its own has no Close beside it: two
+ * words for one thing would make one of them look like a way to lose what was typed.
+ */
 export function BottomSheet({
   title,
+  hasDone = false,
   onClose,
   children,
 }: {
   title: string;
+  hasDone?: boolean;
   onClose: () => void;
   children: ComponentChildren;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useOnlyThisSheet(panel);
   return (
     <div class="focus-sheet">
-      <button type="button" class="focus-sheet__backdrop" aria-label="Close" onClick={onClose} />
-      <div class="focus-sheet__panel" role="dialog" aria-label={title}>
+      <button type="button" class="focus-sheet__backdrop" aria-label={hasDone ? 'Done' : 'Close'} onClick={onClose} />
+      <div ref={panel} class="focus-sheet__panel" role="dialog" aria-label={title} tabIndex={-1}>
         <div class="focus-sheet__head">
           <h2 class="focus-sheet__title">{title}</h2>
-          <button type="button" class="focus-link" onClick={onClose}>
-            Close
-          </button>
+          {!hasDone && (
+            <button type="button" class="focus-link" onClick={onClose}>
+              Close
+            </button>
+          )}
         </div>
         {children}
       </div>

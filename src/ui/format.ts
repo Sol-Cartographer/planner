@@ -1,5 +1,9 @@
+import { spanText } from '../core/anchor.ts';
+import { daysBetween, shortDate, weekdayName } from '../core/dates.ts';
+import { miniProgress } from '../core/minitasks.ts';
 import type { TidyOffer } from '../core/tidy.ts';
-import type { ClockLook } from '../settings.ts';
+import type { Block, Day, Task } from '../core/types.ts';
+import type { ClockLook, PartsLook } from '../settings.ts';
 import type { Timer } from './session.ts';
 
 /**
@@ -29,11 +33,50 @@ export function minutesText(seconds: number): string {
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
-/** How long a whole task is expected to take: `30 minutes`, `2 hours`, `1.5 hours`. */
-export function durationText(minutes: number): string {
-  if (minutes < 90) return minutes === 1 ? '1 minute' : `${minutes} minutes`;
-  const hours = Math.round(minutes / 30) / 2;
-  return hours === 1 ? '1 hour' : `${hours} hours`;
+/** What has been said about a task: `About 30 min`, `Urgency 8`, `Due 26 Dec`. A length the rules only assume is not said. */
+export function factsSaid({ minutes, urgency, due }: Task, parts: PartsLook): string[] {
+  return [
+    parts.length && minutes !== null ? `About ${spanText(minutes)}` : '',
+    parts.urgency && urgency !== null ? `Urgency ${urgency}` : '',
+    due !== null ? `Due ${shortDate(due)}` : '',
+  ].filter((fact) => fact !== '');
+}
+
+/** One small question about what nobody has said, or null. A due date is never asked for: most things have none. */
+export function factsAsked({ minutes, urgency }: Task, parts: PartsLook): string | null {
+  const asksLength = parts.length && minutes === null;
+  const asksUrgency = parts.urgency && urgency === null;
+  if (asksLength && asksUrgency) return 'How long, how urgent?';
+  if (asksLength) return 'How long?';
+  return asksUrgency ? 'How urgent?' : null;
+}
+
+/** How far along a task's list is: `2 of 5 mini tasks`. Before the first tick it says only how many there are, never "0 of 5". */
+export function progressText(task: Task): string | null {
+  const progress = miniProgress(task);
+  if (progress === null) return null;
+  const { done, total } = progress;
+  const minis = total === 1 ? 'mini task' : 'mini tasks';
+  return done === 0 ? `${total} ${minis}` : `${done} of ${total} ${minis}`;
+}
+
+/** The way to the list from the card. On a card that is only a look, how long the list is would be one thing too many. */
+export function listLinkText(task: Task, isLook: boolean): string {
+  const progress = miniProgress(task);
+  if (progress === null) return 'Break it up';
+  if (isLook) return 'See all';
+  const { done, total } = progress;
+  return done === 0 ? `See all ${total}` : `${done} of ${total} · see all`;
+}
+
+const DAYS_A_WEEKDAY_IS_CLEAR = 6;
+
+/** `Planned for 14:00`, `Planned for Fri 14:00`, and from a week ahead, when Friday could be either, `Planned for 2 Jan 14:00`. */
+export function plannedText({ day, time }: Block, today: Day): string {
+  const days = daysBetween(today, day);
+  if (days === 0) return `Planned for ${time}`;
+  const when = days <= DAYS_A_WEEKDAY_IS_CLEAR ? weekdayName(day).slice(0, 3) : shortDate(day);
+  return `Planned for ${when} ${time}`;
 }
 
 /** `1 card today` or `3 cards today`. */

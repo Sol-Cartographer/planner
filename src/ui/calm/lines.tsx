@@ -1,0 +1,80 @@
+/** The quiet lines every design has. Each design gives them their place; what they say and do is the same everywhere. */
+
+import { factsAsked, factsSaid } from '../format.ts';
+import { PlanLink } from '../PlanLink.tsx';
+import { isOnlyALook } from './model.ts';
+import type { CalmModel } from './model.ts';
+
+/** What is known about the card, and one small question about the rest. All of it is one key, to the edit sheet. */
+export function Facts({ model }: { model: CalmModel }) {
+  const { session, card, state } = model;
+  if (!card || state.phase !== 'card') return null;
+  // A card that is only a look asks how bad it will feel, and that is enough to be asked.
+  const asked = isOnlyALook(card) ? null : factsAsked(card.task, state.look.parts);
+  const facts = [...factsSaid(card.task, state.look.parts), ...(asked ? [asked] : [])];
+  if (facts.length === 0) return null;
+  return (
+    <button type="button" class="focus-facts" title="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
+      {/* The dot goes with what is before it, so that a line never begins with one. */}
+      {facts.map((fact, index) => (
+        <span class={fact === asked ? 'focus-facts__asked' : undefined}>{index < facts.length - 1 ? `${fact} · ` : fact}</span>
+      ))}
+    </button>
+  );
+}
+
+/** The ways past a card that is not for now: it is done already, it can wait, or it gets a time of its own. */
+export function WaysPast({ model }: { model: CalmModel }) {
+  const { session, card } = model;
+  if (!card) return null;
+  return (
+    <>
+      <button type="button" class="focus-link" onClick={() => void session.alreadyDone()}>
+        Already done
+      </button>
+      <button type="button" class="focus-link" onClick={() => void session.notToday()}>
+        Not today
+      </button>
+      <PlanLink task={card.task} session={session} />
+    </>
+  );
+}
+
+/** Said when the time set aside for another task has come. It only offers: the card on screen is not wrong. */
+export function PlannedNow({ model }: { model: CalmModel }) {
+  const { session, state } = model;
+  const task = state.look.parts.day ? session.plannedNow : null;
+  if (!task) return null;
+  return (
+    <p class="focus-planned" role="status">
+      <span class="focus-planned__what">Planned for now: {task.title}</span>
+      <button type="button" class="focus-link" onClick={() => session.bringUp()}>
+        Bring it up
+      </button>
+    </p>
+  );
+}
+
+/** How long until the next fixed thing. Pressing it opens the Day, where the rest of the day stands. */
+export function Anchor({ model, otherwise }: { model: CalmModel; otherwise?: string }) {
+  const { session, state, anchor } = model;
+  if (!state.look.parts.day) return anchor ? <p class="focus-anchor">{anchor}</p> : null;
+  const words = anchor ?? otherwise;
+  if (!words) return null;
+  return (
+    <button type="button" class="focus-anchor" onClick={() => session.setMode('day')}>
+      {words}
+    </button>
+  );
+}
+
+/** The way to the Day in the designs that have no switch. */
+export function DayLink({ model }: { model: CalmModel }) {
+  const { session, state } = model;
+  if (!state.look.parts.day) return null;
+  return (
+    <button type="button" class="focus-link" onClick={() => session.setMode('day')}>
+      Day
+    </button>
+  );
+}

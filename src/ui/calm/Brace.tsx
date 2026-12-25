@@ -3,15 +3,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { daysBetween, shortDate } from '../../core/dates.ts';
 import { isOpen } from '../../core/rank.ts';
-import { workMinutes } from '../../core/tasks.ts';
 import type { Day, Progress, RunCard, Task } from '../../core/types.ts';
-import { durationText, minutesText, rewardText } from '../format.ts';
+import { factsSaid, minutesText } from '../format.ts';
+import { onTheClock } from '../ontheclock.ts';
 import { ExpectedScale, FeelingScale, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
-import type { FocusSession, Timer } from '../session.ts';
+import type { Timer } from '../session.ts';
 import { Brand, noteName } from './Face.tsx';
-import { appointmentsToday, emptyMessage } from './model.ts';
+import { Anchor, DayLink, Facts, PlannedNow, WaysPast } from './lines.tsx';
+import { emptyMessage, isOnlyALook } from './model.ts';
 import type { AskedView, CalmModel } from './model.ts';
+import { ListLink, Step } from './Step.tsx';
+import { WorkedOn, winTitle } from './Win.tsx';
 
 /** The brace is drawn in a gutter this wide with a line this heavy, both in CSS pixels. */
 const GUTTER = 16;
@@ -50,14 +53,15 @@ const PICK_UP_ID = 'focus-brace-pick-up';
  * the eye can go straight to it without taking in the whole task again. The
  * brace is the clock: it is traced in the accent colour as the timer runs.
  *
- * Brace has no Calm / Full switch and no energy picker. It is one continuous
- * page: the card, then the island, then two folded sections for today and
- * for what is put away. Capture stays in the header, always within reach, and
- * so does Look, as a quiet word beside the page's name: the foot, where the
- * other way into Look is, can be more than a screen down.
+ * Brace has no mode switch and no energy picker. It is one continuous page: the
+ * card, then the island, then two folded sections for today and for what is put
+ * away. Capture stays in the header, always within reach, and so do the Day and
+ * Look, as quiet words beside the page's name: the foot, where the other way
+ * into Look is, can be more than a screen down.
  */
 export function Brace({ model }: { model: CalmModel }) {
   const { state, session } = model;
+  const { island } = state.look.parts;
   const earned = useEarned(state.progress);
   // Capture has its fixed place in the header, so only the other small keys are drawn under the card.
   const ways = model.smallKeys.filter((key) => key !== 'capture');
@@ -68,18 +72,20 @@ export function Brace({ model }: { model: CalmModel }) {
         <div>
           <div class="brace__name">
             <Brand />
+            <DayLink model={model} />
             <button type="button" class="focus-link" onClick={() => session.openSheet('look')}>
               Look
             </button>
           </div>
-          {model.anchor && <p class="brace__anchor">{model.anchor}</p>}
+          <Anchor model={model} />
         </div>
         <button type="button" class="focus-key" onClick={() => session.openSheet('capture')}>
           Capture
         </button>
       </header>
 
-      <Card model={model} earned={earned} />
+      <PlannedNow model={model} />
+      <Card model={model} earned={island ? earned : null} />
 
       {ways.length > 0 && (
         <div class="brace__ways">
@@ -87,13 +93,15 @@ export function Brace({ model }: { model: CalmModel }) {
         </div>
       )}
 
-      <section class="brace__island">
-        <IslandScene structures={model.island.structures} stars={model.island.stars} />
-        <p class="brace__tally">
-          Timber {state.progress.timber} · Stone {state.progress.stone} · Stars {model.island.stars}
-        </p>
-        <p class="brace__note">{model.island.nextLine}</p>
-      </section>
+      {island && (
+        <section class="brace__island">
+          <IslandScene structures={model.island.structures} stars={model.island.stars} />
+          <p class="brace__tally">
+            Timber {state.progress.timber} · Stone {state.progress.stone} · Stars {model.island.stars}
+          </p>
+          <p class="brace__note">{model.island.nextLine}</p>
+        </section>
+      )}
 
       <Today model={model} />
       <PutAway model={model} />
@@ -145,6 +153,7 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
               Undo
             </button>
           )}
+          {open && <ListLink model={model} />}
         </p>
       )}
 
@@ -169,8 +178,10 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
             <p class="brace__lead">{asked.question}</p>
           ) : (
             <>
-              {model.stepLabel && <span class="brace__label">{model.stepLabel}</span>}
-              <p class="brace__lead">{card.step}</p>
+              {model.timerKind === 'keep-going' && <span class="brace__label">{model.stepLabel}</span>}
+              <p class="brace__lead">
+                <Step key={card.task.id} model={model} card={card} />
+              </p>
             </>
           )
         }
@@ -219,14 +230,7 @@ function Card({ model, earned }: { model: CalmModel; earned: Earned | null }) {
           {running ? (
             <p>Stopping when it reaches zero counts as a win.</p>
           ) : (
-            <>
-              <button type="button" class="focus-link" onClick={() => void session.alreadyDone()}>
-                Already done
-              </button>
-              <button type="button" class="focus-link" onClick={() => void session.notToday()}>
-                Not today
-              </button>
-            </>
+            <WaysPast model={model} />
           )}
         </div>
       )}
@@ -250,7 +254,7 @@ function AskedAbout({ model, card, asked }: { model: CalmModel; card: RunCard; a
     <div class="brace__asked">
       <h1 class="brace__title">
         <button type="button" class="brace__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
-          {card.task.title}
+          <span class="focus-start-of">{card.task.title}</span>
         </button>
       </h1>
       <p class="brace__note">{asked.line}</p>
@@ -271,11 +275,12 @@ function Nothing({ model }: { model: CalmModel }) {
 
 /** What the brace gathers after "I did it": what was earned and, for a dreaded task, how it really felt. */
 function Reward({ model, card }: { model: CalmModel; card: RunCard }) {
-  const { reward } = model.state;
+  const { reward, look } = model.state;
   return (
     <>
-      <p class="brace__lead">{reward ? rewardText(reward) : 'Done'}</p>
-      <p class="brace__note">{reward ? `${reward.reason}. ` : ''}It stays built whatever tomorrow is like.</p>
+      <p class="brace__lead">{winTitle(model.state)}</p>
+      {look.parts.island && <p class="brace__note">{reward ? `${reward.reason}. ` : ''}It stays built whatever tomorrow is like.</p>}
+      <WorkedOn model={model} />
       {card.dreaded && <FeelingScale label="How did it actually feel?" value={model.win.felt} onChange={model.win.setFelt} />}
     </>
   );
@@ -306,11 +311,6 @@ function keyWords(model: CalmModel): { label: string; hint: string } {
   return primary;
 }
 
-/** The shared card's own test for "Only a look": a dreaded task that has never been started. */
-function isOnlyALook(card: RunCard): boolean {
-  return card.dreaded && card.task.starts === 0;
-}
-
 /** The task the step belongs to, set beneath the brace so that the step is the first thing read. */
 function Context({ model, card }: { model: CalmModel; card: RunCard }) {
   const { state, session } = model;
@@ -320,7 +320,7 @@ function Context({ model, card }: { model: CalmModel; card: RunCard }) {
       <div class="brace__heading">
         <h1 class="brace__title">
           <button type="button" class="brace__open" title="Open the note" onClick={() => session.openTask(card.task.id)}>
-            {card.task.title}
+            <span class="focus-start-of">{card.task.title}</span>
           </button>
         </h1>
         {state.phase === 'card' && (
@@ -331,6 +331,7 @@ function Context({ model, card }: { model: CalmModel; card: RunCard }) {
           </button>
         )}
       </div>
+      <Facts model={model} />
       {model.why && <p class="brace__why">{model.why}</p>}
       {card.task.source && (
         <button type="button" class="focus-link brace__source" onClick={() => session.openSource(card.task)}>
@@ -573,10 +574,10 @@ function Fold({ title, count, children }: { title: string; count: number; childr
   );
 }
 
-/** Today's run with how long each task is and when it is due, then what is on the clock. */
+/** Today's run with what is known about each task, then what has a time. The Day is where that is changed. */
 function Today({ model }: { model: CalmModel }) {
   const { state, session } = model;
-  const appointments = appointmentsToday(state);
+  const clock = onTheClock(session);
 
   return (
     <Fold title="Today" count={state.run.length}>
@@ -590,13 +591,13 @@ function Today({ model }: { model: CalmModel }) {
                 // Jumping to another card drops a running timer or an unanswered win, so it waits until this card is at rest.
                 <button type="button" class="brace__row" disabled={state.phase !== 'card'} onClick={() => session.show(index)}>
                   <span>{entry.task.title}</span>
-                  <span class="brace__detail">{lengthAndDue(entry.task)}</span>
+                  <span class="brace__detail">{factsSaid(entry.task, state.look.parts).join(' · ')}</span>
                 </button>
               ) : (
                 <div class="brace__row" aria-current={index === state.position}>
                   <span>{entry.task.title}</span>
                   <span class="brace__detail">
-                    {index < state.position ? 'Done for today' : `Now · ${lengthAndDue(entry.task)}`}
+                    {index < state.position ? 'Done for today' : ['Now', ...factsSaid(entry.task, state.look.parts)].join(' · ')}
                   </span>
                 </div>
               )}
@@ -605,61 +606,24 @@ function Today({ model }: { model: CalmModel }) {
         </ul>
       )}
 
-      {appointments.length > 0 && (
+      {clock.length > 0 && (
         <ul>
-          {appointments.map((appointment) => (
+          {clock.map(({ time, title, kind }) => (
             <li class="brace__line">
-              <span class="brace__time">{appointment.time}</span>
-              <span>{appointment.title}</span>
+              <span class="brace__time">{time}</span>
+              <span class="brace__what">{title}</span>
+              <span class="brace__detail">{kind}</span>
             </li>
           ))}
         </ul>
       )}
 
-      <AddAppointment session={session} today={state.today} />
+      {state.look.parts.day && (
+        <button type="button" class="focus-link brace__whole-day" onClick={() => session.setMode('day')}>
+          See the whole day
+        </button>
+      )}
     </Fold>
-  );
-}
-
-/** `30 minutes`, or `30 minutes · due 22 Dec`. A due date is only ever stated, never coloured. */
-function lengthAndDue(task: Task): string {
-  const length = durationText(workMinutes(task));
-  return task.due === null ? length : `${length} · due ${shortDate(task.due)}`;
-}
-
-/**
- * A time, what it is, and a key. The fields empty only when the appointment
- * was taken. Both are required, so that pressing the key with one of them
- * empty is answered by the browser pointing at it, not by nothing at all.
- */
-function AddAppointment({ session, today }: { session: FocusSession; today: Day }) {
-  const [time, setTime] = useState('');
-  const [title, setTitle] = useState('');
-  const add = async (event: Event) => {
-    event.preventDefault();
-    if (await session.day.addAppointment({ day: today, time, title, minutes: null })) {
-      setTime('');
-      setTitle('');
-    }
-  };
-
-  return (
-    <form class="brace__add" onSubmit={(event) => void add(event)}>
-      <input class="focus-input" type="time" aria-label="Time" required value={time} onInput={(event) => setTime(event.currentTarget.value)} />
-      <input
-        class="focus-input"
-        type="text"
-        aria-label="What it is"
-        placeholder="Something for today"
-        autocomplete="off"
-        required
-        value={title}
-        onInput={(event) => setTitle(event.currentTarget.value)}
-      />
-      <button type="submit" class="focus-key">
-        Add appointment
-      </button>
-    </form>
   );
 }
 

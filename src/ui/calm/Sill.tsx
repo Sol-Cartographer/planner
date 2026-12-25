@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { daysBetween, shortDate } from '../../core/dates.ts';
 import { isOpen } from '../../core/rank.ts';
-import { LOOK_ONLY_SECONDS } from '../../core/run.ts';
-import { workMinutes } from '../../core/tasks.ts';
 import type { Day, Reward, RunCard, Structure, Task } from '../../core/types.ts';
-import { durationText } from '../format.ts';
-import { CaptureInPlace, ExpectedScale, FeelingScale, OfferedKey, SecondaryActions, StuckOptions, WinPanel } from '../parts.tsx';
+import { CaptureInPlace, ExpectedScale, FeelingScale, OfferedKey, SecondaryActions, StuckOptions } from '../parts.tsx';
 import { Brand, noteName } from './Face.tsx';
-import { appointmentsToday, emptyMessage } from './model.ts';
+import { Anchor, DayLink, Facts, PlannedNow, WaysPast } from './lines.tsx';
+import { emptyMessage, isOnlyALook } from './model.ts';
 import type { AskedView, CalmModel } from './model.ts';
+import { ListLink, StepWords, useStep } from './Step.tsx';
+import type { StepView } from './Step.tsx';
+import { WinPanel } from './Win.tsx';
 
 const SECONDS_PER_MINUTE = 60;
 
@@ -22,7 +23,6 @@ const WAITING_LAST = Number.MAX_SAFE_INTEGER;
 /** The most falling marks one win draws, so a large reward cannot crowd the strip. */
 const MAX_DROPS = 6;
 
-const DAY_PANEL_ID = 'focus-sill-day';
 const DRAWER_ID = 'focus-sill-put-away';
 
 /** The horizon drawing's own units. Its bottom edge is the ground the buildings stand on. */
@@ -58,18 +58,18 @@ const HORIZON_STARS: ReadonlyArray<readonly [number, number]> = [
  * the glass colours are wiped across the sill from the left, so time is light
  * crossing a surface and nothing has to tick.
  *
- * Sill is one screen, with no Calm / Full switch and no energy row. The day's
- * appointments open from the top bar, today's run is a thin rail under it,
- * stuck and capture open inside the sill, and the island and everything put
- * away lie along the bottom.
+ * Sill is one screen, with no mode switch and no energy row. The Day opens from
+ * the top bar, today's run is a thin rail under it, stuck and capture open
+ * inside the sill, and the island and everything put away lie along the bottom.
  */
 export function Sill({ model }: { model: CalmModel }) {
   const { state, card } = model;
 
   return (
     <div class="sill" data-running={state.phase === 'running'}>
-      <DayBar model={model} />
+      <TopBar model={model} />
       <RunRail model={model} />
+      <PlannedNow model={model} />
 
       {!card ? (
         <Empty model={model} />
@@ -96,97 +96,27 @@ export function Sill({ model }: { model: CalmModel }) {
 
 // --- The top of the room: the day's edge and today's run -------------------
 
-/**
- * The top bar. Its right-hand side is the time anchor, "25 min until Team call
- * (09:30)", and pressing it opens today's appointments with a form to add one.
- * Under the name on its left is a way into Look, which is on screen however
- * short the pane is; the one in the last strip of the screen is not.
- */
-function DayBar({ model }: { model: CalmModel }) {
-  const { state, session, anchor } = model;
-  const [open, setOpen] = useState(false);
-  const [time, setTime] = useState('');
-  const [title, setTitle] = useState('');
-  const appointments = appointmentsToday(state);
-
-  const add = async (event: Event) => {
-    event.preventDefault();
-    if (await session.day.addAppointment({ day: state.today, time, title, minutes: null })) {
-      setTime('');
-      setTitle('');
-    }
-  };
-
+/** The top bar: the name with the ways to the Day and to Look under it, and at the far end how long until the next thing. */
+function TopBar({ model }: { model: CalmModel }) {
   return (
-    <>
-      <header class="sill__top">
-        <div class="sill__name">
-          <Brand />
-          <button type="button" class="focus-link sill__name-look" onClick={() => session.openSheet('look')}>
+    <header class="sill__top">
+      <div class="sill__name">
+        <Brand />
+        <div class="sill__places">
+          <DayLink model={model} />
+          <button type="button" class="focus-link" onClick={() => model.session.openSheet('look')}>
             Look
           </button>
         </div>
-        <button
-          type="button"
-          class="focus-link sill__anchor"
-          aria-expanded={open}
-          aria-controls={DAY_PANEL_ID}
-          onClick={() => setOpen(!open)}
-        >
-          {/* Once the last appointment and the hard stop have passed there is no anchor left to name. */}
-          <span>{anchor ?? 'Today'}</span>
-          <Chevron />
-        </button>
-      </header>
-
-      {open && (
-        <section id={DAY_PANEL_ID} class="sill__day" aria-label="Today’s appointments">
-          {appointments.length > 0 ? (
-            <ul class="sill__times">
-              {appointments.map((appointment) => (
-                <li>
-                  <span class="sill__time">{appointment.time}</span>
-                  <span>{appointment.title}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p class="focus-small">Nothing is on the clock today.</p>
-          )}
-          {/* Both fields are required, so pressing Add with one left empty is answered by the browser, not by silence. */}
-          <form class="sill__add" onSubmit={(event) => void add(event)}>
-            <input
-              class="focus-input"
-              type="time"
-              aria-label="Time"
-              required
-              value={time}
-              onInput={(event) => setTime(event.currentTarget.value)}
-            />
-            <input
-              class="focus-input"
-              type="text"
-              aria-label="What it is"
-              placeholder="Add something for today"
-              autocomplete="off"
-              required
-              value={title}
-              onInput={(event) => setTitle(event.currentTarget.value)}
-            />
-            <button type="submit" class="focus-key">
-              Add appointment
-            </button>
-          </form>
-        </section>
-      )}
-    </>
+      </div>
+      <Anchor model={model} otherwise="Today" />
+    </header>
   );
 }
 
 /**
- * Today's run as a thin rail: one segment per card, the current one lit, with
- * how long the current task is expected to take. A segment still ahead asks
- * for another card.
+ * Today's run as a thin rail, with what is known about the card at its end: one
+ * segment a card, the current one lit. One still ahead asks for another card.
  */
 function RunRail({ model }: { model: CalmModel }) {
   const { state, session, card, position } = model;
@@ -213,7 +143,7 @@ function RunRail({ model }: { model: CalmModel }) {
           );
         })}
       </div>
-      {card && <span class="sill__minutes">About {durationText(workMinutes(card.task))}</span>}
+      <Facts model={model} />
     </div>
   );
 }
@@ -225,23 +155,18 @@ function RunRail({ model }: { model: CalmModel }) {
  * whatever can be pressed under them, and the primary action.
  */
 function Card({ model, card }: { model: CalmModel; card: RunCard }) {
-  const { state, session } = model;
-  const running = state.phase === 'running';
+  const running = model.state.phase === 'running';
+  const step = useStep(model, card);
   const panel = inlinePanel(model);
-  // While the timer runs the sill holds nothing to press, unless stuck or capture has been opened in it.
+  // While the timer runs nothing is asked under the words, unless stuck or capture has been opened there.
   const tools =
     panel ??
     (running ? null : (
       <>
-        <ExpectedScale model={model} />
         <div class="sill__quiet">
-          <button type="button" class="focus-link" onClick={() => void session.alreadyDone()}>
-            Already done
-          </button>
-          <button type="button" class="focus-link" onClick={() => void session.notToday()}>
-            Not today
-          </button>
+          <WaysPast model={model} />
         </div>
+        <ExpectedScale model={model} />
       </>
     ));
 
@@ -251,12 +176,12 @@ function Card({ model, card }: { model: CalmModel; card: RunCard }) {
 
       <div class="sill__stage" data-tools={tools !== null}>
         <div class="sill__light">
-          <Words model={model} card={card} />
+          <Words model={model} card={card} step={step} />
         </div>
         {running && model.showLine && (
           // The daylight: the same words again in the glass colours, uncovered from the left as time passes.
-          <div class="sill__light sill__light--glass" style={sweepStyle(model)} aria-hidden="true">
-            <Words model={model} card={card} />
+          <div class="sill__light sill__light--glass" style={sweepStyle(model)} aria-hidden="true" inert>
+            <Words model={model} card={card} step={step} />
           </div>
         )}
         {tools && <div class="sill__tools">{tools}</div>}
@@ -268,19 +193,19 @@ function Card({ model, card }: { model: CalmModel; card: RunCard }) {
   );
 }
 
-/** The shaded ledge: the task itself, kept small. Status, due date, title, why, where it came from and where it was left. */
+/** The shaded ledge: the task itself, kept small. Status, title, why, where it came from and where it was left. */
 function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
   const { state, session, why } = model;
   const { task } = card;
 
   return (
     <section class="sill__ledge">
-      <StatusLine model={model} due={task.due} />
+      <StatusLine model={model} />
 
       <div class="sill__heading">
         <h1 class="sill__title">
           <button type="button" class="sill__open" title="Open the note" onClick={() => session.openTask(task.id)}>
-            {task.title}
+            <span class="focus-start-of">{task.title}</span>
           </button>
         </h1>
         {state.phase !== 'running' && (
@@ -304,22 +229,17 @@ function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
   );
 }
 
-/** The short line above everything, with Undo while a "Not today" can still be taken back, and the due date beside it. */
-function StatusLine({ model, due }: { model: CalmModel; due: Day | null }) {
-  const { state, session } = model;
-
+/** The short line above everything, with Undo while a "Not today" can still be taken back. */
+function StatusLine({ model }: { model: CalmModel }) {
   return (
-    <div class="sill__status">
-      <span>
-        {model.status}
-        {state.canUndo && (
-          <button type="button" class="focus-link sill__undo" onClick={() => void session.undoNotToday()}>
-            Undo
-          </button>
-        )}
-      </span>
-      {due && <span class="sill__due">Due {shortDate(due)}</span>}
-    </div>
+    <p class="sill__status">
+      {model.status}
+      {model.state.canUndo && (
+        <button type="button" class="focus-link sill__undo" onClick={() => void model.session.undoNotToday()}>
+          Undo
+        </button>
+      )}
+    </p>
   );
 }
 
@@ -329,10 +249,10 @@ function StatusLine({ model, due }: { model: CalmModel; due: Day | null }) {
  * the same when no numbers are wanted, so the line is never left empty, and
  * beside the countdown when the model has words of its own for the step, so a
  * Keep going run does not set its first step large as if it were the task.
- * It is rendered twice while running, once in each colouring, so it must hold
- * only words.
+ * It is rendered twice while running, once in each colouring, so the step's
+ * state is held by the caller and is the same in both.
  */
-function Words({ model, card }: { model: CalmModel; card: RunCard }) {
+function Words({ model, card, step }: { model: CalmModel; card: RunCard; step: StepView }) {
   const running = model.state.phase === 'running';
   const clock = running ? model.clock : null;
 
@@ -344,19 +264,21 @@ function Words({ model, card }: { model: CalmModel; card: RunCard }) {
             {clock}
           </span>
         )}
-        {(clock === null || model.stepLabel !== null) && <span class="focus-legend">{model.stepLabel ?? stepLabel(card)}</span>}
+        {(clock === null || model.stepLabel !== null) && <span class="focus-legend">{model.stepLabel ?? ownLabel(card)}</span>}
+        <ListLink model={model} />
       </div>
-      <p class="sill__step">{card.step}</p>
+      <p class="sill__step">
+        <StepWords step={step} />
+      </p>
       {/* Takes the row the two quiet links leave, so the sill keeps its height when Start is pressed. */}
       {running && <p class="focus-small sill__assure">Stopping when it reaches zero counts as a win.</p>}
     </>
   );
 }
 
-/** A dreaded card whose timer is the short one is only a look, and the label says for how long. */
-function stepLabel(card: RunCard): string {
-  const lookOnly = card.dreaded && card.seconds === LOOK_ONLY_SECONDS;
-  return lookOnly ? `${card.seconds / SECONDS_PER_MINUTE}-min look` : 'First step';
+/** For a card that is only a look the label says for how long. */
+function ownLabel(card: RunCard): string {
+  return isOnlyALook(card) ? `${card.seconds / SECONDS_PER_MINUTE}-min look` : 'First step';
 }
 
 /**
@@ -434,7 +356,7 @@ function Asked({ model, card, asked }: { model: CalmModel; card: RunCard; asked:
       <section class="sill__ledge">
         <h1 class="sill__title">
           <button type="button" class="sill__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
-            {card.task.title}
+            <span class="focus-start-of">{card.task.title}</span>
           </button>
         </h1>
       </section>
@@ -477,7 +399,7 @@ function Won({ model, card }: { model: CalmModel; card: RunCard }) {
     <section class="sill__won">
       {panel ?? (
         <>
-          <TimberMark />
+          {state.look.parts.island && <TimberMark />}
           {card.dreaded && task.expected !== null && (
             // A record, not a control: `inert` keeps the chips out of reach, so `onChange` is never called.
             <div class="sill__expected" inert>
@@ -514,7 +436,7 @@ function Empty({ model }: { model: CalmModel }) {
       <section class="sill__empty">
         {panel ?? (
           <>
-            <StatusLine model={model} due={null} />
+            <StatusLine model={model} />
             <h1 class="sill__empty-title">{empty.title}</h1>
             <p class="sill__empty-line">{empty.line}</p>
           </>
@@ -552,20 +474,22 @@ function Shore({ model }: { model: CalmModel }) {
 
   return (
     <footer class="sill__shore">
-      <div class="sill__horizon">
-        <Horizon structures={island.structures} stars={island.stars} />
-        {state.phase === 'won' && state.reward && (
-          <span class="sill__drops" aria-hidden="true">
-            {dropKinds(state.reward).map((kind, index) => (
-              <span class="sill__drop" data-kind={kind} style={{ '--sill-nth': String(index) }} />
-            ))}
-          </span>
-        )}
-        <p class="sill__counts">
-          <span>Timber {state.progress.timber}</span>
-          <span>Stone {state.progress.stone}</span>
-        </p>
-      </div>
+      {state.look.parts.island && (
+        <div class="sill__horizon">
+          <Horizon structures={island.structures} stars={island.stars} />
+          {state.phase === 'won' && state.reward && (
+            <span class="sill__drops" aria-hidden="true">
+              {dropKinds(state.reward).map((kind, index) => (
+                <span class="sill__drop" data-kind={kind} style={{ '--sill-nth': String(index) }} />
+              ))}
+            </span>
+          )}
+          <p class="sill__counts">
+            <span>Timber {state.progress.timber}</span>
+            <span>Stone {state.progress.stone}</span>
+          </p>
+        </div>
+      )}
 
       <div class="sill__foot">
         {/* With nothing put away there is no drawer to open, so only Look is offered. */}
@@ -719,7 +643,7 @@ function returnOf(task: Task, today: Day): { days: number; label: string } {
   return { days, label: days === 1 ? 'Back tomorrow' : `Back ${shortDate(reviewOn)}` };
 }
 
-/** The small arrowhead on the two things that open in place. It turns over while they are open. */
+/** The small arrowhead on the drawer's key. It turns over while the drawer is open. */
 function Chevron() {
   return (
     <svg class="sill__chevron" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

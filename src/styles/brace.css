@@ -8,11 +8,6 @@
  */
 
 .focus {
-  /* The time field's picker icon is drawn by the browser; this makes it follow the theme, not the system. */
-  &[data-dark='true'] .brace__add > input[type='time'] {
-    color-scheme: dark;
-  }
-
   .brace {
     /* The margin the brace hangs in, and the type of the line it gathers. Wide panes change both. */
     --brace-margin: 24px;
@@ -64,11 +59,11 @@
     display: none;
   }
 
-  /* The page's name, and beside it the way into Look. On the name's side, so the line under it keeps its width. */
+  /* The page's name, and beside it the ways to the Day and to Look. On the name's side, so the line under it keeps its width. */
   .brace__name {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 2px;
   }
 
   /*
@@ -78,18 +73,37 @@
    */
   .brace__name > .focus-link {
     position: relative;
+    justify-content: center;
+    min-width: 44px;
     margin-block: -8px -10px;
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .brace__name > .focus-link:hover {
     text-decoration: underline;
   }
 
-  .brace__anchor {
-    color: var(--text-muted);
+  /* A line of 20 px whose target reaches below it, clear of the two words above. */
+  .brace .focus-anchor {
+    position: relative;
+    min-height: 0;
+    margin-block: 0;
     font-size: 14px;
     line-height: 20px;
+    text-align: left;
+  }
+
+  .brace button.focus-anchor::after {
+    position: absolute;
+    inset: 0 0 -20px;
+    content: '';
+  }
+
+  .brace .focus-planned {
+    margin-block: 8px -16px;
+    padding-left: var(--brace-margin);
+    font-size: 14px;
   }
 
   .brace__top > .focus-key {
@@ -152,8 +166,12 @@
   }
 
   /* Undo keeps its 44 px target but gives the height back, so the line is the same height with and without it. */
-  .brace__status > .focus-link {
+  .brace__status > .focus-link:not(.focus-list-link) {
     margin-block: -12px;
+  }
+
+  .brace__status > .focus-list-link {
+    margin-left: auto;
   }
 
   /* A small label above something: the saved line, a field, a group of tasks. */
@@ -218,6 +236,26 @@
   /* The largest type on the page goes to the smallest commitment. */
   .brace__lead {
     font: var(--lead);
+  }
+
+  /* A box drawn in ink, as on a printed form, and ticked by pen: the accent is kept for the key and the trace. */
+  .brace .focus-tick {
+    --tick-size: 24px;
+  }
+
+  .brace .focus-tick__box {
+    border-color: var(--ink);
+    border-radius: 3px;
+  }
+
+  .brace .focus-tick__input:checked + .focus-tick__box {
+    border-color: var(--ink);
+    background: none;
+    color: var(--ink);
+  }
+
+  .brace .focus-worked {
+    margin-top: 10px;
   }
 
   .brace__lead + .brace__note,
@@ -299,6 +337,7 @@
 
   .brace__quiet {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     min-height: 48px;
@@ -307,9 +346,17 @@
     line-height: 20px;
   }
 
-  /* Plain words at the two ends of the row; the designer underlines only Undo and the way back to a note. */
+  /*
+   * Plain words along the row, whose first and last meet the edges of the text. The designer underlines
+   * only Undo and the way back to a note.
+   */
+  .brace__quiet:has(> .focus-link) {
+    margin-inline: -6px;
+  }
+
   .brace__quiet > .focus-link {
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .brace__quiet > .focus-link:hover {
@@ -317,13 +364,8 @@
   }
 
   /* Pulled out by the link's own side padding, so its words meet the edge of the text. */
-  .brace__quiet > .focus-link:first-child,
   .brace__source {
     margin-left: -6px;
-  }
-
-  .brace__quiet > .focus-link:last-child {
-    margin-right: -6px;
   }
 
   .brace__leave-off {
@@ -375,6 +417,10 @@
     min-height: 44px;
   }
 
+  .brace__open > .focus-start-of {
+    --lines: 2;
+  }
+
   .brace__open:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -400,6 +446,11 @@
   /* The link keeps its 44 px target but gives most of the height back, so it reads as one more line of the passage. */
   .brace__source {
     margin-block: -8px;
+  }
+
+  .brace .focus-facts {
+    font-size: 14px;
+    line-height: 20px;
   }
 
   /* --- Feelings and fields --------------------------------------------------- */
@@ -473,6 +524,11 @@
 
   .brace__fold {
     border-top: 1px solid var(--hairline);
+  }
+
+  /* With the island switched off the folds follow the card, and keep the distance the island kept. */
+  :is(.brace__card, .brace__ways) + .brace__fold {
+    margin-top: 32px;
   }
 
   /* Flex also takes away the browser's own triangle; the sign at the far end says open or closed instead. */
@@ -570,25 +626,13 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The time and what it is share a line; the key takes the whole of the next, so it is never squeezed. */
-  .brace__add {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px;
+  .brace__what {
+    flex: 1;
   }
 
-  /*
-   * Obsidian gives every time field a border of its own. The width is the
-   * field's own, because a twelve-hour clock needs room for AM and PM that a
-   * twenty-four-hour one does not, and a fixed width cut it off.
-   */
-  .brace__add > input[type='time'] {
-    width: auto;
-    border: 0;
-  }
-
-  .brace__add > .focus-key {
-    grid-column: 1 / -1;
+  .brace__whole-day {
+    align-self: flex-start;
+    margin-left: -6px;
   }
 
   /* --- Foot ------------------------------------------------------------------- */
@@ -606,6 +650,58 @@
 
   .brace__foot > .focus-link:hover {
     text-decoration: underline;
+  }
+
+  /* --- Panes that are not tall: the card and what is known about it in the first screen --- */
+
+  @container (max-height: 560px) {
+    .brace {
+      --lead: 500 24px/29px var(--font-serif);
+    }
+
+    .brace__card {
+      margin-top: 8px;
+    }
+
+    .brace__pair {
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .brace .brace__start {
+      min-height: 64px;
+      padding: 8px 14px;
+    }
+
+    .brace__start-hint {
+      font-size: 13px;
+    }
+
+    .brace__quiet {
+      min-height: 44px;
+    }
+
+    .brace__context {
+      margin-top: 0;
+    }
+  }
+
+  /* --- Very narrow panes: Capture keeps its place beside three words ------------- */
+
+  @container (max-width: 319px) {
+    .brace__top {
+      gap: 6px;
+      padding-bottom: 4px;
+    }
+
+    .brace__name > .focus-link {
+      min-width: 0;
+      padding: 0 5px;
+    }
+
+    .brace__top > .focus-key {
+      padding: 0 12px;
+    }
   }
 
   /* --- Wide panes: the same single column, with more air ---------------------- */

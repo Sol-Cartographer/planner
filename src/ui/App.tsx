@@ -12,9 +12,11 @@ import { appearance } from './appearance.ts';
 import { EditSheet } from './EditSheet.tsx';
 import { Full } from './Full.tsx';
 import { LookSheet } from './LookSheet.tsx';
+import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import type { FocusSession, Mode } from './session.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
+import { UndoLine } from './UndoLine.tsx';
 
 /**
  * The root of the Focus view. It applies the theme and layout to one wrapping
@@ -58,17 +60,9 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
         </p>
       )}
 
-      {state.sheet === 'edit' && session.subject && (
-        <EditSheet
-          key={session.subject.id}
-          task={session.subject}
-          onSave={(shown, changes) => {
-            void session.edit(shown, changes);
-            session.closeSheet();
-          }}
-          onClose={() => session.closeSheet()}
-        />
-      )}
+      {state.sheet === 'edit' && session.subject && <EditSheet key={session.subject.id} task={session.subject} session={session} />}
+      {state.sheet === 'minis' && session.subject && <MinisSheet key={session.subject.id} task={session.subject} session={session} />}
+      <UndoLine session={session} />
 
       {state.sheet === 'look' && <LookSheet session={session} look={state.look} />}
     </div>

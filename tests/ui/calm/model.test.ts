@@ -8,11 +8,12 @@ import {
   ASKED,
   BEGAN_WITH,
   KEEP_GOING,
+  NOW_ONLY_THIS,
   RUNNING_STATUS,
   anchorLine,
-  appointmentsToday,
   clockForm,
   emptyMessage,
+  isOnlyALook,
   offersKeepGoing,
   offersNotYet,
   primaryKind,
@@ -23,8 +24,8 @@ import {
 } from '../../../src/ui/calm/model.ts';
 import { clockText } from '../../../src/ui/format.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
-import { TODAY } from '../../helpers.ts';
-import { LATER, QUICK, TOMORROW, URGENT, openSession as open, settle } from '../sessions.ts';
+import { TODAY, makeTask } from '../../helpers.ts';
+import { LATER, PACKING, QUICK, TOMORROW, URGENT, openSession as open, settle } from '../sessions.ts';
 import type { SessionOptions } from '../sessions.ts';
 
 /** The session alone, which is all these tests need. */
@@ -32,6 +33,7 @@ const openSession = async (options: SessionOptions = {}) => (await open(options)
 
 const keysOf = (session: FocusSession) => smallKeys(session.getState(), session.card, session.canSwitch);
 const kindOf = (session: FocusSession) => primaryKind(session.getState(), session.card);
+const labelOf = (session: FocusSession) => stepLabel(session.getState(), session.card);
 /** Open tasks that are not on a card today, counted as the model counts them. */
 function putAwayIn(session: FocusSession): number {
   const { tasks, run } = session.getState();
@@ -203,13 +205,6 @@ describe('“Not yet” as a key beside the large one', () => {
     });
   }
 
-  it('goes while another sheet has made the large key the way back', async () => {
-    const session = await openAsked('lantern');
-    session.openSheet('look');
-    assert.equal(kindOf(session), 'back');
-    assert.equal(offered(session), false);
-  });
-
   it('is gone once either answer is given', async () => {
     const yes = await openAsked('instrument');
     await yes.gotToIt();
@@ -226,7 +221,7 @@ describe('what the card says while a timer runs', () => {
     const session = await openSession({ tasks: [URGENT] });
     session.start();
     assert.equal(statusLine(session.getState()), 'Just this step');
-    assert.equal(stepLabel(session.getState()), null);
+    assert.equal(labelOf(session), null);
   });
 
   it('does not call a Keep going run a step, and says the step is where the card began', async () => {
@@ -237,18 +232,59 @@ describe('what the card says while a timer runs', () => {
     assert.equal(session.getState().timer?.kind, 'keep-going');
     assert.equal(statusLine(session.getState()), RUNNING_STATUS['keep-going']);
     assert.doesNotMatch(statusLine(session.getState()), /step/i);
-    assert.equal(stepLabel(session.getState()), BEGAN_WITH);
+    assert.equal(labelOf(session), BEGAN_WITH);
   });
 
   it('leaves the session’s own line and the design’s own label alone when nothing runs', async () => {
     const session = await openSession({ tasks: [URGENT] });
     assert.equal(statusLine(session.getState()), session.getState().status);
-    assert.equal(stepLabel(session.getState()), null);
+    assert.equal(labelOf(session), null);
 
     session.start();
     await session.didIt();
     assert.equal(statusLine(session.getState()), session.getState().status);
-    assert.equal(stepLabel(session.getState()), null);
+    assert.equal(labelOf(session), null);
+  });
+});
+
+describe('the label over a step from a list', () => {
+  const FRESH = { ...PACKING, miniTasks: PACKING.miniTasks.map((mini) => ({ ...mini, done: false })) };
+
+  it('is the design’s own while nothing is ticked: that one really is the first', async () => {
+    const session = await openSession({ tasks: [FRESH] });
+    assert.equal(labelOf(session), null);
+  });
+
+  it('says “now” from the second on, and when nothing is left to tick', async () => {
+    const session = await openSession({ tasks: [FRESH] });
+    for (const index of [0, 1, 2]) {
+      await session.minis.tick('packing', index, true);
+      assert.equal(labelOf(session), NOW_ONLY_THIS);
+    }
+  });
+
+  it('is never “You began with” while one keeps going, since the step came up since', async () => {
+    const session = await openSession({ tasks: [FRESH] });
+    session.start();
+    await session.didIt();
+    await session.keepGoing();
+    assert.equal(session.card?.step, 'Fold the shirts');
+    assert.equal(labelOf(session), NOW_ONLY_THIS);
+  });
+});
+
+describe('a card that is only a look', () => {
+  it('stays one while its timer runs, although the task counts as started by then', async () => {
+    const session = await openSession({ tasks: [makeTask({ flaggedDread: true })] });
+    assert.equal(isOnlyALook(session.card!), true);
+    session.start();
+    assert.equal(session.card?.task.starts, 1);
+    assert.equal(isOnlyALook(session.card!), true);
+  });
+
+  it('is not what a dreaded task gets once it has been faced', async () => {
+    const session = await openSession({ tasks: [makeTask({ flaggedDread: true, starts: 1 })] });
+    assert.equal(isOnlyALook(session.card!), false);
   });
 });
 
@@ -291,10 +327,25 @@ describe('the large key while a thought is being typed', () => {
     });
   }
 
-  it('is the way back from any other sheet', async () => {
+});
+
+describe('the large key while another sheet is open', () => {
+  for (const layout of IN_PLACE_DESIGNS) {
+    it(`is the way back from “I’m stuck” in ${layout}, where that is drawn in place`, async () => {
+      const session = await openSession({ tasks: [URGENT], layout });
+      session.openSheet('stuck');
+      assert.equal(kindOf(session), 'back');
+    });
+  }
+
+  it('keeps its ordinary words under a sheet that covers it', async () => {
     const session = await openSession({ tasks: [URGENT] });
-    session.openSheet('stuck');
-    assert.equal(kindOf(session), 'back');
+    for (const sheet of ['edit', 'minis', 'plan'] as const) {
+      await session.openAbout(sheet, 'urgent');
+      assert.equal(kindOf(session), 'start');
+    }
+    session.openSheet('look');
+    assert.equal(kindOf(session), 'start');
   });
 });
 
@@ -347,9 +398,11 @@ describe('the day’s edge', () => {
     assert.equal(await lineOf({ blocks, tasks: [{ ...URGENT, reviewOn: TOMORROW }] }), '5 h 30 min until your hard stop (17:30)');
   });
 
-  it('lists only today’s own appointments on the clock, in order', async () => {
-    const appointments = [appointment('16:00', 'Dentist'), appointment('09:00', 'Team call'), appointment('08:00', 'Lunch', TOMORROW)];
-    const session = await openSession({ appointments });
-    assert.deepEqual(appointmentsToday(session.getState()).map(({ title }) => title), ['Team call', 'Dentist']);
+  it('says nothing of a block while the day is switched off', async () => {
+    const blocks = [{ day: TODAY, time: '14:00', minutes: 30, taskId: 'urgent' }];
+    const session = await openSession({ blocks, tasks: [URGENT] });
+    const { look } = session.getState();
+    session.setLook({ ...look, parts: { ...look.parts, day: false } });
+    assert.equal(anchorLine(session.getState(), '17:30'), '5 h 30 min until your hard stop (17:30)');
   });
 });
