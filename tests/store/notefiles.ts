@@ -2,7 +2,8 @@ import type { MemorySeed } from '../../src/store/memory.ts';
 import { withFields } from '../../src/store/frontmatter.ts';
 import { MemoryFiles } from '../../src/store/memoryfiles.ts';
 import { newNote } from '../../src/store/tasknote.ts';
-import { appointmentLine, blockLine, progressToFrontmatter, timerToFrontmatter, trayLine } from '../../src/store/vaultnotes.ts';
+import { blockLine } from '../../src/store/plannote.ts';
+import { appointmentLine, progressToFrontmatter, timerToFrontmatter, trayLine } from '../../src/store/vaultnotes.ts';
 
 const lines = (list: readonly string[]) => list.map((line) => `${line}\n`).join('');
 

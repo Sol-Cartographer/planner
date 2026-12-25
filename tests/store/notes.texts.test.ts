@@ -51,6 +51,21 @@ describe('the notes besides tasks', () => {
     });
   });
 
+  it('keep the line breaks they have, also on the lines that are added', async () => {
+    const theirs = { 'tray.md': '- milk\r\n', 'appointments.md': 'Mine\r\n', 'plan.md': 'My week\r\n', 'log/2026-12.md': 'A hard month.\r\n' };
+    const { files, store } = storeOver(theirs);
+    await store.removeFromTray('milk');
+    await store.addAppointment(dentist);
+    await store.changeBlocks(TODAY, TODAY, () => [tax]);
+    await store.appendLog(TODAY, '09:01 opened');
+    assert.deepEqual(Object.fromEntries(files.texts), {
+      'tray.md': '',
+      'appointments.md': `Mine\r\n- ${TODAY} 09:30-10:15 Dentist\r\n`,
+      'plan.md': `My week\r\n- ${TODAY} 14:00-14:45 [[Tax upload]]\r\n`,
+      'log/2026-12.md': `A hard month.\r\n\r\n## ${TODAY}\r\n\r\n- 09:01 opened\r\n`,
+    });
+  });
+
   it('have only the properties changed that say something else now', async () => {
     const island = '---\n# mine\nstone:   2\ntimber: 6 # logs\nenergy: heroic\n---\nMy island.\n';
     const { files, store } = storeOver({ 'island.md': island });

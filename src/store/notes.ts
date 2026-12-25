@@ -5,8 +5,9 @@ import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
 import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 import type { Files } from './files.ts';
-import { readNote, withFields } from './frontmatter.ts';
+import { lineBreakOf, readNote, withFields } from './frontmatter.ts';
 import { carriedLines, dailyLogDays, logNoteName, withDayLines, withLogLine } from './lognote.ts';
+import { parseBlocks, withDayChanged } from './plannote.ts';
 import type { Store } from './store.ts';
 import { newNote, noteIdForTitle, readTask, withTaskChanged } from './tasknote.ts';
 import {
@@ -14,14 +15,12 @@ import {
   frontmatterToProgress,
   frontmatterToTimer,
   parseAppointments,
-  parseBlocks,
   parseTray,
   progressToFrontmatter,
   removeAppointmentLine,
   removeTrayLine,
   timerToFrontmatter,
   trayLine,
-  withDayChanged,
   withLinesAtEnd,
 } from './vaultnotes.ts';
 
@@ -266,11 +265,15 @@ export class NoteStore implements Store {
     return (await this.files.read(path)) ?? '';
   }
 
-  /** Changes a note's text. One that is not there counts as empty, and is not made to hold nothing. */
+  /**
+   * Changes a note's text. One that is not there counts as empty, and is not made to hold nothing.
+   * `change` sees plain line breaks, and the note keeps the kind it has.
+   */
   private async changeText(path: string, change: (text: string) => string): Promise<string> {
     const text = await this.files.change(path, (there) => {
-      const changed = change(there ?? '');
-      return there === null && changed === '' ? null : changed;
+      const before = (there ?? '').replaceAll('\r\n', '\n');
+      const after = change(before);
+      return after === before ? null : after.replaceAll('\n', lineBreakOf(there ?? ''));
     });
     return text ?? '';
   }

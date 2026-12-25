@@ -14,7 +14,8 @@ import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core
 import { carriedLines, logNoteName, withDayLines, withLogLine } from './lognote.ts';
 import type { Store } from './store.ts';
 import { noteIdForTitle } from './tasknote.ts';
-import { between, blockLine, isSameAppointment, parseBlocks, parseTray, trayLine, withDayChanged, withLinesAtEnd } from './vaultnotes.ts';
+import { blockLine, parseBlocks, withDayChanged } from './plannote.ts';
+import { between, isSameAppointment, parseTray, trayLine, withLinesAtEnd } from './vaultnotes.ts';
 
 /** What a `MemoryStore` starts with; anything left out starts empty. */
 export interface MemorySeed {
