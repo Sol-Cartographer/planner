@@ -2,10 +2,15 @@ import Foundation
 
 /**
  * The notes as files in one folder. Others work on the same files, Obsidian and iCloud among them, so each step is taken under
- * a file coordinator: nobody else reads or writes the note while it lasts.
+ * a file coordinator: nobody else reads or writes the note while it lasts. That keeps back only others. Focus itself takes one
+ * step after the other, whichever call it came by.
  */
 struct Notes: Sendable {
-  private static let queue = OperationQueue()
+  private static let queue = {
+    let queue = OperationQueue()
+    queue.maxConcurrentOperationCount = 1
+    return queue
+  }()
 
   let root: URL
   /// The folder in it for what is thrown away.

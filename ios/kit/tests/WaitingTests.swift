@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 @testable import FocusKit
 
-/// With someone else at work on the same note.
+/// With someone else at work on the same note, or Focus itself.
 @Suite(.timeLimit(.minutes(1)))
 struct WaitingTests {
   private let room: Room
@@ -50,6 +50,26 @@ struct WaitingTests {
     }
     #expect(await ends.next() == true)
     await other.finish()
+  }
+
+  @Test func `a note that is thrown away while Focus is still rewriting it stays gone`() async throws {
+    try room.write("a.md", "old")
+    let notes = Notes(in: room, watch: Watch(root: room.url, trash: "Trash") { _ in })
+    let (begun, begin) = AsyncStream.makeStream(of: Bool.self)
+    let isToFinish = DispatchSemaphore(value: 0)
+    async let rewriting = notes.rewrite("a.md", Deadline()) { _ in
+      begin.yield(true)
+      isToFinish.wait()
+      return "new"
+    }
+    _ = await begun.next()
+    async let isThrownAway = notes.trash("a.md", Deadline())
+    // Time enough for what should wait and does not.
+    try await Task.sleep(for: .milliseconds(100))
+    isToFinish.signal()
+    _ = try await (rewriting, isThrownAway)
+    #expect(room.text("a.md") == nil)
+    #expect(room.text("Trash/a.md") == "new")
   }
 }
 
