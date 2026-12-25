@@ -8,15 +8,14 @@ import { Lantern } from './calm/Lantern.tsx';
 import { Sill } from './calm/Sill.tsx';
 import { drawsOwnSheets, useCalm } from './calm/model.ts';
 import type { CalmModel } from './calm/model.ts';
-import { Full } from './Full.tsx';
+import { appearance } from './appearance.ts';
 import { EditSheet } from './EditSheet.tsx';
+import { Full } from './Full.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import type { FocusSession, Mode } from './session.ts';
+import { UNKNOWN_SURROUNDINGS } from './surroundings.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
-import { fontInEffect } from './fonts.ts';
-import { shapeById } from './shapes.ts';
-import { themeById, themeStyle } from './themes.ts';
 
 /**
  * The root of the Focus view. It applies the theme and layout to one wrapping
@@ -25,26 +24,15 @@ import { themeById, themeStyle } from './themes.ts';
 export function App({ session, hardStop }: { session: FocusSession; hardStop: string }) {
   const model = useCalm(session, hardStop);
   const { state } = model;
-  const theme = themeById(state.look.theme);
-  const shape = shapeById(state.look.shape);
-  const font = fontInEffect(state.look.font, theme.id);
+  const { attributes, style } = appearance(state.look, UNKNOWN_SURROUNDINGS);
   const scroller = useScrollerAtTopOf(state.mode);
   const tidyOffer = session.tidyQuestion;
-  // The shape and font attributes are present only when something other than "as designed" is chosen.
-  const style = {
-    ...themeStyle(theme),
-    ...(shape && { '--shape': shape.radius }),
-    ...(font && { '--font-ui': font.text, '--font-round': font.text, '--font-display': font.display, '--font-serif': font.display, '--font-mono': font.mono }),
-  };
 
   return (
     <div
       class="focus"
-      data-layout={state.look.layout}
+      {...attributes}
       data-mode={state.mode}
-      data-dark={theme.dark}
-      data-shape={shape?.id}
-      data-font={font?.id}
       style={style}
     >
       <div class="focus__scroll" ref={scroller}>

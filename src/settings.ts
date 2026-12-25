@@ -11,13 +11,41 @@ export type LayoutId = 'instrument' | 'lantern' | 'cove' | 'folio' | 'brace' | '
 /** Everything about how Focus looks. Switchable at any time from the Look sheet. */
 export interface Look {
   layout: LayoutId;
-  /** A theme id from `ui/themes.ts`. */
+  /** A theme id from `ui/themes.ts`, `match` for the colours around Focus, or `own` for the person's own. */
   theme: string;
+  /** The theme for when it is dark around Focus. Empty for the same one always. */
+  darkTheme: string;
+  /** An accent over whichever theme is shown. Empty for the theme's own. */
+  accent: string;
+  /** What the theme `own` is made from; null until the person makes one. */
+  own: OwnColours | null;
   /** A shape id from `ui/shapes.ts`, or `designed` to keep each design's own corners. */
   shape: string;
-  /** A font id from `ui/fonts.ts`, `theme` to follow the theme's font, or `designed`. */
+  /** A font id from `ui/fonts.ts`, `theme` to follow the theme's font, `designed`, or `named` for `fontName`. */
   font: string;
+  /** Any font on the device, by its name. */
+  fontName: string;
+  /** How large everything is drawn; one of `TEXT_SIZES` in `ui/fonts.ts`. */
+  size: number;
   clock: ClockLook;
+  parts: PartsLook;
+}
+
+/** The three colours a theme of one's own is worked out from, as `#RRGGBB`. */
+export interface OwnColours {
+  page: string;
+  card: string;
+  accent: string;
+}
+
+/** The parts of Focus a person can do without. What is off is not drawn anywhere; what was written with it stays in the notes. */
+export interface PartsLook {
+  urgency: boolean;
+  minis: boolean;
+  length: boolean;
+  day: boolean;
+  energy: boolean;
+  island: boolean;
 }
 
 /**
@@ -47,6 +75,8 @@ export interface Settings {
    * the end while Obsidian is paused. Empty for none.
    */
   shortcut: string;
+  /** The addresses of the person's own calendars, one on a line. Each is a key to its calendar, so it is kept nowhere else. */
+  calendars: string;
   /** What the person answered about tidying notes that already existed. */
   tidy: TidyConsent;
 }
@@ -56,14 +86,29 @@ type SavedLook = Partial<Look> & { quietClock?: boolean };
 type SavedSettings = Partial<Omit<Settings, 'look' | 'tidy'>> & { look?: SavedLook; tidy?: Partial<TidyConsent> };
 
 const DEFAULT_CLOCK: ClockLook = { minutes: true, seconds: true, line: true };
+const EVERY_PART: PartsLook = { urgency: true, minis: true, length: true, day: true, energy: true, island: true };
+const DEFAULT_LOOK: Look = {
+  layout: 'instrument',
+  theme: 'graphite',
+  darkTheme: '',
+  accent: '',
+  own: null,
+  shape: 'designed',
+  font: 'theme',
+  fontName: '',
+  size: 1,
+  clock: DEFAULT_CLOCK,
+  parts: EVERY_PART,
+};
 
 export const DEFAULT_SETTINGS: Settings = {
-  look: { layout: 'instrument', theme: 'graphite', shape: 'designed', font: 'theme', clock: DEFAULT_CLOCK },
+  look: DEFAULT_LOOK,
   ai: { provider: 'none', apiKey: '', model: '', baseUrl: '' },
   folder: 'Focus',
   dayStart: '08:00',
   hardStop: '17:30',
   shortcut: '',
+  calendars: '',
   tidy: NO_TIDY_CONSENT,
 };
 
@@ -83,7 +128,7 @@ export function withDefaults(saved: SavedSettings | null | undefined): Settings 
   return {
     ...DEFAULT_SETTINGS,
     ...saved,
-    look: { ...DEFAULT_SETTINGS.look, ...look, clock: { ...DEFAULT_CLOCK, ...look.clock } },
+    look: { ...DEFAULT_LOOK, ...look, clock: { ...DEFAULT_CLOCK, ...look.clock }, parts: { ...EVERY_PART, ...look.parts } },
     ai: { ...DEFAULT_SETTINGS.ai, ...saved?.ai },
     tidy: { ...NO_TIDY_CONSENT, ...saved?.tidy },
   };

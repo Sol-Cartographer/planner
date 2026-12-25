@@ -40,19 +40,26 @@ export interface Theme {
   tokens: ThemeTokens;
 }
 
+/** The colours that words are written in. */
+export type WordColour = 'ink' | 'muted' | 'glassInk' | 'glassMuted' | 'accentInk';
+
+/** The contrast that the main words need, and that every other word needs. */
+export const MAIN_TEXT = 7;
+export const SMALL_TEXT = 4.5;
+
 /** Each rule: this text colour on this surface needs at least this contrast ratio. */
-export const CONTRAST_RULES: ReadonlyArray<{ text: keyof ThemeTokens; on: keyof ThemeTokens; atLeast: number }> = [
-  { text: 'ink', on: 'body', atLeast: 7 },
-  { text: 'ink', on: 'key', atLeast: 7 },
-  { text: 'ink', on: 'well', atLeast: 7 },
-  { text: 'ink', on: 'ground', atLeast: 7 },
-  { text: 'muted', on: 'body', atLeast: 4.5 },
-  { text: 'muted', on: 'well', atLeast: 4.5 },
-  { text: 'muted', on: 'key', atLeast: 4.5 },
-  { text: 'muted', on: 'ground', atLeast: 4.5 },
-  { text: 'glassInk', on: 'glass', atLeast: 7 },
-  { text: 'glassMuted', on: 'glass', atLeast: 4.5 },
-  { text: 'accentInk', on: 'accent', atLeast: 4.5 },
+export const CONTRAST_RULES: ReadonlyArray<{ text: WordColour; on: keyof ThemeTokens; atLeast: number }> = [
+  { text: 'ink', on: 'body', atLeast: MAIN_TEXT },
+  { text: 'ink', on: 'key', atLeast: MAIN_TEXT },
+  { text: 'ink', on: 'well', atLeast: MAIN_TEXT },
+  { text: 'ink', on: 'ground', atLeast: MAIN_TEXT },
+  { text: 'muted', on: 'body', atLeast: SMALL_TEXT },
+  { text: 'muted', on: 'well', atLeast: SMALL_TEXT },
+  { text: 'muted', on: 'key', atLeast: SMALL_TEXT },
+  { text: 'muted', on: 'ground', atLeast: SMALL_TEXT },
+  { text: 'glassInk', on: 'glass', atLeast: MAIN_TEXT },
+  { text: 'glassMuted', on: 'glass', atLeast: SMALL_TEXT },
+  { text: 'accentInk', on: 'accent', atLeast: SMALL_TEXT },
 ];
 
 const theme = (
@@ -170,15 +177,23 @@ export const THEMES: readonly Theme[] = [
 
 export const DEFAULT_THEME_ID = 'graphite';
 
+/** Two choices that are not in the list: the colours around Focus, and the person's own. Both are worked out in `madethemes.ts`. */
+export const MATCH_THEME_ID = 'match';
+export const OWN_THEME_ID = 'own';
+
+/** The two that stand in wherever one is needed for the light or the dark and the person chose none. */
+export const LIGHT_THEME_ID = 'alabaster';
+export const DARK_THEME_ID = 'graphite';
+
 /** The theme with this id, or the default when a saved id no longer exists. */
 export function themeById(id: string): Theme {
   return THEMES.find((t) => t.id === id) ?? (THEMES.find((t) => t.id === DEFAULT_THEME_ID) as Theme);
 }
 
-/** The theme as CSS custom properties, for the root element's `style`. */
-export function themeStyle(theme: Theme): Record<string, string> {
+/** A theme's colours as CSS custom properties, for the root element's `style`. */
+export function themeStyle(tokens: ThemeTokens): Record<string, string> {
   const style: Record<string, string> = {};
-  for (const [token, colour] of Object.entries(theme.tokens)) {
+  for (const [token, colour] of Object.entries(tokens)) {
     style[`--${token.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`] = colour;
   }
   return style;

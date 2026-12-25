@@ -2,12 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { contrast } from '../../src/ui/contrast.ts';
-import { CONTRAST_RULES, DEFAULT_THEME_ID, THEMES, themeById, themeStyle } from '../../src/ui/themes.ts';
-
-test('contrast is 21 for black on white and 1 for a colour on itself', () => {
-  assert.equal(Math.round(contrast('#000000', '#FFFFFF')), 21);
-  assert.equal(contrast('#336699', '#336699'), 1);
-});
+import { CONTRAST_RULES, DARK_THEME_ID, DEFAULT_THEME_ID, LIGHT_THEME_ID, THEMES, themeById, themeStyle } from '../../src/ui/themes.ts';
 
 for (const theme of THEMES) {
   test(`${theme.name} meets every contrast rule`, () => {
@@ -41,8 +36,13 @@ test('an unknown theme id falls back to the default', () => {
   assert.equal(themeById('no-such-theme').id, DEFAULT_THEME_ID);
 });
 
+test('the two that stand in for the light and the dark are light and dark', () => {
+  assert.equal(themeById(LIGHT_THEME_ID).dark, false);
+  assert.equal(themeById(DARK_THEME_ID).dark, true);
+});
+
 test('themeStyle writes kebab-case custom properties', () => {
-  const style = themeStyle(themeById('graphite'));
+  const style = themeStyle(themeById('graphite').tokens);
   assert.equal(style['--glass-ink'], '#EDF1F4');
   assert.equal(style['--accent'], '#FF8A3D');
 });

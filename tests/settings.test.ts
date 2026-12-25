@@ -51,9 +51,15 @@ describe('withDefaults', () => {
 
   it('loads a save from before 0.3.0 with the quiet clock on as seconds off, and forgets the old switch', () => {
     const settings = withDefaults({ folder: 'Planner', look: { layout: 'cove', theme: 'fig', shape: 'designed', font: 'theme', quietClock: true } });
-    assert.deepEqual(settings.look, { layout: 'cove', theme: 'fig', shape: 'designed', font: 'theme', clock: { minutes: true, seconds: false, line: true } });
+    assert.deepEqual(settings.look, { ...DEFAULT_SETTINGS.look, layout: 'cove', theme: 'fig', clock: { minutes: true, seconds: false, line: true } });
     assert.equal(settings.folder, 'Planner');
     assert.equal(settings.shortcut, '');
+  });
+
+  it('shows a look from before 0.6.0 as it was: one theme, its own accent, the size it was drawn at, and every part', () => {
+    const { look } = withDefaults({ look: { layout: 'folio', theme: 'inkwell', shape: 'pill', font: 'bookish', clock: ALL_ON } });
+    assert.deepEqual([look.theme, look.darkTheme, look.accent, look.own, look.size], ['inkwell', '', '', null, 1]);
+    assert.equal(Object.values(look.parts).every(Boolean), true);
   });
 
   it('loads a save from before 0.3.0 with the quiet clock off as all three on', () => {

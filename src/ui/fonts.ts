@@ -1,17 +1,21 @@
+import type { Look } from '../settings.ts';
+import type { AppTheme, Surroundings } from './surroundings.ts';
+import { MATCH_THEME_ID } from './themes.ts';
 import type { Designer } from './themes.ts';
 
 /**
- * Fonts.
+ * Fonts, and how large they are drawn.
  *
- * Every font here ships with macOS and iOS, so the plugin never downloads
- * one. A font is three stacks: one for reading, one for titles, one for
- * numbers and small capitals. Each theme can name the font it was drawn with;
- * choosing a theme switches to that font, and the Look sheet can override it.
+ * Every font in the list ships with macOS and iOS, so the plugin never downloads one. A theme can name
+ * the font it was drawn with, and shows it unless the person chose another.
  */
-export interface Font {
+export interface Font extends FontStacks {
   id: string;
   name: string;
   by: Designer;
+}
+
+export interface FontStacks {
   /** Body text and buttons. */
   text: string;
   /** Titles. */
@@ -25,6 +29,18 @@ export const THEME_FONT_ID = 'theme';
 
 /** Leaves every design's own type as its designer set it. */
 export const DESIGNED_FONT_ID = 'designed';
+
+/** The font the person named, whatever is on the device. */
+export const NAMED_FONT_ID = 'named';
+
+/** The five steps of "Text size". Everything is drawn larger with it, keys and gaps too, so nothing grows into its neighbour. */
+export const TEXT_SIZES: ReadonlyArray<{ scale: number; name: string }> = [
+  { scale: 0.9, name: 'Small' },
+  { scale: 1, name: 'Normal' },
+  { scale: 1.1, name: 'Large' },
+  { scale: 1.2, name: 'Larger' },
+  { scale: 1.3, name: 'Largest' },
+];
 
 const SANS_FALLBACK = '-apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 const SERIF_FALLBACK = "ui-serif, 'New York', Georgia, serif";
@@ -95,11 +111,20 @@ export const THEME_FONTS: Readonly<Record<string, string>> = {
   mulberry: 'nocturne',
 };
 
-/**
- * The font in effect: the chosen one, or the theme's own when the choice is
- * to follow the theme. Null means "leave the design's type alone".
- */
-export function fontInEffect(choice: string, themeId: string): Font | null {
-  const id = choice === THEME_FONT_ID ? (THEME_FONTS[themeId] ?? DESIGNED_FONT_ID) : choice;
+/** The type to draw in, for the theme that is shown. Null leaves each design's own alone. */
+export function fontInEffect(look: Pick<Look, 'font' | 'fontName'>, themeId: string, around: Surroundings): FontStacks | null {
+  if (look.font === NAMED_FONT_ID) return look.fontName === '' ? null : namedFont(look.fontName);
+  if (look.font === THEME_FONT_ID && themeId === MATCH_THEME_ID && around.theme) return appFont(around.theme);
+  const id = look.font === THEME_FONT_ID ? THEME_FONTS[themeId] : look.font;
   return FONTS.find((font) => font.id === id) ?? null;
+}
+
+/** One font for everything that is read. Quotes and backslashes would end the name early in CSS, and no font has them. */
+function namedFont(name: string): FontStacks {
+  const stack = `'${name.replace(/['"\\]/g, '')}', ${SANS_FALLBACK}`;
+  return { text: stack, display: stack, mono: stack };
+}
+
+function appFont(theme: AppTheme): FontStacks {
+  return { text: theme.interfaceFont, display: theme.textFont, mono: theme.monospaceFont };
 }
