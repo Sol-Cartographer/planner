@@ -170,7 +170,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   or a name perhaps, the whole thought stands in the body of each note that was made of it. Those are the person's
   words, and the only ones Focus ever puts there.
 - **A write that is cut off leaves no empty note.** Obsidian empties a note before it writes it. So the device keeps what is
-  being written until it is there, and at the next start a note that was left empty, in part or as it was is written then.
+  being written until it is there, and at the next start a note that was left empty or as it was is written then.
   If it says anything else by now, the note wins, and one that is gone stays gone.
 - **`yaml` is bundled to read and change properties** (about 100 KB). Obsidian's own functions write the
   whole block anew and cannot run in tests; this way each byte that was not meant to change is checked.

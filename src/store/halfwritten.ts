@@ -1,7 +1,5 @@
 import type { Files } from './files.ts';
 
-type Change = (text: string | null) => string | null;
-
 /** What a file says right before it is written, null when it is new, and what it is to say. */
 interface Writing {
   before: string | null;
@@ -30,7 +28,20 @@ export class HalfWritten {
     return {
       list: (folder) => files.list(folder),
       read: (path) => files.read(path),
-      change: (path, change) => this.keptWhile(pathInVault(path), change, (changeIt) => files.change(path, changeIt)),
+      change: async (path, change) => {
+        const name = pathInVault(path);
+        let writing: Writing | null = null;
+        try {
+          return await files.change(path, (before) => {
+            const after = change(before);
+            if (after !== null && after !== before) this.set(name, (writing = { before, after }));
+            return after;
+          });
+        } finally {
+          // The next change of the same file may be under way already.
+          if (this.writings[name] === writing) this.set(name, null);
+        }
+      },
       move: (from, to) => files.move(from, to),
       trash: (path) => files.trash(path),
       remove: (path) => files.remove(path),
@@ -40,29 +51,13 @@ export class HalfWritten {
   /** Writes what was cut off, unless the file is gone or says something else by now. These files go by their path in the vault. */
   async finish(files: Pick<Files, 'change'>): Promise<void> {
     for (const [path, { before, after }] of Object.entries(this.writings)) {
-      // One that was emptied, or written in part, says how the new text begins.
-      const isCutOff = (text: string | null) => text !== null && (text === before || after.startsWith(text));
+      const isCutOff = (text: string | null) => text !== null && (text === '' || text === before);
       try {
         await files.change(path, (text) => (isCutOff(text) ? after : null));
         this.set(path, null);
       } catch {
         // It cannot be written just now, so it is tried again at the next start.
       }
-    }
-  }
-
-  private async keptWhile<T>(path: string, change: Change, write: (change: Change) => Promise<T>): Promise<T> {
-    const writing: Writing = { before: null, after: '' };
-    const changeIt: Change = (before) => {
-      const after = change(before);
-      if (after !== null && after !== before) this.set(path, Object.assign(writing, { before, after }));
-      return after;
-    };
-    try {
-      return await write(changeIt);
-    } finally {
-      // The next change of the same file may be under way already.
-      if (this.writings[path] === writing) this.set(path, null);
     }
   }
 

@@ -36,16 +36,15 @@ function slowFiles() {
 describe('files with a copy kept of what is being written', () => {
   testEveryFiles((texts) => deviceWith().start().guarded(new MemoryFiles(texts), inFocus));
 
-  it('have it on the device from right before the writing until it is done', async () => {
+  it('have its old and its new text on the device right before it is written', async () => {
     const { device, start } = deviceWith();
     const files = new MemoryFiles({ 'tasks/Tax.md': BEFORE });
-    let meanwhile: string | null = null;
+    let kept: string | null = null;
     files.before = (step) => {
-      if (step === 'write') meanwhile = device.kept;
+      if (step === 'write') kept = device.kept;
     };
     await start().guarded(files, inFocus).change('tasks/Tax.md', () => AFTER);
-    assert.deepEqual(JSON.parse(meanwhile ?? '{}'), { [NOTE]: { before: BEFORE, after: AFTER } });
-    assert.equal(device.kept, null);
+    assert.deepEqual(JSON.parse(kept ?? '{}'), { [NOTE]: { before: BEFORE, after: AFTER } });
   });
 
   it('have none of a change that writes nothing, which is how a note is read again', async () => {
@@ -65,20 +64,22 @@ describe('files with a copy kept of what is being written', () => {
     assert.equal(device.kept, null);
   });
 
-  it('have one of each that is under way, and of the last change of the same file', async () => {
-    const { start, paths } = deviceWith();
-    const { files, end } = slowFiles();
-    const guarded = start().guarded(files, inFocus);
-    const changes = ['a.md', 'b.md', 'b.md'].map((path, which) => guarded.change(path, () => `${which}`));
-    assert.deepEqual(paths(), ['Focus/a.md', 'Focus/b.md']);
-    end(0);
-    end(1);
-    await Promise.all(changes.slice(0, 2));
-    assert.deepEqual(paths(), ['Focus/b.md']);
-    end(2);
-    await changes[2];
-    assert.deepEqual(paths(), []);
-  });
+  const seconds: [string, string][] = [
+    ['each file until that is written', 'b.md'],
+    ['a file as long as another change of it is under way', 'a.md'],
+  ];
+  for (const [what, second] of seconds) {
+    it(`have one of ${what}`, async () => {
+      const { start, paths } = deviceWith();
+      const { files, end } = slowFiles();
+      const guarded = start().guarded(files, inFocus);
+      const first = guarded.change('a.md', () => 'A');
+      void guarded.change(second, () => 'A');
+      end(0);
+      await first;
+      assert.deepEqual(paths(), [`Focus/${second}`]);
+    });
+  }
 
   it('are written all the same when the device refuses to keep anything', async () => {
     const refusing = new HalfWritten(null, () => {
@@ -99,39 +100,55 @@ describe('files with a copy kept of what is being written', () => {
 });
 
 describe('a file whose writing was cut off', () => {
+  const CUT_OFF: Writings = { [NOTE]: { before: BEFORE, after: AFTER } };
   const found: [string, string, string][] = [
     ['is written when it was left empty', '', AFTER],
-    ['is written when it was left with a part of it', AFTER.slice(0, 20), AFTER],
     ['is written when it still says what it said before', BEFORE, AFTER],
     ['is left as it is when it was written to the end', AFTER, AFTER],
     ['is left as it is when something else was written there since', 'Tax\nCall the office.\n', 'Tax\nCall the office.\n'],
+    ['is left as it is when it was shortened to how the new text begins', 'Tax return\n', 'Tax return\n'],
   ];
   for (const [what, text, expected] of found) {
-    it(`${what}, and then the device forgets it`, async () => {
-      const { device, start } = deviceWith({ [NOTE]: { before: BEFORE, after: AFTER } });
+    it(what, async () => {
       const files = new MemoryFiles({ [NOTE]: text });
-      await start().finish(files);
-      assert.deepEqual([files.texts.get(NOTE), device.kept], [expected, null]);
+      await deviceWith(CUT_OFF).start().finish(files);
+      assert.equal(files.texts.get(NOTE), expected);
     });
   }
 
   it('is not made again when it is gone', async () => {
-    const { device, start } = deviceWith({ [NOTE]: { before: BEFORE, after: AFTER }, 'Focus/new.md': { before: null, after: 'A' } });
     const files = new MemoryFiles();
-    await start().finish(files);
-    assert.deepEqual([files.texts.size, device.kept], [0, null]);
+    await deviceWith({ ...CUT_OFF, 'Focus/new.md': { before: null, after: 'A' } }).start().finish(files);
+    assert.equal(files.texts.size, 0);
   });
 
-  it('is tried again at the next start when it cannot be written, and does not hold up the others', async () => {
-    const { paths, start } = deviceWith({ [NOTE]: { before: BEFORE, after: AFTER }, 'Focus/a.md': { before: '', after: 'A' } });
-    const files = new MemoryFiles({ [NOTE]: '', 'Focus/a.md': '' });
-    files.before = (_, path) => {
-      if (path === NOTE) throw new Error('The file is locked.');
-    };
-    await start().finish(files);
-    assert.deepEqual([files.texts.get('Focus/a.md'), paths()], ['A', [NOTE]]);
-    files.before = () => undefined;
-    await start().finish(files);
-    assert.deepEqual([files.texts.get(NOTE), paths()], [AFTER, []]);
+  it('is no longer on the device after that', async () => {
+    const { device, start } = deviceWith(CUT_OFF);
+    await start().finish(new MemoryFiles({ [NOTE]: '' }));
+    assert.equal(device.kept, null);
+  });
+
+  describe('and cannot be written at the next start either', () => {
+    async function startLocked() {
+      const { start } = deviceWith({ ...CUT_OFF, 'Focus/a.md': { before: '', after: 'A' } });
+      const files = new MemoryFiles({ [NOTE]: '', 'Focus/a.md': '' });
+      files.before = (_, path) => {
+        if (path === NOTE) throw new Error('The file is locked.');
+      };
+      await start().finish(files);
+      files.before = () => undefined;
+      return { files, start };
+    }
+
+    it('does not hold up the others', async () => {
+      const { files } = await startLocked();
+      assert.equal(files.texts.get('Focus/a.md'), 'A');
+    });
+
+    it('is written at the one after that', async () => {
+      const { files, start } = await startLocked();
+      await start().finish(files);
+      assert.equal(files.texts.get(NOTE), AFTER);
+    });
   });
 });
