@@ -46,6 +46,15 @@ describe('finishing', () => {
     assert.equal(session.getState().progress.stone, 1);
   });
 
+  it('keeps the day and pays nothing when the task was finished on another device meanwhile', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+    const { id } = session.card!.task;
+    await store.changeTask(id, (task) => ({ ...task, done: '2026-12-14' }));
+    await session.alreadyDone();
+    assert.equal((await noteOf(store, id)).done, '2026-12-14');
+    assert.equal(session.getState().progress.timber, 0);
+  });
+
   it('pays once and passes over no card when it is pressed twice', async () => {
     const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
     await Promise.all([session.alreadyDone(), session.alreadyDone()]);

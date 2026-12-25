@@ -5,6 +5,7 @@ import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
 import type { TaskEdit } from '../../src/core/tasks.ts';
 import type { Task } from '../../src/core/types.ts';
+import { MemoryStore } from '../../src/store/memory.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
   LATER,
@@ -283,18 +284,37 @@ describe('the tray', () => {
     assert.deepEqual(session.getState().tray, []);
   });
 
-  it('keeps every thought when the assistant fails, and says why', async () => {
-    const { session, store } = await openSession({ tray: ['vet!!'], assistant: failing });
-    assert.deepEqual(await store.loadTray(), ['vet!!']);
-    assert.equal(session.getState().problem, 'No key is set.');
+  it('makes tasks of the thoughts as written when the assistant fails', async () => {
+    const { session, store } = await openSession({ tray: ['vet!!', 'gym'], assistant: failing });
+    assert.deepEqual(session.getState().tasks.map((task) => task.title), ['vet!!', 'gym']);
+    assert.deepEqual(await store.loadTray(), []);
     assert.equal(session.getState().sorting, false);
   });
 
+  it('has a task for every thought, also when the assistant would make one of them all', async () => {
+    const merging: AiProvider = { id: 'local', complete: async () => '[{"title": "Errands", "step": "Make a list.", "minutes": 10}]' };
+    const { session } = await openSession({ tray: ['Call Sam', 'Buy milk', 'Renew passport'], assistant: merging });
+    assert.equal(session.getState().tasks.length, 3);
+  });
+
+  it('that cannot be written stops the sweep, so that one thought is doubled at most, and says so', async () => {
+    const store = new MemoryStore({ tray: ['Call Sam', 'Buy milk'], progress: OPENED_TODAY });
+    store.removeFromTray = () => Promise.reject(new Error('The file is locked.'));
+    const { session } = await openSession({ store });
+    assert.deepEqual(session.getState().tasks.map((task) => task.title), ['Call Sam']);
+    assert.deepEqual(session.getState().tray, ['Call Sam', 'Buy milk']);
+    assert.match(session.getState().problem ?? '', /could not be saved/);
+  });
+
   it('gives one thought up for a task, or drops it, on request', async () => {
-    const { session, store } = await openSession({ tray: ['Call the vet', 'Renew the gym'], assistant: failing });
+    const store = new StubbornStore({ tray: ['Call the vet', 'Renew the gym'], progress: OPENED_TODAY });
+    store.refusing = true;
+    const { session } = await openSession({ store });
+    store.refusing = false;
     await session.makeTask('Call the vet');
     assert.equal(session.card?.task.title, 'Call the vet');
     await session.dropThought('Renew the gym');
     assert.deepEqual(await store.loadTray(), []);
+    assert.equal(session.getState().tasks.length, 1);
   });
 });

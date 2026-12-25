@@ -97,10 +97,15 @@ export function shortDate(day: Day): string {
   return monthName === undefined ? day : `${date.getDate()} ${monthName}`;
 }
 
+/** `Friday`. */
+export function weekdayName(day: Day): string {
+  return WEEKDAY_NAMES[localNoon(day).getDay()] ?? '';
+}
+
 /** A day as one says it after a time or a verb: `today`, `tomorrow`, `on Saturday 26 Dec`. */
 export function whenWords(day: Day, today: Day): string {
   const days = daysBetween(today, day);
   if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
-  return `on ${WEEKDAY_NAMES[localNoon(day).getDay()]} ${shortDate(day)}`;
+  return `on ${weekdayName(day)} ${shortDate(day)}`;
 }

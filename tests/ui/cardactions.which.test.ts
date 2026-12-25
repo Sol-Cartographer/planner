@@ -142,3 +142,57 @@ describe('the task planned for now', () => {
     assert.deepEqual(runIds(session), ['urgent', 'quick']);
   });
 });
+
+it('choosing a later card while a timer runs leads back to that timer', async () => {
+  const { session } = await openSession({ tasks: [URGENT, QUICK] });
+  session.start();
+  session.show(1);
+  const { phase, position } = session.getState();
+  assert.deepEqual([phase, position], ['running', 0]);
+});
+
+describe('showing the card of any task', () => {
+  it('moves up one still to come, and puts in one from outside the run', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+    session.showCard('urgent');
+    assert.deepEqual(runIds(session), ['urgent', 'quick']);
+    session.showCard('later');
+    assert.deepEqual(runIds(session), ['later', 'urgent', 'quick']);
+  });
+
+  it('brings back one that was dealt with earlier today', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK] });
+    session.start();
+    await session.didIt();
+    await session.keep(null, '');
+    session.showCard('quick');
+    assert.equal(session.card?.task.id, 'quick');
+    assert.deepEqual(runIds(session), ['quick', 'quick', 'urgent']);
+  });
+
+  it('leads back to a running timer and never stops it', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+    session.start();
+    session.setMode('day');
+    assert.deepEqual([session.canShowCard('quick'), session.canShowCard('later')], [true, false]);
+    session.showCard('later');
+    const { mode, phase } = session.getState();
+    assert.deepEqual({ mode, phase, card: session.card?.task.id }, { mode: 'calm', phase: 'running', card: 'quick' });
+  });
+
+  it('leaves the day a task comes back on as it is', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, { ...LATER, reviewOn: '2026-12-20' }] });
+    session.showCard('later');
+    assert.equal(session.card?.task.id, 'later');
+    assert.equal((await noteOf(store, 'later')).reviewOn, '2026-12-20');
+  });
+
+  it('changes nothing for a task that is finished or not known', async () => {
+    const { session } = await openSession({ tasks: [URGENT, { ...LATER, done: TODAY }] });
+    session.setMode('day');
+    session.showCard('later');
+    session.showCard('nobody');
+    assert.equal(session.getState().mode, 'day');
+    assert.deepEqual(runIds(session), ['urgent']);
+  });
+});

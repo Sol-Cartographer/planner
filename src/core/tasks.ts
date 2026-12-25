@@ -115,9 +115,9 @@ export function startTask(task: Task, today: Day): Task {
   return { ...task, starts: task.starts + 1, lastStarted: today };
 }
 
-/** Marks the task as finished today. */
+/** Marks the task as finished today, unless it was before. */
 export function finishTask(task: Task, today: Day): Task {
-  return { ...task, done: today };
+  return { ...task, done: task.done ?? today };
 }
 
 /** Takes "Not today" back. Only what it changed goes back to how it was `before`, so words written since stay. */

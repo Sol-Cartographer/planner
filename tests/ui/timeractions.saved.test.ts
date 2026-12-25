@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
 import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
+import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
@@ -60,6 +61,7 @@ describe('the saved timer', () => {
     session.start();
     await session.didIt();
     assert.equal(await store.loadTimer(), null);
+    await session.keep(null, '');
     await session.open();
     assert.equal(session.getState().phase, 'card');
     assert.equal((await store.loadProgress()).timber, 1);
@@ -76,7 +78,6 @@ describe('the saved timer', () => {
     ['put away', (session) => session.notToday(), 0],
     ['finished another way', (session) => session.alreadyDone(), 2],
     ['switched from', (session) => session.another(), 0],
-    ['passed over for a later card', (session) => session.show(1), 0],
     ['made smaller', (session) => session.stuck('tooBig'), 0],
     ['let go', (session) => session.letGo('quick'), 0],
   ];
@@ -119,18 +120,52 @@ describe('the saved timer', () => {
     assert.deepEqual(notices, ['Time is up']);
   });
 
-  for (const [what, tasks] of [
-    ['gone', [QUICK]],
-    ['done', [QUICK, { ...URGENT, done: TODAY }]],
-  ] as const) {
-    it(`is forgotten without a word when its task is ${what}`, async () => {
-      const { session, store, notices } = await openSession({ tasks: [...tasks], timer: startedAgo(60) });
-      assert.equal(session.getState().phase, 'card');
-      assert.equal(session.card?.task.id, 'quick');
-      assert.equal(await store.loadTimer(), null);
-      assert.deepEqual(notices, []);
-    });
-  }
+  it('is forgotten without a word when its task is done', async () => {
+    const { session, store, notices } = await openSession({ tasks: [QUICK, { ...URGENT, done: TODAY }], timer: startedAgo(60) });
+    assert.deepEqual([session.getState().phase, session.card?.task.id], ['card', 'quick']);
+    assert.equal(await store.loadTimer(), null);
+    assert.deepEqual(notices, []);
+  });
+
+  it('is left alone when its task is not there, since that note may still be on its way from another device', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK], timer: startedAgo(2) });
+    assert.equal(session.getState().phase, 'card');
+    assert.equal((await store.loadTimer())?.task, 'urgent');
+  });
+
+  it('pays also when it could not be written', async () => {
+    const store = new MemoryStore({ tasks: [URGENT], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    store.saveTimer = () => Promise.reject(new Error('The file is locked.'));
+    session.start();
+    await session.didIt();
+    assert.equal((await store.loadProgress()).timber, 1);
+  });
+
+  describe('of a start that was given up', () => {
+    const givingUp: [string, (session: FocusSession) => Promise<void>][] = [
+      ['asking for help', (session) => session.stuck('tooBig')],
+      ['switching to another card and back', async (session) => {
+        await session.another();
+        session.showCard('urgent');
+      }],
+    ];
+    for (const [how, giveUp] of givingUp) {
+      it(`still pays, once, when the task is started again that day after ${how}`, async () => {
+        const { session, store } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+        session.showCard('urgent');
+        session.start();
+        await giveUp(session);
+        session.start();
+        await session.didIt();
+        await session.keep(null, '');
+        session.showCard('urgent');
+        session.start();
+        await session.didIt();
+        assert.equal((await store.loadProgress()).timber, 1);
+      });
+    }
+  });
 
   it('pays its reward once, however many views of the same notes saw it running', async () => {
     const first = await openSession({ tasks: [URGENT], timer: startedAgo(2) });

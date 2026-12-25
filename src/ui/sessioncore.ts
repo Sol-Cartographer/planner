@@ -8,6 +8,7 @@ import { toppedUp, withTask, withoutCard, withoutIdleCards } from '../core/run.t
 import { sameTask } from '../core/tasks.ts';
 import type { Progress, RunCard, Task } from '../core/types.ts';
 import type { Look } from '../settings.ts';
+import { CannotChange } from '../store/store.ts';
 import type { Store } from '../store/store.ts';
 import { DayActions } from './dayactions.ts';
 import { MiniActions } from './miniactions.ts';
@@ -15,9 +16,11 @@ import { STATUS, unopened } from './sessionstate.ts';
 import type { Host, SessionState } from './sessionstate.ts';
 
 const CANNOT_SAVE = 'That could not be saved just now. Your notes are as they were.';
+const CANNOT_CHANGE = 'Focus cannot change the properties of that note as they are written. Open it and give each one a line of its own.';
+const SAVE_PROBLEMS: ReadonlyArray<string | null> = [CANNOT_SAVE, CANNOT_CHANGE];
 
 /** What a sheet is about goes when the sheet does. */
-const ABOUT_NOTHING = { subject: null, blockOpen: null, gap: null };
+const ABOUT_NOTHING = { subject: null, blockOpen: null, gap: null, showDark: null };
 
 /** A task right before a change and right after it, as its note had it. */
 export interface Changed {
@@ -182,10 +185,10 @@ export abstract class SessionCore {
   protected async save<T>(saving: Promise<T>): Promise<T | undefined> {
     try {
       const answer = await saving;
-      if (this.state.problem === CANNOT_SAVE) this.set({ problem: null });
+      if (SAVE_PROBLEMS.includes(this.state.problem)) this.set({ problem: null });
       return answer;
-    } catch {
-      this.set({ problem: CANNOT_SAVE });
+    } catch (error) {
+      this.set({ problem: error instanceof CannotChange ? CANNOT_CHANGE : CANNOT_SAVE });
       return undefined;
     }
   }

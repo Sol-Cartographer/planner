@@ -93,37 +93,35 @@ export abstract class SheetActions extends CardActions {
 
   /** Turns one thought from the tray into a task as it stands. */
   async makeTask(thought: string): Promise<void> {
-    const created = await this.save(this.create([{ title: thought }]));
-    if (!created) return;
-    await this.dropThought(thought);
-    this.takeIn(created);
+    await this.moveOutOfTray(thought, [{ title: thought }]);
   }
 
-  async dropThought(thought: string): Promise<void> {
-    await this.store.removeFromTray(thought);
+  /** False when the tray could not be written. */
+  async dropThought(thought: string): Promise<boolean> {
+    const isOut = await this.save(this.store.removeFromTray(thought).then(() => true));
+    if (!isOut) return false;
     const index = this.state.tray.indexOf(thought);
     this.set({ tray: this.state.tray.filter((_, place) => place !== index) });
+    return true;
   }
 
-  /** Turns the whole tray into tasks. When the assistant fails, the thoughts stay and the person is told why. */
+  /** Turns the whole tray into tasks, one thought after the other, so that whatever goes wrong loses none and doubles one at most. */
   async sortTray(): Promise<void> {
-    const { tray: thoughts, sorting, today } = this.state;
+    const { tray: thoughts, sorting } = this.state;
     if (thoughts.length === 0 || sorting) return;
-
-    this.set({ sorting: true, problem: null });
-    try {
-      const assistant = this.host.assistant();
-      const drafts = assistant ? await sortThoughts(assistant, thoughts, today) : thoughts.map((title) => ({ title }));
-      const created = await this.save(this.create(drafts));
-      // The tray is cleared only once there are tasks, so a thought is never lost.
-      if (!created || created.length === 0) return;
-      for (const thought of thoughts) await this.dropThought(thought);
-      this.takeIn(created);
-    } catch (error) {
-      this.set({ problem: error instanceof Error ? error.message : 'Sorting did not work this time.' });
-    } finally {
-      this.set({ sorting: false });
+    this.set({ sorting: true });
+    for (const thought of thoughts) {
+      if (!(await this.moveOutOfTray(thought, await this.draftsFrom(thought)))) break;
     }
+    this.set({ sorting: false });
+  }
+
+  /** The thought leaves the tray only once its tasks are there. False when either could not be saved. */
+  private async moveOutOfTray(thought: string, drafts: readonly TaskDraft[]): Promise<boolean> {
+    const created = await this.save(this.create(drafts));
+    if (!created) return false;
+    this.takeIn(created);
+    return this.dropThought(thought);
   }
 
   /** Puts a task and its card back where they were `before`. A card whose place has gone by comes next. */

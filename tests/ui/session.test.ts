@@ -4,6 +4,8 @@ import { describe, it } from 'node:test';
 import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { newSavedTimer } from '../../src/core/timer.ts';
 import type { Block, Outside, Task } from '../../src/core/types.ts';
+import type { Look } from '../../src/settings.ts';
+import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
@@ -143,6 +145,81 @@ describe('the clock', () => {
     await session.beat();
     const { today, minute, phase } = session.getState();
     assert.deepEqual({ today, minute, phase }, { today: TODAY, minute: 12 * 60, phase: 'running' });
+  });
+});
+
+describe('a planner with the day switched off', () => {
+  const withoutDay = (session: FocusSession): Look => {
+    const { look } = session.getState();
+    return { ...look, parts: { ...look.parts, day: false } };
+  };
+
+  it('leaves the Day screen for Calm at once, with the Look sheet still open', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    session.setMode('day');
+    session.openSheet('look');
+    session.setLook(withoutDay(session));
+    const { mode, sheet } = session.getState();
+    assert.deepEqual({ mode, sheet }, { mode: 'calm', sheet: 'look' });
+  });
+
+  it('closes a sheet that plans, and no other', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    await session.openAbout('edit', 'urgent');
+    session.setLook(withoutDay(session));
+    assert.equal(session.subject?.id, 'urgent');
+    await session.openAbout('plan', 'urgent');
+    session.setLook(withoutDay(session));
+    assert.equal(session.getState().sheet, null);
+  });
+
+  it('has no way to the Day screen', async () => {
+    const { session } = await openSession();
+    session.setLook(withoutDay(session));
+    session.setMode('day');
+    assert.equal(session.getState().mode, 'calm');
+  });
+});
+
+describe('connecting a calendar', () => {
+  it('is done by the app around the session, which knows whether there is one', () => {
+    const { session } = makeSession();
+    assert.equal(session.calendarConnected, false);
+    session.connectCalendar();
+    assert.equal(session.calendarConnected, true);
+  });
+});
+
+describe('opening again', () => {
+  it('leaves the win screen up at midnight, and turns the day once it is answered', async () => {
+    const { session, clock } = await openSession({ tasks: [URGENT, QUICK] });
+    session.start();
+    await session.didIt();
+    clock.advance(12 * 60 * 60 + 60);
+    await session.beat();
+    assert.deepEqual([session.getState().phase, session.getState().today], ['won', TODAY]);
+    await session.keep(null, 'Page two.');
+    await session.beat();
+    assert.equal(session.getState().today, TOMORROW);
+  });
+
+  it('works when notes besides the tasks cannot be read, and says that something may be missing', async () => {
+    const store = new MemoryStore({ tasks: [URGENT], progress: OPENED_TODAY });
+    const unreadable = () => Promise.reject(new Error('Not downloaded.'));
+    Object.assign(store, { loadTray: unreadable, loadAppointments: unreadable, loadBlocks: unreadable, loadTimer: unreadable, loadProgress: unreadable, changeProgress: unreadable });
+    const { session } = await openSession({ store });
+    assert.deepEqual([session.getState().ready, session.card?.task.id], [true, 'urgent']);
+    assert.match(session.getState().problem ?? '', /could not be read/);
+  });
+
+  it('takes that back once they can be read', async () => {
+    const store = new MemoryStore({ tasks: [URGENT], progress: OPENED_TODAY });
+    const { loadTray } = store;
+    store.loadTray = () => Promise.reject(new Error('Not downloaded.'));
+    const { session } = await openSession({ store });
+    store.loadTray = loadTray;
+    await session.open();
+    assert.equal(session.getState().problem, null);
   });
 });
 

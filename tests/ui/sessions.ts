@@ -8,10 +8,11 @@ import type { TidyConsent } from '../../src/core/tidy.ts';
 import type { SavedTimer } from '../../src/core/timer.ts';
 import type { Outside, Progress, Task } from '../../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
-import type { LayoutId } from '../../src/settings.ts';
+import type { LayoutId, Look } from '../../src/settings.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { MemorySeed } from '../../src/store/memory.ts';
 import { FocusSession } from '../../src/ui/session.ts';
+import type { Surroundings } from '../../src/ui/surroundings.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
 export const TOMORROW = '2026-12-16';
@@ -113,6 +114,7 @@ export interface SessionOptions extends MemorySeed {
   /** What was answered about the tidy before this session. */
   consent?: TidyConsent;
   outside?: Outside;
+  surroundings?: Surroundings;
 }
 
 const sessions: FocusSession[] = [];
@@ -131,6 +133,8 @@ export function makeSession(options: SessionOptions = {}) {
     version: '0.4.0',
     consent: options.consent ?? NO_TIDY_CONSENT,
     hours: { from: '08:00', until: '17:30' },
+    isConnected: options.outside !== undefined,
+    savedLook: null as Look | null,
     calendars: async () => ({ outside: options.outside ?? { appointments: [], allDay: [] }, unread: 0 }),
   };
   const store = options.store ?? new MemoryStore({ progress: OPENED_TODAY, ...options });
@@ -141,18 +145,23 @@ export function makeSession(options: SessionOptions = {}) {
       notify: (title) => notices.push(title),
       openTask: () => undefined,
       openNote: () => undefined,
-      saveLook: () => undefined,
+      saveLook: (look) => {
+        plugin.savedLook = look;
+      },
       assistant: () => options.assistant ?? null,
       timerStarted: options.timerStarted ?? ((seconds) => handoffs.push(seconds)),
       outside: () => plugin.calendars(),
-      calendarConnected: () => options.outside !== undefined,
-      connectCalendar: () => undefined,
+      calendarConnected: () => plugin.isConnected,
+      connectCalendar: () => {
+        plugin.isConnected = true;
+      },
       planHours: () => plugin.hours,
       version: () => plugin.version,
       tidyConsent: () => plugin.consent,
       saveTidyConsent: (consent) => {
         plugin.consent = consent;
       },
+      ...(options.surroundings && { surroundings: () => options.surroundings as Surroundings }),
     },
     { ...DEFAULT_SETTINGS.look, layout: options.layout ?? DEFAULT_SETTINGS.look.layout },
   );

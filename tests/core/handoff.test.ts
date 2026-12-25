@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FOCUS_ACTION, FOCUS_ADDRESS, handoffAddress, shortcutAddress, thoughtFromAddress } from '../../src/core/handoff.ts';
+import { FOCUS_ACTION, FOCUS_ADDRESS, asksForDay, handoffAddress, shortcutAddress, thoughtFromAddress } from '../../src/core/handoff.ts';
 
 describe('the address of Focus', () => {
   it('is obsidian://focus', () => {
@@ -53,5 +53,12 @@ describe('thoughtFromAddress', () => {
 
   it('is nothing when the parameter was written without a value', () => {
     assert.equal(thoughtFromAddress({ action: 'focus', capture: 'true' }), null);
+  });
+});
+
+describe('asksForDay', () => {
+  it('is true for the Day screen by its name, and for nothing else', () => {
+    assert.equal(asksForDay({ action: 'focus', screen: 'day' }), true);
+    for (const screen of [undefined, '', 'true', 'calm', 'Day']) assert.equal(asksForDay({ action: 'focus', screen }), false);
   });
 });

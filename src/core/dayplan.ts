@@ -41,7 +41,7 @@ const MINUTES_PER_HOUR = 60;
 const FULL_HOURS = Array.from({ length: 24 }, (_, hour) => hour * MINUTES_PER_HOUR);
 
 /** What Focus lays out starts and lasts in steps of five minutes: 14:05 can be kept in mind, 14:03 cannot. */
-const MARK_MINUTES = 5;
+export const MARK_MINUTES = 5;
 
 /** How far apart the starts offered are, at the least, so that each is a real alternative to the last. */
 const BETWEEN_STARTS_MINUTES = 90;

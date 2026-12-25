@@ -7,6 +7,7 @@ import type { TimerKind } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Block, Day, Outside, Progress, Reward, RunCard, Task } from '../core/types.ts';
 import type { Look } from '../settings.ts';
+import type { Surroundings } from './surroundings.ts';
 
 export type Mode = 'calm' | 'day' | 'full';
 
@@ -55,6 +56,8 @@ export interface SessionState {
   blockOpen: Block | null;
   /** The free time the gap sheet is about. */
   gap: Gap | null;
+  /** Which half of a light and dark pair the Look sheet is showing; null for whichever it is around Focus. */
+  showDark: boolean | null;
   look: Look;
   tasks: Task[];
   tray: string[];
@@ -119,6 +122,10 @@ export interface Host {
   version(): string;
   tidyConsent(): TidyConsent;
   saveTidyConsent(consent: TidyConsent): void;
+  /** Light or dark, and the theme of the app, for a look that follows them. */
+  surroundings?(): Surroundings;
+  /** Opens the app's own page of settings for Focus. */
+  openSettings?(): void;
 }
 
 /** The lines above the title. */
@@ -154,6 +161,7 @@ export function unopened(look: Look, now: Date): SessionState {
     subject: null,
     blockOpen: null,
     gap: null,
+    showDark: null,
     look,
     tasks: [],
     tray: [],

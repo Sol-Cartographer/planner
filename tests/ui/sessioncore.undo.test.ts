@@ -37,7 +37,7 @@ const kinds: { what: string; line: string; take: Act; untrueOnce: [string, Act] 
   },
   {
     what: 'an appointment',
-    line: '“Lunch with Sam” is off the calendar',
+    line: '“Lunch with Sam” is off the day',
     take: (session) => session.day.removeAppointment(LUNCH),
     untrueOnce: ['it is added again', (session) => session.day.addAppointment(LUNCH)],
   },

@@ -2,7 +2,7 @@
 
 import { smallerStep } from '../ai/assistant.ts';
 import { currentBlock } from '../core/dayplan.ts';
-import { rankTasks } from '../core/rank.ts';
+import { isOpen, rankTasks } from '../core/rank.ts';
 import { applyReward, rewardForFinish, setEnergy } from '../core/rewards.ts';
 import { broughtUp, buildRun, toCard, toppedUp, withTask, withoutCard } from '../core/run.ts';
 import { respondToStuck } from '../core/stuck.ts';
@@ -42,8 +42,9 @@ export abstract class CardActions extends TimerActions {
       const { today, phase } = this.state;
       const changed = await this.changeTask(id, (task) => finishTask(withWinAnswers(task, felt, pickUp), today));
       if (!changed) return;
-      const paid = await this.changeProgress((progress) => applyReward(progress, rewardForFinish(changed.before)));
-      if (!paid) return;
+      // One that was finished on another device meanwhile was paid there.
+      const isPaid = !isOpen(changed.before) || (await this.changeProgress((progress) => applyReward(progress, rewardForFinish(changed.before))));
+      if (!isPaid) return;
       await this.abandonTimer();
       this.log(`finished “${changed.after.title}”${phase === 'won' ? '' : ' (already done)'}`);
       this.advance(id, STATUS.finished);
@@ -166,12 +167,29 @@ export abstract class CardActions extends TimerActions {
   /** Brings a later card of the run onto the screen. One already dealt with cannot be chosen. */
   show(chosen: number): void {
     const card = this.state.run[chosen];
-    if (card && chosen >= this.state.position) this.putOnScreen(card.task, STATUS.next);
+    if (card && chosen >= this.state.position) this.showCard(card.task.id);
+  }
+
+  /** Whether the card of this task can be shown now. While another one is being worked or asked about, it cannot. */
+  canShowCard(id: string): boolean {
+    return this.state.phase === 'card' || this.card?.task.id === id;
+  }
+
+  /**
+   * Shows the card of any open task, also one that is not in the run or was dealt with already. While a
+   * timer runs or a question is open it only leads back to that card, so that neither is dropped.
+   */
+  showCard(id: string): void {
+    const task = this.taskById(id);
+    if (!task || !isOpen(task)) return;
+    const cardStays = this.state.phase !== 'card' || this.card?.task.id === id;
+    if (cardStays) this.set({ mode: 'calm', sheet: null });
+    else this.putOnScreen(task, this.plannedNow?.id === id ? STATUS.planned : STATUS.next);
   }
 
   /** Shows the task that has time set aside now. */
   bringUp(): void {
-    if (this.plannedNow) this.putOnScreen(this.plannedNow, STATUS.planned);
+    if (this.plannedNow) this.showCard(this.plannedNow.id);
   }
 
   /** One more card once the run is complete, for a day that has more in it. */

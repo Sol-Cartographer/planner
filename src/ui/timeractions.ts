@@ -1,5 +1,6 @@
 /** The timer on the card, from Start to the win screen, and "Did you get to it?" when nobody watched it end. */
 
+import { timeIsUp } from '../core/alerts.ts';
 import { payWin, rewardForKeepingGoing, rewardForStart } from '../core/rewards.ts';
 import { runLedBy } from '../core/run.ts';
 import { startTask, withWinAnswers } from '../core/tasks.ts';
@@ -14,8 +15,10 @@ const TICK_MS = 1000;
 export abstract class TimerActions extends SessionCore {
   /** The timer that runs or is asked about. Its saved copy is the ticket for the reward, which is paid only when it ends in a win. */
   private current: SavedTimer | null = null;
-  /** Settles once that copy is written, so that it is never looked for too early. */
-  private written: Promise<void> = Promise.resolve();
+  /** What the starts that were given up would have paid, by day and task. */
+  private readonly owed = new Map<string, Reward>();
+  /** Whether that copy could be written. It is waited for, so that the copy is never looked for too early. */
+  private written: Promise<boolean> = Promise.resolve(true);
   private interval: ReturnType<typeof setInterval> | null = null;
 
   /** Starts the card's timer, which runs whatever becomes of the note. */
@@ -27,10 +30,14 @@ export abstract class TimerActions extends SessionCore {
     const waited = Math.round((this.host.now().getTime() - this.cardShownAt) / 1000);
     this.log(`started “${card.task.title}” after ${waited}s · layout ${look.layout}`);
 
-    const reward = rewardForStart(card.task, today);
-    const saving = this.changeTask(card.task.id, (task) => startTask(task, today));
-    const { session } = this.beginTimer(card.task.id, 'start', card.seconds, reward);
+    const { id } = card.task;
+    const owedHere = this.owed.get(`${today} ${id}`);
+    this.owed.delete(`${today} ${id}`);
+    const reward = owedHere ?? rewardForStart(card.task, today);
+    const saving = this.changeTask(id, (task) => startTask(task, today));
+    const { session } = this.beginTimer(id, 'start', card.seconds, reward);
     void saving.then((changed) => {
+      if (owedHere) return;
       // The note may know of a start on another device today, which was paid there.
       const owed = changed ? rewardForStart(changed.before, today) : reward;
       if (owed?.reason !== reward?.reason && this.current?.session === session) this.rewriteTimer({ reward: owed });
@@ -60,7 +67,8 @@ export abstract class TimerActions extends SessionCore {
       const left = secondsLeft(current, now);
       if (left !== timer.left) this.set({ timer: { ...timer, left } });
     } else if (standing === 'ended') {
-      this.host.notify('Time is up', `${this.card?.task.title ?? 'Focus'}. Stopping here counts.`);
+      const { title, body } = timeIsUp(this.card?.task.title ?? 'Focus');
+      this.host.notify(title, body);
       void this.win('ran to zero');
     } else {
       this.stopTicking();
@@ -101,9 +109,12 @@ export abstract class TimerActions extends SessionCore {
     this.tick();
   }
 
+  /** Asking for help or switching cards must not cost what the start was worth, so the next start on that task today brings it along. */
   protected async abandonTimer(): Promise<void> {
     this.stopTicking();
-    await this.takeReward();
+    const { current } = this;
+    const reward = await this.takeReward();
+    if (reward && current?.kind === 'start') this.owed.set(`${this.state.today} ${current.task}`, reward);
   }
 
   protected stopTicking(): void {
@@ -119,7 +130,7 @@ export abstract class TimerActions extends SessionCore {
   private beginTimer(task: string, kind: TimerKind, seconds: number, reward: Reward | null): SavedTimer {
     const timer = newSavedTimer(task, kind, this.host.now(), seconds, reward);
     this.current = timer;
-    this.written = this.store.saveTimer(timer).catch(() => undefined);
+    this.written = this.store.saveTimer(timer).then(() => true, () => false);
     // Whatever goes wrong with the ring outside the app, the timer here runs on.
     void this.written.then(() => this.host.timerStarted(seconds)).catch(() => undefined);
     this.set({ phase: 'running', sheet: null, reward: null, timer: { total: seconds, left: seconds, kind } });
@@ -142,7 +153,7 @@ export abstract class TimerActions extends SessionCore {
       const saved = await this.store.loadTimer();
       if (saved?.session === changed.session) await this.store.saveTimer(changed);
     };
-    this.written = this.written.then(rewrite).catch(() => undefined);
+    this.written = this.written.then((isWritten) => rewrite().then(() => isWritten, () => isWritten));
   }
 
   /** Pays for the start and shows the win screen. Stopping at zero is as much a win as stopping early. */
@@ -169,7 +180,8 @@ export abstract class TimerActions extends SessionCore {
     const { current } = this;
     this.current = null;
     if (!current) return null;
-    await this.written;
+    // A ticket that was never written cannot have been taken by anyone else.
+    if (!(await this.written)) return current.reward;
     try {
       const saved = await this.store.loadTimer();
       if (saved?.session !== current.session) return null;

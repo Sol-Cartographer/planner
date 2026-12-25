@@ -4,11 +4,16 @@ import { isAvailable, isOpen } from '../core/rank.ts';
 import { openDay } from '../core/rewards.ts';
 import { buildRun, runLedBy, withoutCard } from '../core/run.ts';
 import { sameTask } from '../core/tasks.ts';
+import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Block, Day, Progress, Task } from '../core/types.ts';
 import type { Look } from '../settings.ts';
 import { STATUS } from './sessionstate.ts';
-import type { Mode } from './sessionstate.ts';
+import type { Host, Mode, Sheet } from './sessionstate.ts';
+import { UNKNOWN_SURROUNDINGS } from './surroundings.ts';
+import type { Surroundings } from './surroundings.ts';
 import { TidyActions } from './tidyactions.ts';
+
+const CANNOT_READ = 'Part of your planner could not be read just now, so something may be missing here. Open Focus again in a moment.';
 
 export type { TaskEdit } from '../core/tasks.ts';
 export type { Slot } from './dayactions.ts';
@@ -22,32 +27,41 @@ export type { Asked, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, Su
  */
 export class FocusSession extends TidyActions {
   /**
-   * Reads everything and builds today's run. Safe to call again, except while a timer runs: then it
-   * does nothing, because a new run would pull the card out from under the person.
+   * Reads everything and builds today's run. It can be called again at any time, and does nothing while
+   * a timer runs or its win is on screen, because a new run would pull that out from under the person.
    */
   async open(): Promise<void> {
-    if (this.state.phase === 'running') return;
+    if (this.isBusy) return;
     const now = this.host.now();
     const today = toDay(now);
     const lastDay = lastCalendarDay(today);
+    let isWhole = true;
+    // One note that cannot be read must not keep the whole planner shut.
+    const orElse = <T>(reading: Promise<T>, instead: T) =>
+      reading.catch(() => {
+        isWhole = false;
+        return instead;
+      });
     const [tasks, tray, appointments, blocks, savedTimer, { progress, returning }] = await Promise.all([
       this.store.loadTasks(),
-      this.store.loadTray(),
-      this.store.loadAppointments(today, lastDay),
-      this.store.loadBlocks(today, lastDay),
-      this.store.loadTimer(),
-      this.openIsland(today),
+      orElse(this.store.loadTray(), []),
+      orElse(this.store.loadAppointments(today, lastDay), []),
+      orElse(this.store.loadBlocks(today, lastDay), []),
+      orElse(this.store.loadTimer(), null),
+      orElse(this.openIsland(today), { progress: DEFAULT_PROGRESS, returning: false }),
     ]);
     // Start may have been pressed while the notes were being read.
-    if (this.getState().phase === 'running') return;
+    if (this.isBusy) return;
 
     const minute = minuteAt(now);
     const timed = tasks.find((task) => task.id === savedTimer?.task && isOpen(task));
-    const block = timed ? null : currentBlock(blocks, tasks, today, minute);
+    const block = timed || !this.state.look.parts.day ? null : currentBlock(blocks, tasks, today, minute);
     const planned = tasks.find((task) => task.id === block?.taskId);
     const run = buildRun(tasks, progress.energy, today);
+    const { problem } = this.state;
     this.set({
       ready: true,
+      problem: isWhole ? (problem === CANNOT_READ ? null : problem) : CANNOT_READ,
       today,
       minute,
       tasks,
@@ -68,13 +82,14 @@ export class FocusSession extends TidyActions {
     });
     this.log(`opened · layout ${this.state.look.layout}`);
 
-    // A timer whose task is gone or finished has nothing to return to, and is forgotten without a word.
-    if (savedTimer && timed) this.resume(savedTimer, timed);
-    else if (savedTimer) await this.store.clearTimer();
-    // Thoughts added from outside, by a Shortcut or by hand, become tasks without being asked.
-    if (tray.length > 0) await this.sortTray();
-    await this.lookAtShelves();
     void this.readCalendars();
+
+    if (savedTimer && timed) this.resume(savedTimer, timed);
+    // Its task is finished, so it has nothing to return to. When the task is not there at all, its note may still be on its way from another device.
+    else if (tasks.some(({ id }) => id === savedTimer?.task)) await this.store.clearTimer().catch(() => undefined);
+    // Thoughts added from outside, by a Shortcut or by hand, become tasks without being asked.
+    await this.sortTray();
+    await this.lookAtShelves();
   }
 
   /** Keeps up with the clock, and opens afresh on a new day. */
@@ -93,13 +108,43 @@ export class FocusSession extends TidyActions {
   }
 
   setMode(mode: Mode): void {
+    if (mode === 'day' && !this.state.look.parts.day) return;
     this.set({ mode, sheet: null });
     if (mode === 'day') void this.readCalendars();
   }
 
   setLook(look: Look): void {
-    this.set({ look });
+    this.tryLook(look);
     this.host.saveLook(look);
+  }
+
+  /**
+   * Shows a look without saving it, for a colour that is still being picked. Switching the day off takes the
+   * Day screen and its sheets away at once, and leaves the Look sheet open.
+   */
+  tryLook(look: Look): void {
+    const { mode, sheet } = this.state;
+    const isDayOff = !look.parts.day;
+    this.set({
+      look,
+      mode: isDayOff && mode === 'day' ? 'calm' : mode,
+      ...(isDayOff && isDaySheet(sheet) && { sheet: null }),
+    });
+  }
+
+  get surroundings(): Surroundings {
+    const around = this.host.surroundings?.() ?? UNKNOWN_SURROUNDINGS;
+    const { look, showDark } = this.state;
+    return look.darkTheme === '' || showDark === null ? around : { ...around, dark: showDark };
+  }
+
+  /** Shows a light and dark pair in the light or in the dark, whichever it is outside, until the Look sheet closes. */
+  showHalf(dark: boolean): void {
+    this.set({ showDark: dark });
+  }
+
+  get openSettings(): Host['openSettings'] {
+    return this.host.openSettings;
   }
 
   openTask(id: string): void {
@@ -109,6 +154,15 @@ export class FocusSession extends TidyActions {
   /** Opens the note a task was sent from. */
   openSource(task: Task): void {
     if (task.source !== null) this.host.openNote(task.source);
+  }
+
+  get calendarConnected(): boolean {
+    return this.host.calendarConnected();
+  }
+
+  /** Takes the person to where a calendar is connected. */
+  connectCalendar(): void {
+    this.host.connectCalendar();
   }
 
   /** For a task's note that was changed or made outside Focus. */
@@ -157,10 +211,15 @@ export class FocusSession extends TidyActions {
     if (read) this.set({ appointments: read[0], blocks: read[1] });
   }
 
-  private async readCalendars(): Promise<void> {
+  /** Asks the connected calendars again, for when others were connected meanwhile. */
+  async readCalendars(): Promise<void> {
     const { today } = this.state;
     const { outside, unread } = await this.host.outside(today, lastCalendarDay(today));
     this.set({ outside, unreadCalendars: unread });
+  }
+
+  private get isBusy(): boolean {
+    return this.state.phase === 'running' || this.state.phase === 'won';
   }
 
   /** The island as today finds it. When it cannot be written, the planner opens all the same. */
@@ -175,6 +234,10 @@ export class FocusSession extends TidyActions {
     );
     return progress ? { progress, returning } : openDay(await this.store.loadProgress(), today);
   }
+}
+
+function isDaySheet(sheet: Sheet | null): boolean {
+  return sheet === 'plan' || sheet === 'gap' || sheet === 'block';
 }
 
 function lastCalendarDay(today: Day): Day {

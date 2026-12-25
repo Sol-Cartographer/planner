@@ -15,6 +15,9 @@ export const FOCUS_ADDRESS = `obsidian://${FOCUS_ACTION}`;
 /** The parameter of the address that carries a thought to catch: `obsidian://focus?capture=Call%20Sam`. */
 export const CAPTURE_PARAMETER = 'capture';
 
+/** The parameter that names the screen to open: `obsidian://focus?screen=day`. */
+export const SCREEN_PARAMETER = 'screen';
+
 const RUN_SHORTCUT = 'shortcuts://x-callback-url/run-shortcut';
 
 /** The address that runs the named Shortcut with the timer's length in seconds as its text, then returns to Focus. */
@@ -44,4 +47,9 @@ export function handoffAddress(shortcut: string, onMobile: boolean, seconds: num
 export function thoughtFromAddress(parameters: Record<string, string | undefined>): string | null {
   const thought = (parameters[CAPTURE_PARAMETER] ?? '').trim();
   return thought === '' || thought === 'true' ? null : thought;
+}
+
+/** Whether an opened address asks for the Day screen. Any other name is ignored, and Focus opens as it always does. */
+export function asksForDay(parameters: Record<string, string | undefined>): boolean {
+  return parameters[SCREEN_PARAMETER] === 'day';
 }

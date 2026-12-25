@@ -39,10 +39,15 @@ export function nextAnchor(
   return stop !== null && stop > now ? { minutes: stop - now, title: HARD_STOP_TITLE, time: hardStop } : null;
 }
 
+/** `25 min`, `2 h`, `2 h 10 min`. */
+export function spanText(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
 /** `25 min until Team call (09:30)`, `2 h 10 min until your hard stop (17:30)`. */
-export function anchorText(anchor: Anchor): string {
-  const hours = Math.floor(anchor.minutes / 60);
-  const minutes = anchor.minutes % 60;
-  const span = hours === 0 ? `${minutes} min` : minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
-  return `${span} until ${anchor.title} (${anchor.time})`;
+export function anchorText({ minutes, title, time }: Anchor): string {
+  return `${spanText(minutes)} until ${title} (${time})`;
 }

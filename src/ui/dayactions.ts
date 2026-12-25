@@ -185,7 +185,7 @@ export class DayActions {
     this.session.set({ appointments: this.state.appointments.filter((other) => other !== own), dayLine: '' });
     const left = copies(this.state).length;
     this.session.offerUndo({
-      line: `“${own.title}” is off the calendar`,
+      line: `“${own.title}” is off the day`,
       stands: (state) => copies(state).length === left,
       putBack: () => this.addAppointment(own),
     });

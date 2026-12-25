@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { AiProvider } from '../../src/ai/provider.ts';
 import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import type { MiniTask, Task } from '../../src/core/types.ts';
+import { MemoryStore } from '../../src/store/memory.ts';
+import { CannotChange } from '../../src/store/store.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
@@ -150,11 +151,19 @@ describe('a note that cannot be saved', () => {
   });
 
   it('does not take away a problem that is about something else', async () => {
-    const assistant: AiProvider = { id: 'local', complete: () => Promise.reject(new Error('No key is set.')) };
-    const { session } = await openSession({ tasks: [URGENT], tray: ['vet!!'], assistant });
-    assert.equal(session.getState().problem, 'No key is set.');
+    const store = new MemoryStore({ tasks: [URGENT], progress: OPENED_TODAY });
+    store.loadTray = () => Promise.reject(new Error('Not downloaded.'));
+    const { session } = await openSession({ store });
     await session.expect(8);
-    assert.equal(session.getState().problem, 'No key is set.');
+    assert.match(session.getState().problem ?? '', /could not be read/);
+  });
+
+  it('says so when Focus can never change the note as it is written', async () => {
+    const store = new MemoryStore({ tasks: [URGENT], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    store.changeTask = () => Promise.reject(new CannotChange());
+    await session.expect(8);
+    assert.match(session.getState().problem ?? '', /as they are written/);
   });
 });
 
