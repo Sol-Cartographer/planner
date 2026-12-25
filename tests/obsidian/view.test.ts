@@ -113,18 +113,21 @@ describe('the Focus tab', () => {
 describe('what a tab keeps free at its foot for the status bar', () => {
   const AT_THE_RIGHT: Place = { left: 980, top: 40, right: 1280, bottom: 800 };
   const BAR: Place = { left: 900, top: 773, right: 1280, bottom: 800 };
+  /** As it is before any plugin has put its words there. */
+  const EMPTY_BAR: Place = { ...BAR, top: 782 };
 
   /** An open tab that lies there, in a window whose status bar lies there. */
   async function openBeside(pane: Place, bar: Place) {
-    const { app } = await openWith(TWO_TASKS);
+    const { app, run } = await loadPlugin(TWO_TASKS);
+    const statusBar = Object.assign(new TestElement('div', app.page), { place: bar });
+    statusBar.setAttribute('class', 'status-bar');
+    app.page.body.insertBefore(statusBar, null);
+    await run('Open');
     const view = app.workspace.leaves[0]!.view!;
     const { contentEl } = view;
-    const statusBar = Object.assign(new TestElement('div', contentEl.ownerDocument), { place: bar });
-    statusBar.setAttribute('class', 'status-bar');
-    contentEl.ownerDocument.body.insertBefore(statusBar, null);
     contentEl.place = pane;
     view.onResize();
-    return { contentEl, kept: () => contentEl.properties.get('--focus-status-bar') };
+    return { app, view, contentEl, statusBar, kept: () => contentEl.properties.get('--focus-status-bar') };
   }
 
   const places: [string, Place, Place, string][] = [
@@ -142,5 +145,26 @@ describe('what a tab keeps free at its foot for the status bar', () => {
     const { contentEl, kept } = await openBeside(AT_THE_RIGHT, BAR);
     contentEl.moveTo(new TestPage());
     assert.equal(kept(), '0px');
+  });
+
+  it('grows with the bar, which is still empty when Obsidian starts', async () => {
+    const { statusBar, kept } = await openBeside(AT_THE_RIGHT, EMPTY_BAR);
+    assert.equal(kept(), '18px');
+    statusBar.resizeTo(BAR);
+    assert.equal(kept(), '27px');
+  });
+
+  it('grows with the bar also after the tab came back from a window of its own', async () => {
+    const { app, contentEl, statusBar, kept } = await openBeside(AT_THE_RIGHT, EMPTY_BAR);
+    contentEl.moveTo(new TestPage());
+    contentEl.moveTo(app.page);
+    statusBar.resizeTo(BAR);
+    assert.equal(kept(), '27px');
+  });
+
+  it('is not measured any more once the tab is closed', async () => {
+    const { view, statusBar } = await openBeside(AT_THE_RIGHT, BAR);
+    await view.close();
+    assert.equal(statusBar.sizeWatchers.size, 0);
   });
 });

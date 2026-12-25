@@ -21,6 +21,8 @@ export class TestElement extends EventTarget {
   scrollTop = 0;
   /** A test says it, because nothing is laid out. */
   place: Place = { left: 0, top: 0, right: 0, bottom: 0 };
+  /** Who is told when `resizeTo` gives it another size. */
+  readonly sizeWatchers = new Set<ResizeObserver>();
   parentNode: TestElement | null = null;
   children: TestElement[] = [];
   // Preact looks whether these are there, to know what an event is called.
@@ -74,6 +76,11 @@ export class TestElement extends EventTarget {
     return this.place;
   }
 
+  resizeTo(place: Place): void {
+    this.place = place;
+    this.sizeWatchers.forEach(({ tell }) => tell());
+  }
+
   setAttribute(name: string, value: unknown): void {
     this.attributes.set(name, String(value));
   }
@@ -116,6 +123,25 @@ export class TestElement extends EventTarget {
       if (found) return found;
     }
     return null;
+  }
+}
+
+export class ResizeObserver {
+  readonly tell: () => void;
+  private readonly watched = new Set<TestElement>();
+
+  constructor(tell: () => void) {
+    this.tell = tell;
+  }
+
+  observe(element: TestElement): void {
+    this.watched.add(element);
+    element.sizeWatchers.add(this);
+  }
+
+  disconnect(): void {
+    this.watched.forEach(({ sizeWatchers }) => sizeWatchers.delete(this));
+    this.watched.clear();
   }
 }
 

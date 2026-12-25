@@ -5,6 +5,7 @@ import { posix } from 'node:path';
 
 import type { TFile } from 'obsidian';
 
+import { ResizeObserver, TestPage } from '../ui/page.ts';
 import { Events, createDiv, createFragment } from './obsidian.ts';
 import type { ItemView, Plugin } from './obsidian.ts';
 
@@ -16,7 +17,7 @@ registerHooks({
     return next(specifier, context);
   },
 });
-Object.assign(globalThis, { window: globalThis, document: {}, createDiv, createFragment });
+Object.assign(globalThis, { window: globalThis, document: {}, createDiv, createFragment, ResizeObserver });
 
 /** The part of a vault that Focus uses, made to behave as Obsidian 1.16 does. It is no proof of what Obsidian does. */
 export class StandInVault extends Events {
@@ -156,6 +157,7 @@ class StandInWorkspace extends Events {
 export class StandInApp {
   readonly vault: StandInVault;
   readonly workspace = new StandInWorkspace(this);
+  readonly page = new TestPage();
   plugin: Plugin | null = null;
   /** The window of settings. No part of Obsidian's public API, so there may be none. */
   setting?: { open(): void; openTabById(id: string): unknown };

@@ -1,7 +1,6 @@
 /** What Focus uses of the `obsidian` module, doing only what the tests need. What Obsidian really does is not proven by it. */
 
-import { TestPage } from '../ui/page.ts';
-import type { Place } from '../ui/page.ts';
+import type { Place, TestPage } from '../ui/page.ts';
 
 type Callback = (...args: never[]) => unknown;
 
@@ -31,6 +30,8 @@ export class Events {
 interface AppLike {
   vault: Events;
   workspace: Events;
+  /** The page of the main window. */
+  page: TestPage;
 }
 
 class Component {
@@ -121,12 +122,16 @@ export class Plugin extends Component {
 
 /** The element a view draws in. */
 class Pane {
-  ownerDocument = new TestPage();
+  ownerDocument: TestPage;
   place: Place = { left: 0, top: 0, right: 0, bottom: 0 };
   /** What the stylesheet is told. */
   readonly properties = new Map<string, string>();
   readonly style = { setProperty: (name: string, value: string) => void this.properties.set(name, value) };
   private hear: (() => void) | null = null;
+
+  constructor(page: TestPage) {
+    this.ownerDocument = page;
+  }
 
   addClass(): void {}
 
@@ -148,11 +153,12 @@ class Pane {
 
 export class ItemView extends Component {
   readonly leaf: Leaf;
-  readonly contentEl = new Pane();
+  readonly contentEl: Pane;
 
   constructor(leaf: Leaf) {
     super(leaf.app);
     this.leaf = leaf;
+    this.contentEl = new Pane(leaf.app.page);
   }
 
   async close(): Promise<void> {

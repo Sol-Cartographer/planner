@@ -7,7 +7,7 @@ import { transformSync } from 'esbuild';
 import { h, options, render } from 'preact';
 
 import type { FocusSession } from '../../src/ui/session.ts';
-import { TestElement, TestPage } from './page.ts';
+import { ResizeObserver, TestElement, TestPage } from './page.ts';
 import { settle } from './sessions.ts';
 
 // Node does not read TSX by itself, and gives a JSON file only as a whole.
@@ -19,12 +19,6 @@ registerHooks({
     return { format: 'module', source: code, shortCircuit: true };
   },
 });
-
-/** Nothing on this page has a size, so there is never another one to tell of. */
-class ResizeObserver {
-  observe(): void {}
-  disconnect(): void {}
-}
 
 // Preact makes its elements with the page of the main window, wherever they go.
 Object.assign(globalThis, { document: new TestPage(), HTMLElement: TestElement, ResizeObserver });

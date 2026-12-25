@@ -30,6 +30,8 @@ export class FocusView extends ItemView {
   session: FocusSession | null = null;
   private readonly context: ViewContext;
   private reports: FileReport[] = [];
+  /** Obsidian's status bar gets higher after a start, as plugins put their words there, and no view is told of it. */
+  private readonly barWatcher = new ResizeObserver(() => this.onResize());
 
   constructor(leaf: WorkspaceLeaf, context: ViewContext) {
     super(leaf);
@@ -67,16 +69,20 @@ export class FocusView extends ItemView {
     if (!this.session) return;
     const page = this.contentEl.ownerDocument;
     render(h(App, { session: this.session, hardStop: this.context.settings().hardStop, page }), this.contentEl);
+    this.barWatcher.disconnect();
+    if (this.statusBar) this.barWatcher.observe(this.statusBar);
     this.onResize();
   }
 
-  /**
-   * Tells the stylesheet how much of the pane's foot Obsidian's status bar covers. A theme can have the bar elsewhere, and
-   * a window of its own has none.
-   */
+  /** The one in the window that the tab is in. A window of its own has none. */
+  private get statusBar(): Element | null {
+    return this.contentEl.ownerDocument.querySelector('.status-bar');
+  }
+
+  /** Tells the stylesheet how much of the pane's foot Obsidian's status bar covers. A theme can have the bar elsewhere. */
   override onResize(): void {
     const pane = this.contentEl.getBoundingClientRect();
-    const bar = this.contentEl.ownerDocument.querySelector('.status-bar')?.getBoundingClientRect();
+    const bar = this.statusBar?.getBoundingClientRect();
     const isAcross = bar !== undefined && bar.left < pane.right && bar.right > pane.left;
     const isAtFoot = isAcross && bar.top < pane.bottom && bar.top > (pane.top + pane.bottom) / 2;
     this.contentEl.style.setProperty('--focus-status-bar', `${isAtFoot ? pane.bottom - bar.top : 0}px`);
@@ -91,6 +97,7 @@ export class FocusView extends ItemView {
     this.registerEvent(vault.on('rename', (file, oldPath) => this.report(oldPath, file.path)));
     this.registerEvent(workspace.on('css-change', () => this.draw()));
     this.register(this.contentEl.onWindowMigrated(() => this.draw()));
+    this.register(() => this.barWatcher.disconnect());
   }
 
   private report(before: string | null, after: string | null): void {
