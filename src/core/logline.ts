@@ -32,7 +32,12 @@ function withoutLinks(text: string): string {
   return plainer === text ? text : withoutLinks(plainer);
 }
 
+/** The text on one line, with every link replaced by the words it shows. */
+export function plainWords(text: string): string {
+  return withoutLinks(text).replace(WHITESPACE_RUN, ' ').trim();
+}
+
 /** A log line as plain words, so the log never makes a link, an embed or a tag in the vault. */
 export function plainLogLine(text: string): string {
-  return withoutLinks(text).replace(WHITESPACE_RUN, ' ').trim().replace(TAG_START, '$1\\#');
+  return plainWords(text).replace(TAG_START, '$1\\#');
 }

@@ -4,12 +4,11 @@ import { toCard } from './run.ts';
 import type { Appointment, Block, Day, Task } from './types.ts';
 
 /**
- * Which reminders should fire right now.
+ * What Focus reminds of, in what words, and which of it is due right now.
  *
- * Focus can only remind while Obsidian is open, so this is asked every half
- * minute with the current time. A reminder whose moment passed while the app
- * was closed is skipped, never sent late: a late "starting now" is worse than
- * none.
+ * Obsidian can only remind while it is open, so there this is asked every half minute with the
+ * current time. A reminder whose moment passed meanwhile is skipped, never sent late: a late
+ * "starting now" is worse than none. A phone is handed the same reminders ahead (`pings.ts`).
  */
 
 export interface Alert {
@@ -17,6 +16,11 @@ export interface Alert {
   key: string;
   title: string;
   body: string;
+}
+
+/** An alert, and the minute of its day it is for. */
+export interface Reminder extends Alert {
+  at: number;
 }
 
 /** How long before an appointment the first reminder comes. */
@@ -38,10 +42,42 @@ function isDue(target: number, now: number): boolean {
   return now >= target && now <= target + GRACE_MINUTES;
 }
 
+/** A heads-up and a "now"; none for an appointment whose time cannot be read. */
+export function appointmentReminders({ day, time, title }: Appointment): Reminder[] {
+  const at = minuteOfDay(time);
+  if (at === null) return [];
+  const id = `${day} ${time} ${title}`;
+  return [
+    { at: at - HEADS_UP_MINUTES, key: `${id} soon`, title: `In ${HEADS_UP_MINUTES} minutes`, body: title },
+    { at, key: `${id} now`, title: 'Now', body: title },
+  ];
+}
+
+export function hardStopReminders(hardStop: string, day: Day): Reminder[] {
+  const at = minuteOfDay(hardStop);
+  return at === null ? [] : [{ at, key: `${day} hard stop`, title: 'Hard stop', body: 'Nothing more is asked of today.' }];
+}
+
 /**
- * The reminders due at `now` (minutes since midnight) that are not in `sent`.
- * Each appointment gets a heads-up and a "now"; the hard stop gets one.
+ * One quiet reminder at the start of a block: what was planned, and the first step as its card would
+ * show it, because a small thing to do is easier to answer than a name. None for a task that cannot
+ * be worked on that day: finished, gone, put off or waiting on someone. There is no heads-up as for
+ * an appointment, since nobody else is waiting.
  */
+export function blockReminders({ day, time, taskId }: Block, tasks: readonly Task[]): Reminder[] {
+  const at = minuteOfDay(time);
+  const task = tasks.find((candidate) => candidate.id === taskId);
+  if (at === null || task === undefined || !isAvailable(task, day)) return [];
+  const body = stepLine(toCard(task, 'main').step);
+  return [{ at, key: `${day} ${time} ${taskId} block`, title: `Planned for now: ${task.title}`, body }];
+}
+
+/** What is said when the timer on a task has run to its end. */
+export function timeIsUp(title: string): Pick<Alert, 'title' | 'body'> {
+  return { title: 'Time is up', body: `${title}. Stopping here counts.` };
+}
+
+/** The reminders due at `now` (minutes since midnight) that are not in `sent`: for appointments and for the hard stop. */
 export function alertsDue(
   appointments: readonly Appointment[],
   hardStop: string,
@@ -49,28 +85,9 @@ export function alertsDue(
   now: number,
   sent: ReadonlySet<string>,
 ): Alert[] {
-  const candidates: Array<{ at: number; alert: Alert }> = [];
-
-  for (const appointment of appointments) {
-    const at = minuteOfDay(appointment.time);
-    if (appointment.day !== day || at === null) continue;
-    const id = `${day} ${appointment.time} ${appointment.title}`;
-    candidates.push({
-      at: at - HEADS_UP_MINUTES,
-      alert: { key: `${id} soon`, title: `In ${HEADS_UP_MINUTES} minutes`, body: appointment.title },
-    });
-    candidates.push({ at, alert: { key: `${id} now`, title: 'Now', body: appointment.title } });
-  }
-
-  const stop = minuteOfDay(hardStop);
-  if (stop !== null) {
-    candidates.push({
-      at: stop,
-      alert: { key: `${day} hard stop`, title: 'Hard stop', body: 'Nothing more is asked of today.' },
-    });
-  }
-
-  return candidates.filter(({ at, alert }) => isDue(at, now) && !sent.has(alert.key)).map(({ alert }) => alert);
+  const today = appointments.filter((appointment) => appointment.day === day);
+  const reminders = [...today.flatMap(appointmentReminders), ...hardStopReminders(hardStop, day)];
+  return reminders.filter(({ at, key }) => isDue(at, now) && !sent.has(key));
 }
 
 /** Blocks that start at this minute, or started the minute before, to allow for a slow tick. Usually none, and cheap to ask. */
@@ -81,17 +98,7 @@ export function blocksStarting(blocks: readonly Block[], day: Day, now: number):
   });
 }
 
-/**
- * One quiet alert per starting block that is not in `sent`: what was planned, and the first step
- * as its card would show it, because a small thing to do is easier to answer than a name. None for
- * a task that cannot be worked on that day: finished, gone, put off or waiting on someone. There is
- * no heads-up as for an appointment, since nobody else is waiting.
- */
+/** The reminders for blocks that are starting, without those in `sent`. */
 export function blockAlerts(starting: readonly Block[], tasks: readonly Task[], sent: ReadonlySet<string>): Alert[] {
-  return starting.flatMap((block) => {
-    const task = tasks.find((candidate) => candidate.id === block.taskId);
-    const key = `${block.day} ${block.time} ${block.taskId} block`;
-    if (task === undefined || !isAvailable(task, block.day) || sent.has(key)) return [];
-    return [{ key, title: `Planned for now: ${task.title}`, body: stepLine(toCard(task, 'main').step) }];
-  });
+  return starting.flatMap((block) => blockReminders(block, tasks)).filter(({ key }) => !sent.has(key));
 }
