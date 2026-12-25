@@ -98,7 +98,7 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - Sheets sit beside the scroller, not inside it, so they stay put while the page scrolls.
 - A key may go away with its own press: `src/ui/keyboard.ts` watches every drawing and finds the keyboard another place.
 - Imports use explicit `.ts` and `.tsx` extensions and `import type`, because the tests run by
-  type stripping.
+  type stripping. The screens can be tested too: `tests/ui/drawn.ts` draws them on a page that is only pretended.
 - A component that subscribes to the session must read its state once after subscribing; the
   session can change between first render and the effect.
 - The preview with sample data hides empty-state problems. Test from `?empty=1`.
