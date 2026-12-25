@@ -15,7 +15,7 @@ import { VaultFiles } from './obsidian/vaultfiles.ts';
 import { FocusView, VIEW_TYPE } from './obsidian/view.ts';
 import { withDefaults } from './settings.ts';
 import type { Settings } from './settings.ts';
-import { NoteStore } from './store/notes.ts';
+import { NoteStore, taskIdAt } from './store/notes.ts';
 import { UnderWay } from './store/underway.ts';
 import type { FocusSession, Host, Mode } from './ui/session.ts';
 
@@ -88,7 +88,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     const { folder } = this;
     await this.readSettings();
     this.showSettings();
-    if (this.folder !== folder) this.openAfresh();
+    if (this.folder !== folder) this.goOnFrom(folder);
     this.readCalendars();
   }
 
@@ -104,13 +104,27 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
   /** Not while a timer runs or its win is on screen, because what these still write belongs in the folder they began in. */
   async chooseFolder(folder: string): Promise<void> {
-    if (normalizePath(folder) === this.folder) return;
+    const before = this.folder;
+    if (normalizePath(folder) === before) return;
     if (this.sessions().some(isBusy)) {
       new Notice(FOLDER_STAYS);
       return;
     }
     await this.updateSettings((settings) => (settings.folder = folder));
+    this.goOnFrom(before);
+  }
+
+  /** Goes on in the folder that is set now. An empty planner needs a word when there are tasks in the folder from before. */
+  private goOnFrom(before: string): void {
+    const beginsAnew = this.hasTasks(before) && !this.hasTasks(this.folder);
+    // It stays until it is pressed, because it is said only once.
+    if (beginsAnew) new Notice(`Focus begins anew in “${this.folder}”. Your notes are still in “${before}”.`, 0);
     this.openAfresh();
+  }
+
+  private hasTasks(folder: string): boolean {
+    const files = new VaultFiles(this.app, () => folder);
+    return this.app.vault.getMarkdownFiles().some(({ path }) => taskIdAt(files.pathInFolder(path) ?? '') !== null);
   }
 
   /** The notes moved along with the folder, so nothing is read again. Only the table of tasks names the folder in its text. */

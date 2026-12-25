@@ -49,6 +49,39 @@ describe('the folder on the settings page', () => {
   });
 });
 
+describe('another folder', () => {
+  const ways: [string, (at: Awaited<ReturnType<typeof atSettings>>, folder: string) => Promise<void>][] = [
+    ['typed on the settings page', async ({ page }, folder) => {
+      page.type('Folder', folder);
+      await page.leave();
+    }],
+    ['that came from another device', async ({ plugin, told }, folder) => {
+      told.data = { folder };
+      await plugin.onExternalSettingsChange();
+      await settled();
+    }],
+  ];
+  for (const [how, choose] of ways) {
+    it(`${how} without any tasks begins anew, and the person is told once where the notes are`, async () => {
+      const opened = await atSettings();
+      await choose(opened, 'Elsewhere');
+      assert.deepEqual(Notice.told, ['Focus begins anew in “Elsewhere”. Your notes are still in “Focus”.']);
+    });
+
+    it(`${how} is taken without a word when there are tasks in it`, async () => {
+      const opened = await atSettings();
+      await choose(opened, 'Planner');
+      assert.deepEqual(Notice.told, []);
+    });
+  }
+
+  it('is no news when there were no tasks in the old one either', async () => {
+    const { plugin } = await loadPlugin({ 'Focus/island.md': '' });
+    await plugin.chooseFolder('Elsewhere');
+    assert.deepEqual(Notice.told, []);
+  });
+});
+
 it('leaving the settings page takes nothing back that another device changed while it was open', async () => {
   const { page, plugin, told } = await atSettings();
   told.data = { folder: 'Planner', calendars: 'https://example.com/mine.ics' };
