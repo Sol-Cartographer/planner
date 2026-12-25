@@ -116,7 +116,8 @@ export class TestPage extends EventTarget {
     this.dispatchEvent(new Event('visibilitychange'));
   }
 
-  pressKey(key: string): void {
-    this.dispatchEvent(Object.assign(new Event('keydown'), { key }));
+  /** Says whether the key is still free for the app around Focus. */
+  pressKey(key: string): boolean {
+    return this.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key }));
   }
 }

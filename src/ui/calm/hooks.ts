@@ -29,7 +29,10 @@ export function useEscapeToCloseSheet(session: FocusSession, open: boolean, page
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') session.closeSheet();
+      if (event.key !== 'Escape') return;
+      // Obsidian goes to the open note with an Escape that nobody took, and what is typed next would land there.
+      event.preventDefault();
+      session.closeSheet();
     };
     page.addEventListener('keydown', onKey);
     return () => page.removeEventListener('keydown', onKey);

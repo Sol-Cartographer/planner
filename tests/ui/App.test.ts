@@ -65,6 +65,16 @@ describe('what is typed in a sheet', () => {
   }
 });
 
+describe('Escape', () => {
+  it('goes no further when it closes a sheet, and is left to the app when there is none', async () => {
+    const { screen } = await typeInPencil();
+    const isFree = [screen.page().pressKey('Escape')];
+    await settle();
+    isFree.push(screen.page().pressKey('Escape'));
+    assert.deepEqual(isFree, [false, true]);
+  });
+});
+
 describe('a sheet that was open when its tab was moved to a window of its own', () => {
   async function moveWithPencil() {
     const opened = await typeInPencil();
