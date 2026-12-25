@@ -25,6 +25,11 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **"Another" is not counted as avoidance.** Switching can mean no document, no privacy, no time.
   "Not today" is the explicit postponement and is what marks a task as dreaded (after two).
 - **"Not today" means tomorrow, and can be undone.** A longer, unexplained absence reads as a bug.
+- **A task can be let go**, not only finished: its note goes to the trash, with an undo, no reward and
+  no comment. Before, the only way to be rid of a card was to call it done.
+- **Whatever takes something away can be undone**: a mini task, a block, an appointment, a task let go.
+- **"I did it" ticks the mini task on the card**, because that is what the key says. A timer that ran out
+  ticks nothing: it does not know.
 - **A dreaded task that has never been started is shown as a two-minute look.**
 - **A timer found long expired asks one quiet question: "Did you get to it?"** Yes pays and shows
   the win screen; no puts the card back without comment. The work usually happens in another
@@ -63,6 +68,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **The day's edge is one quiet line** (time until the next fixed thing), not a clock to watch.
 
 ## How it is built
+
+- **Focus keeps Obsidian's principles** (owner, 24 Dec 2026): the notes are the person's, in plain
+  files that outlast Focus; nothing leaves the device unasked; and the tool is theirs to reshape. So
+  the look, the parts on screen and the hotkeys are options, and what is switched off is hidden, not lost.
 
 - **Tasks are notes.** The person owns their data and can link to it.
 - **The assistant is optional and pluggable** (Claude, OpenAI, Gemini, local), with the person's
@@ -108,6 +117,12 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   only file there is the plugin's own data, through Obsidian's plugin API.
 - **Mini tasks are ordinary checkboxes in the body of the task's note**, so they can be ticked in
   Obsidian too. Focus changes only the lines it must and leaves the rest of the body as written.
+- **What the person wrote in a note always wins over what Focus remembers.** Until 0.6.0 the open tab
+  saved its own copy of a task and wrote over a change made in the note meanwhile. Now every action
+  changes the note as it is at that moment, and only the words it is about. A value Focus cannot read
+  ("due: next friday") is left as typed.
+- **`yaml` is bundled to read and change properties** (about 100 KB). Obsidian's own functions write the
+  whole block anew and cannot run in tests; this way each byte that was not meant to change is checked.
 - **Blocks live in `plan.md`, one line each, and link to their task.** Unlike the log, the link is
   wanted: Obsidian then follows the note when it is renamed.
 - **A connected calendar is only read, and none of it is kept.** What it holds stays in memory: not

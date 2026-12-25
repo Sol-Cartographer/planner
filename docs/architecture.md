@@ -8,7 +8,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
                                    FocusSession (src/ui/session.ts)   every action lives here
                                       │                    │
                               rules (src/core)        Store (src/store/store.ts)
-                                                       ├─ VaultStore   notes in an Obsidian vault
+                                                       ├─ NoteStore    notes, over Files (src/store/files.ts)
+                                                       │                 └─ VaultFiles   an Obsidian vault
                                                        └─ MemoryStore  tests and the preview
 ```
 
@@ -17,7 +18,12 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   reminders and reasons all live here, each with its own test.
 - **`FocusSession`** holds what is on screen and is the only thing that changes it. Screens read
   its state and call its methods. It talks to a `Store` and a `Host` (time, notifications,
-  opening notes, the assistant), so it runs the same in Obsidian, the preview and tests.
+  opening notes, the assistant), so it runs the same in Obsidian, the preview and tests. What it
+  does is split by subject (`cardactions.ts`, `timeractions.ts`, `dayactions.ts`, …) over one shared
+  core (`sessioncore.ts`): the state, the one way to change it, and the one way to change a task.
+- **`NoteStore`** does all the reading and writing of notes over six small file actions (`Files`), so
+  every bit of it is tested with files in memory. Obsidian's part (`src/obsidian/vaultfiles.ts`) only
+  carries those six out. Another home for the notes is another `Files`.
 - **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`. It receives
   a `CalmModel` and may arrange things however it likes, but every action it offers is a method
   the session already has. Adding a design means: those two files, its id in `LayoutId`
@@ -62,14 +68,18 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - **Who moves notes.** Only the session: at finish, at open for a reopened note, and for notes
   from before the tidy after the person says yes (`tidy`, `tidyLater`, `offerTidy`). The stores
   only carry out one move or one merge at a time and report whether it worked.
-- **What cannot be tested here.** `src/store/vault.ts` is not run by any test; its logic is kept
-  in pure functions (`core/tidy.ts`, `store/lognote.ts`, `store/vaultnotes.ts`) that are.
+- **What cannot be tested here.** That a moved note keeps the links to it, that trash lands in the
+  vault's `.trash`, and all of it on an iPhone or through iCloud: that needs a real vault. The
+  adapter itself is run in tests over a small stand-in for Obsidian's vault.
 
 ## Things that are easy to get wrong
 
-- A task's note is the person's page. Change only the lines that must change (`writeBody`), and save
-  one change to the mini tasks at a time: a rename and a move in one save read as one mini task
-  taken off and another added, and the remarks written under it are lost.
+- **Never save a task you loaded earlier.** The person may have changed its note since. Hand
+  `changeTask` a function that changes only what the action is about; it is given the task as the note
+  says it at that moment. The same goes for blocks (`changeBlocks`) and the island (`changeProgress`).
+- A task's note is the person's page. Only the properties and lines an action is about are written
+  (`frontmatter.ts`, `taskbody.ts`); everything else stays as typed, to the byte.
+- A list on screen can be older than its note, so a mini task is found by its words and not by its place alone.
 - `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in
