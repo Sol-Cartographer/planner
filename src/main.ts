@@ -17,6 +17,7 @@ import { FocusView, VIEW_TYPE } from './obsidian/view.ts';
 import { withDefaults } from './settings.ts';
 import type { Settings } from './settings.ts';
 import { NoteStore } from './store/notes.ts';
+import { UnderWay } from './store/underway.ts';
 import type { FocusSession, Mode } from './ui/session.ts';
 
 /** How often to look for a reminder that has come due. */
@@ -41,6 +42,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   config: Settings = withDefaults(null);
   private files!: VaultFiles;
   private store!: NoteStore;
+  private readonly underWay = new UnderWay();
   private readonly alertsSent = new Set<string>();
   /** From boxes that were closed before their thought was saved, for the next box to begin with. */
   private readonly unsavedThoughts: string[] = [];
@@ -48,7 +50,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   override async onload(): Promise<void> {
     await this.readSettings();
     this.files = new VaultFiles(this.app, () => this.config.folder);
-    this.store = new NoteStore(this.files, () => toDay(new Date()));
+    this.store = new NoteStore(this.underWay.counted(this.files), () => toDay(new Date()));
     const host = createHost(this.app, this.store, this.files, {
       settings: () => this.config,
       manifest: this.manifest,
@@ -69,6 +71,14 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
         if (oldPath === this.folder) void this.followFolder(path);
       }),
     );
+    // Obsidian is gone only once what is added here has come to its end.
+    this.registerEvent(this.app.workspace.on('quit', (tasks) => tasks.addPromise(this.saveEverything())));
+  }
+
+  /** Has every open tab save what is typed there, and waits until that and all else is saved. */
+  private saveEverything(): Promise<void> {
+    this.sessions().forEach((session) => session.leave());
+    return this.underWay.quiet();
   }
 
   /** Obsidian calls this when another device changed the settings. The next change made here would otherwise write over them. */
@@ -82,7 +92,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
   async updateSettings(change: (settings: Settings) => void): Promise<void> {
     change(this.config);
-    await this.saveData(this.config);
+    await this.underWay.count(this.saveData(this.config));
     this.showSettings();
   }
 

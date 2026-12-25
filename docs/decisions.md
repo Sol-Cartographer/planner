@@ -34,8 +34,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **A task can be let go**, not only finished: its note goes to the trash, with an undo, no reward and
   no comment. Before, the only way to be rid of a card was to call it done.
 - **Whatever takes something away can be undone**: a mini task, a block, an appointment, a task let go.
-- **The sheets of a card and of a block, and the win screen, save by themselves** when they go and when the page is
-  hidden, because a phone may end the app from there without a word.
+- **The sheets of a card and of a block, and the win screen, save by themselves** when they go; when the page is
+  hidden, because a phone may end the app from there without a word; and when Obsidian quits, which then waits
+  until all is saved, for five seconds at most.
 - **Asking for help never costs the reward.** A start given up through "I'm stuck", "Another" or "Not yet" is paid at
   the next start on that task that day. Whoever asked for help and then did the work was the one who got nothing.
 - **Where the person left off stays in sight while the timer runs**, because that is when it is needed.

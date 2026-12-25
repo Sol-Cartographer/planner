@@ -38,7 +38,7 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
     shown.current = before;
     unsaved.set(id, changedFields(before, edit));
   };
-  useOnLeaving(save);
+  useOnLeaving(session, save);
 
   // Saved first, so that the note says what was typed when it comes back from the trash.
   const letGo = async () => {

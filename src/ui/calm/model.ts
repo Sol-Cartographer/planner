@@ -13,7 +13,7 @@ import type { ClockLook } from '../../settings.ts';
 import { clockText, elapsedShare, runSizeText } from '../format.ts';
 import { useOnLeaving } from '../leaving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
-import { useEscapeToCloseSheet, useFocusBackFromSheet, useSettled, useWorkedMini } from './hooks.ts';
+import { useEscapeToCloseSheet, useFocusBackFromSheet, useLeavingWithPage, useSettled, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
 import { KEEP_GOING, askedView, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
 import type { AskedView, OfferedAction, PrimaryAction, SmallKey } from './keys.ts';
@@ -96,6 +96,7 @@ export function useSession(session: FocusSession): SessionState {
 
 export function useCalm(session: FocusSession, hardStop: string): CalmModel {
   const state = useSession(session);
+  useLeavingWithPage(session, document);
   useEscapeToCloseSheet(session, state.sheet !== null);
   useFocusBackFromSheet(state.sheet !== null);
   const [felt, setFelt] = useState<number | null>(null);
@@ -113,7 +114,7 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     setFelt(null);
     setPickUp('');
   }, [card?.task.id, state.phase]);
-  useOnLeaving(() => void session.noteAnswers(felt, pickUp));
+  useOnLeaving(session, () => void session.noteAnswers(felt, pickUp));
 
   const worked = useWorkedMini(state, card);
   const runIds = new Set(state.run.map((c) => c.task.id));

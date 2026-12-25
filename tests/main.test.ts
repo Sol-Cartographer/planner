@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { PartsLook, Settings } from '../src/settings.ts';
 import { Notice } from './obsidian/obsidian.ts';
 import { loadPlugin, settled } from './obsidian/plugin.ts';
+import type { StandInApp } from './obsidian/standin.ts';
 
 const NOW = new Date('2026-12-15T13:59:40');
 const ONE_TASK = { 'Focus/tasks/Call mum.md': '' };
@@ -178,6 +179,37 @@ describe('the settings', () => {
     assert.equal(plugin.config.folder, 'Life/Planner');
     assert.equal((told.data as Settings).folder, 'Life/Planner');
     assert.match(app.vault.texts.get('Life/Planner/Tasks.base') ?? '', /file\.inFolder\("Life\/Planner\/tasks"\)/);
+  });
+});
+
+describe('quitting Obsidian', () => {
+  const SLOW_MS = 120;
+  const slowly = <T>(save: () => Promise<T>) => new Promise((resolve) => setTimeout(resolve, SLOW_MS)).then(save);
+
+  /** Tells the plugin as Obsidian does, and waits as it does before it is gone. */
+  function quit(app: StandInApp): Promise<unknown> {
+    const waitedFor: Array<Promise<unknown>> = [];
+    app.workspace.trigger('quit', { addPromise: (promise: Promise<unknown>) => waitedFor.push(promise) });
+    return Promise.all(waitedFor);
+  }
+
+  it('waits until what is typed on an open tab is in its note', async () => {
+    const { run, app, session } = await loadPlugin(ONE_TASK);
+    await run('Open');
+    session().onLeaving(() => void session().minis.add('Call mum', ['Find the number']));
+    const { process } = app.vault;
+    app.vault.process = (file, change) => slowly(() => process.call(app.vault, file, change));
+    await quit(app);
+    assert.match(app.vault.texts.get('Focus/tasks/Call mum.md') ?? '', /- \[ \] Find the number/);
+  });
+
+  it('waits for the settings too', async () => {
+    const { app, plugin, told } = await loadPlugin();
+    const { saveData } = told;
+    told.saveData = (data) => slowly(() => saveData.call(told, data));
+    void plugin.updateSettings((settings) => (settings.hardStop = '18:00'));
+    await quit(app);
+    assert.equal((told.data as Settings).hardStop, '18:00');
   });
 });
 

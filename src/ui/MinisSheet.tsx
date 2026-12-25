@@ -61,7 +61,7 @@ export function MinisSheet({ task, session }: { task: Task; session: FocusSessio
     });
   };
 
-  useOnLeaving(() => {
+  useOnLeaving(session, () => {
     saveLine();
     add();
   });

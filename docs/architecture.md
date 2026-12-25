@@ -23,7 +23,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   core (`sessioncore.ts`): the state, the one way to change it, and the one way to change a task.
 - **`NoteStore`** does all the reading and writing of notes over six small file actions (`Files`), so
   every bit of it is tested with files in memory. Obsidian's part (`src/obsidian/vaultfiles.ts`) only
-  carries those six out. Another home for the notes is another `Files`.
+  carries those six out. Another home for the notes is another `Files`. `UnderWay` counts what is being done
+  through them, so that Obsidian can wait for it before it quits.
 - **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
   the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
   person may have typed as a value.
@@ -90,7 +91,8 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - A task's note is the person's page. Only the properties and lines an action is about are written
   (`frontmatter.ts`, `taskbody.ts`); everything else stays as typed, to the byte.
 - A list on screen can be older than its note, so a mini task is found by its words and not by its place alone.
-- What a sheet saves on leaving (`useOnLeaving`) it may save twice: as the page is hidden, and when the sheet goes.
+- What a sheet saves on leaving (`useOnLeaving`) it may save twice: when the session is left (`session.leave()`, as the
+  page is hidden or Obsidian quits), and when the sheet goes.
 - `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in

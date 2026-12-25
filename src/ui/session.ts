@@ -29,6 +29,8 @@ export type { Asked, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, Su
  * keeping up with notes that change outside Focus.
  */
 export class FocusSession extends TidyActions {
+  private readonly leaving = new Set<() => void>();
+
   /**
    * Reads everything and builds today's run. It can be called again at any time, and does nothing while
    * a timer runs or its win is on screen, because a new run would pull that out from under the person.
@@ -105,6 +107,20 @@ export class FocusSession extends TidyActions {
     this.set({ minute });
     // They are fetched again only once what is held of them is old.
     if (this.calendarConnected) void this.readCalendars();
+  }
+
+  /** Has a screen act each time the app may be left, and a last time when what this returns is called. */
+  onLeaving(act: () => void): () => void {
+    this.leaving.add(act);
+    return () => {
+      this.leaving.delete(act);
+      act();
+    };
+  }
+
+  /** For when the app may end without another word: every screen saves what it holds. */
+  leave(): void {
+    for (const act of this.leaving) act();
   }
 
   /** Stops the countdown. The saved timer stays, so the next opening picks it up. */

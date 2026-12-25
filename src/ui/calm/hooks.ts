@@ -11,6 +11,17 @@ export interface MiniOnCard {
   index: number;
 }
 
+/** Leaves the session each time the page is hidden, because a phone may end the app from there without a word. */
+export function useLeavingWithPage(session: FocusSession, page: Document): void {
+  useLayoutEffect(() => {
+    const leaveIfHidden = () => {
+      if (page.hidden) session.leave();
+    };
+    page.addEventListener('visibilitychange', leaveIfHidden);
+    return () => page.removeEventListener('visibilitychange', leaveIfHidden);
+  }, [session, page]);
+}
+
 /**
  * Escape closes whatever sheet is open. Every sheet, raised from the bottom or
  * drawn in place by a design, is the session's, so listening here covers them all.

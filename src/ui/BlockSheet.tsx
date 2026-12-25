@@ -23,7 +23,7 @@ export function BlockSheet({ block, session }: { block: Block; session: FocusSes
   const wanted = { ...chosen, time: chosen.time || block.time };
 
   const isTakenOff = useRef(false);
-  useOnLeaving(() => {
+  useOnLeaving(session, () => {
     if (isTakenOff.current) return;
     unsaved.delete(name);
     if (sameBlock(wanted, block)) return;
