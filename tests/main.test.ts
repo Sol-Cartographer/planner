@@ -118,6 +118,20 @@ describe('the commands', () => {
   });
 });
 
+describe('the only block in the plan', () => {
+  it('can be taken off, and put back with Undo', async () => {
+    const { run, session } = await loadPlugin(ONE_TASK);
+    await run('Open');
+    const focus = session();
+    const block = { day: focus.getState().today, time: '12:00', minutes: 30, taskId: 'Call mum' };
+    await focus.day.plan('Call mum', block);
+    await focus.day.removeBlock(block);
+    const left = focus.getState().blocks;
+    await focus.undo();
+    assert.deepEqual([left, focus.getState().blocks], [[], [block]]);
+  });
+});
+
 describe('a line sent to Focus', () => {
   const editor = { getSelection: () => '', getCursor: () => ({ line: 0 }), getLine: () => '- [ ] Call mum' };
 

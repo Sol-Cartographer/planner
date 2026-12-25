@@ -35,6 +35,13 @@ describe('the notes besides tasks', () => {
     assert.equal(files.texts.get('log/2026-12.md'), `## ${TODAY}\n\n- 09:01 opened\n`);
   });
 
+  it('still say what they are for once the last block is taken out of the plan', async () => {
+    const { files, store } = storeOver();
+    await store.changeBlocks(TODAY, TODAY, () => [tax]);
+    await store.changeBlocks(TODAY, TODAY, () => []);
+    assert.match(files.texts.get('plan.md')!, /^Focus keeps the time set aside for tasks here, .+\n\n$/);
+  });
+
   it('keep what the person wrote in them', async () => {
     const theirs = { 'tray.md': '# Tray\n\n* milk\n* bread', 'appointments.md': '# Mine\nBring cake.\n', 'plan.md': 'My week\n', 'log/2026-12.md': 'A hard month.\n' };
     const { files, store } = storeOver(theirs);

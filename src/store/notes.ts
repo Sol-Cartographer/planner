@@ -156,8 +156,8 @@ export class NoteStore implements Store {
   async changeBlocks(day: Day, today: Day, change: (blocks: Block[]) => readonly Block[]): Promise<Block[]> {
     const plan = await this.changeText('plan.md', (text) => {
       const changed = withDayChanged(text === '' ? PLAN_NOTE : text, day, today, change);
-      // While nothing is planned, no note is needed to say so.
-      return changed === PLAN_NOTE ? text : changed;
+      // As long as nothing was ever planned, no note is needed to say so.
+      return text === '' && changed === PLAN_NOTE ? '' : changed;
     });
     return parseBlocks(plan, day, day);
   }
