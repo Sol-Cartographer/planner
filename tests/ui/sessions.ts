@@ -3,6 +3,7 @@
 import { afterEach } from 'node:test';
 
 import type { AiProvider } from '../../src/ai/provider.ts';
+import type { TaskEdit } from '../../src/core/tasks.ts';
 import { NO_TIDY_CONSENT } from '../../src/core/tidy.ts';
 import type { TidyConsent } from '../../src/core/tidy.ts';
 import type { SavedTimer } from '../../src/core/timer.ts';
@@ -12,6 +13,7 @@ import type { LayoutId, Look } from '../../src/settings.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { MemorySeed } from '../../src/store/memory.ts';
 import { Draft } from '../../src/ui/draft.ts';
+import { fieldsOf } from '../../src/ui/editing.ts';
 import { FocusSession } from '../../src/ui/session.ts';
 import type { Surroundings } from '../../src/ui/surroundings.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -243,6 +245,13 @@ export async function noteOf(store: MemoryStore, id: string): Promise<Task> {
   const task = (await store.loadTasks()).find((candidate) => candidate.id === id);
   if (!task) throw new Error(`There is no note called ${id}.`);
   return task;
+}
+
+/** Changes a task the way the pencil does as it closes. */
+export async function edit(session: FocusSession, task: Task, changes: Partial<TaskEdit>): Promise<void> {
+  const isSaved = await session.edit(task, { ...fieldsOf(task), ...changes }, task);
+  session.showTyped();
+  if (isSaved) session.sayEdited(task.id);
 }
 
 /** Changes a note the way the person does in Obsidian, behind the session's back. */

@@ -153,9 +153,14 @@ export abstract class SessionCore {
     this.state = { ...this.state, ...patch };
   }
 
-  /** Draws what was saved while it was typed, for when all is as it was in the end and there is nothing to say. */
+  /** Draws what was saved while it was typed. */
   showTyped(): void {
     this.setQuietly({ run: withNewest(this.state.run, this.state.tasks) });
+  }
+
+  /** The person has done something else, so what was on offer until then goes. */
+  moveOn(): void {
+    this.set({ canUndo: false, tidied: false });
   }
 
   protected taskById(id: string): Task | null {
@@ -163,7 +168,7 @@ export abstract class SessionCore {
   }
 
   /** What a note is called by now that had this name when somebody last looked. */
-  private nameNow(name: string): string {
+  protected nameNow(name: string): string {
     return this.state.tasks.find(({ id }) => this.keyOf(id) === this.keyOf(name))?.id ?? name;
   }
 

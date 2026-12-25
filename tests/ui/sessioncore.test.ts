@@ -16,6 +16,7 @@ import {
   StubbornStore,
   TOMORROW,
   URGENT,
+  edit,
   logged,
   noteOf,
   openSession,
@@ -34,8 +35,7 @@ const win: Act = (session) => {
   session.start();
   return session.didIt();
 };
-const editTitle = (title: string): Act => (session) =>
-  session.edit(PACKING, { title, step: PACKING.step, due: '', minutes: PACKING.minutes, urgency: null });
+const editTitle = (title: string): Act => (session) => edit(session, PACKING, { title });
 
 describe('what the person writes in a note while Focus is open', () => {
   const [charger, shirts, weigh] = PACKING.miniTasks as [MiniTask, MiniTask, MiniTask];

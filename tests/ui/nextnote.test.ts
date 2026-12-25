@@ -8,7 +8,7 @@ import type { Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { OPENED_TODAY, makeSession, minutesBeforeNoon, openSession, settle } from './sessions.ts';
+import { OPENED_TODAY, edit, makeSession, minutesBeforeNoon, openSession, settle } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const INVOICE = makeTask({ id: 'invoice', title: 'Send the invoice', step: 'Open last month’s invoice.', due: TODAY });
@@ -32,8 +32,7 @@ const finishBoth = async (session: FocusSession) => {
   await session.alreadyDone();
 };
 
-const editTitle = (title: string) => (session: FocusSession) =>
-  session.edit(RENT, { title, step: '', due: '', minutes: RENT.minutes, urgency: null });
+const editTitle = (title: string) => (session: FocusSession) => edit(session, RENT, { title });
 
 describe('the note that says what is next', () => {
   it('names the first card, its step and the way back to Focus', async () => {

@@ -6,6 +6,7 @@ import { newSavedTimer } from '../../src/core/timer.ts';
 import type { Block, Outside, Task } from '../../src/core/types.ts';
 import type { Look } from '../../src/settings.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
+import { fieldsOf } from '../../src/ui/editing.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
@@ -18,6 +19,7 @@ import {
   StubbornStore,
   TOMORROW,
   URGENT,
+  edit,
   makeSession,
   minutesBeforeNoon,
   noteOf,
@@ -360,7 +362,7 @@ describe('a note that was renamed', () => {
     await session.noteRenamed('quick', 'Quick call');
     const other = await store.createTask({ title: 'quick' }, TODAY);
     await session.open();
-    await session.edit(other, { title: 'Call Ana', step: other.step, due: '', minutes: null, urgency: null });
+    await edit(session, other, { title: 'Call Ana' });
     assert.equal((await noteOf(store, 'quick')).title, 'Call Ana');
     assert.equal((await noteOf(store, 'Quick call')).title, QUICK.title);
   });
@@ -369,8 +371,7 @@ describe('a note that was renamed', () => {
     const { session, store } = await openSession({ tasks: [QUICK] });
     await renameNote(store, 'quick', 'Quick call');
     await session.noteRenamed('quick', 'Quick call');
-    const edit = { title: 'Call Ana', step: QUICK.step, due: '', minutes: QUICK.minutes, urgency: null };
-    assert.equal(await session.edit(QUICK, edit), true);
+    await edit(session, QUICK, { title: 'Call Ana' });
     assert.equal((await noteOf(store, 'Quick call')).title, 'Call Ana');
     assert.equal(session.getState().status, 'Card changed');
   });
@@ -389,10 +390,8 @@ describe('a note that was renamed', () => {
     const store = new RenamesMeanwhile({ tasks: [QUICK], progress: OPENED_TODAY });
     const { session } = await openSession({ store });
     store.renameNext(session, 'quick', 'Quick call');
-    const edit = { title: 'Call Ana', step: QUICK.step, due: '', minutes: QUICK.minutes, urgency: null };
-    assert.equal(await session.edit(QUICK, edit, QUICK, true), true);
-    assert.equal((await noteOf(store, 'Quick call')).title, 'Call Ana');
-    assert.equal(session.card?.task.title, 'Quick');
+    await session.edit(QUICK, { ...fieldsOf(QUICK), title: 'Call Ana' }, QUICK);
+    assert.deepEqual([(await noteOf(store, 'Quick call')).title, session.card?.task.title], ['Call Ana', 'Quick']);
   });
 
   it('is only read again when it was moved to another folder, and joins when Focus did not know it', async () => {

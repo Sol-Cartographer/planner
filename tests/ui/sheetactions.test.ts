@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { TaskEdit } from '../../src/core/tasks.ts';
-import type { Task } from '../../src/core/types.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
@@ -14,21 +12,12 @@ import {
   StubbornStore,
   TellsFirst,
   URGENT,
+  edit,
   noteOf,
   openSession,
   runIds,
   writeInNote,
 } from './sessions.ts';
-
-/** What the edit sheet hands back for a task when these fields were changed on it. */
-const edited = (task: Task, changes: Partial<TaskEdit>): TaskEdit => ({
-  title: task.title,
-  step: task.step,
-  due: task.due ?? '',
-  minutes: task.minutes,
-  urgency: task.urgency,
-  ...changes,
-});
 
 describe('a sheet', () => {
   it('closes when its own key is pressed again, and gives way to another', async () => {
@@ -109,7 +98,7 @@ describe('a sheet', () => {
 describe('editing a task', () => {
   it('changes the note and the card, and says so', async () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
-    await session.edit(URGENT, edited(URGENT, { title: 'Really urgent', due: '2026-12-20', minutes: 40, urgency: 9 }));
+    await edit(session, URGENT, { title: 'Really urgent', due: '2026-12-20', minutes: 40, urgency: 9 });
     const { title, due, minutes, urgency } = await noteOf(store, 'urgent');
     assert.deepEqual({ title, due, minutes, urgency }, { title: 'Really urgent', due: '2026-12-20', minutes: 40, urgency: 9 });
     assert.equal(session.card?.task.title, 'Really urgent');
@@ -119,7 +108,7 @@ describe('editing a task', () => {
   it('keeps what was written in the note while the sheet was open, in every field that was left alone', async () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
     await writeInNote(store, 'urgent', { due: '2026-12-31', step: 'Ring them.', pickUp: 'Page two.' });
-    await session.edit(URGENT, edited(URGENT, { title: 'Really urgent' }));
+    await edit(session, URGENT, { title: 'Really urgent' });
     const { title, due, step, pickUp } = await noteOf(store, 'urgent');
     assert.deepEqual({ title, due, step, pickUp }, { title: 'Really urgent', due: '2026-12-31', step: 'Ring them.', pickUp: 'Page two.' });
   });
@@ -127,28 +116,28 @@ describe('editing a task', () => {
   it('leaves the sheet as it is, since the save can come after it was closed or another was opened', async () => {
     const { session } = await openSession({ tasks: [URGENT] });
     session.openSheet('capture');
-    await session.edit(URGENT, edited(URGENT, { title: 'Really urgent' }));
+    await edit(session, URGENT, { title: 'Really urgent' });
     assert.equal(session.getState().sheet, 'capture');
   });
 
   it('gives the card its own step again after “I’m stuck” made that smaller', async () => {
     const { session } = await openSession({ tasks: [URGENT] });
     await session.stuck('tooBig');
-    await session.edit(URGENT, edited(URGENT, { title: 'Really urgent' }));
+    await edit(session, URGENT, { title: 'Really urgent' });
     assert.equal(session.card?.step, 'Open the file.');
     assert.equal(session.getState().status, 'Card changed');
   });
 
   it('does not take a tick that was made at the same moment off the card', async () => {
     const { session } = await openSession({ tasks: [PACKING] });
-    await Promise.all([session.edit(PACKING, edited(PACKING, { title: 'Pack' })), session.minis.tick('packing', 1, true)]);
+    await Promise.all([edit(session, PACKING, { title: 'Pack' }), session.minis.tick('packing', 1, true)]);
     assert.equal(session.card?.task.title, 'Pack');
     assert.equal(session.card?.step, 'Weigh the bag');
   });
 
   it('says nothing over the card when it was about another task', async () => {
     const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
-    await session.edit(URGENT, edited(URGENT, { title: 'Really urgent' }));
+    await edit(session, URGENT, { title: 'Really urgent' });
     assert.equal((await noteOf(store, 'urgent')).title, 'Really urgent');
     assert.equal(session.getState().run[1]?.task.title, 'Really urgent');
     assert.equal(session.getState().status, 'One small beginning');

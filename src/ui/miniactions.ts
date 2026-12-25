@@ -41,9 +41,9 @@ export class MiniActions {
     if (ticked && done && !ticked.mini.done) this.session.log(`ticked “${ticked.mini.text}” in “${ticked.after.title}”`);
   }
 
-  /** Gives the one that says `from` other words. False when they could not be saved, or the mini task is no longer there. */
-  async rename(id: string, index: number, from: string, to: string, isTyping = false): Promise<boolean> {
-    return (await this.change(id, index, (task, place) => renameMiniTask(task, place, to), from, isTyping)) !== null;
+  /** Gives the one that says `from` other words, while they are typed. False when they could not be saved, or it is no longer there. */
+  async rename(id: string, index: number, from: string, to: string): Promise<boolean> {
+    return (await this.change(id, index, (task, place) => renameMiniTask(task, place, to), from, true)) !== null;
   }
 
   async move(id: string, index: number, by: -1 | 1): Promise<void> {

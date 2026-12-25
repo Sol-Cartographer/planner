@@ -30,8 +30,6 @@ interface OpenMiniProps {
   session: FocusSession;
   line: OpenLine;
   setLine: (change: (now: OpenLine | null) => OpenLine | null) => void;
-  /** Opens it again when its words could not be saved. */
-  giveBack: (typed: { line: OpenLine }) => void;
   /** Where it is in the list. */
   place: number;
   isLast: boolean;
@@ -39,18 +37,23 @@ interface OpenMiniProps {
 }
 
 /** A mini task that is open to be changed: its words in a field, and what else can be done to it. */
-export function OpenMini({ id, session, line, setLine, giveBack, place, isLast, onClose }: OpenMiniProps) {
+export function OpenMini({ id, session, line, setLine, place, isLast, onClose }: OpenMiniProps) {
   const field = useRef<HTMLInputElement>(null);
   const pressed = useRef<HTMLButtonElement | null>(null);
   const change = (part: Partial<OpenLine>) => setLine((now) => (now?.number === line.number ? { ...now, ...part } : now));
 
-  const { takeAway } = useSaving(session, line.opened, wordsTyped(line.typed, line.opened), async (from, to, isTyping) => {
-    const words = [to, ...line.words];
-    change({ words });
-    const isSaved = await session.minis.rename(id, place, from, to, isTyping);
-    if (isSaved) change({ words: [to] });
-    else if (!isTyping) giveBack({ line: { ...line, opened: from, words } });
-    return isSaved;
+  const held = wordsTyped(line.typed, line.opened);
+  const { takeAway } = useSaving(session, {
+    opened: line.opened,
+    held,
+    save: async (from, to) => {
+      change({ words: [to, ...line.words] });
+      const isSaved = await session.minis.rename(id, place, from, to);
+      if (isSaved) change({ words: [to] });
+      return isSaved;
+    },
+    tell: () => session.moveOn(),
+    toKeep: (saved) => [`line ${id}`, { ...line, opened: saved, words: [held, ...line.words] }],
   });
 
   // A line that moves loses the keyboard. It comes back to the key that was pressed, or at the end of the list to the words.

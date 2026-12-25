@@ -91,11 +91,8 @@ export class DayActions {
     return true;
   }
 
-  /**
-   * Moves a block or gives it another length, and says so unless one is still choosing. False when it could not be
-   * saved, or the block is no longer in the plan.
-   */
-  async moveBlock(block: Block, { day, time, minutes }: Slot, isChoosing = false): Promise<boolean> {
+  /** Moves a block or gives it another length, while one still chooses. False when it could not be saved, or it is no longer in the plan. */
+  async moveBlock(block: Block, { day, time, minutes }: Slot): Promise<boolean> {
     const start = minuteOfDay(time);
     if (start === null) return false;
     const moved = { ...block, day, time: timeOf(start), minutes: cleanMinutes(minutes) ?? block.minutes };
@@ -104,15 +101,10 @@ export class DayActions {
 
     // On its own day it changes in its place, so that words written beside it in the plan stay with it.
     const inPlace = (other: Block) => (staysOnDay && isIt(other) ? moved : other);
-    const planned = await this.changeDay(block.day, (blocks) => blocks.map(inPlace), isChoosing);
+    const planned = await this.changeDay(block.day, (blocks) => blocks.map(inPlace), true);
     if (!planned?.before.some(isIt)) return false;
-    if (!staysOnDay) {
-      // Put in there before it is taken out here, so that a failure half-way leaves it twice and never nowhere.
-      const isMoved = (await this.putIn(moved, isChoosing)) && (await this.takeOut(block, isChoosing));
-      if (!isMoved) return false;
-    }
-    if (!isChoosing) this.sayPlanned(moved);
-    return true;
+    // Put in there before it is taken out here, so that a failure half-way leaves it twice and never nowhere.
+    return staysOnDay || ((await this.putIn(moved, true)) !== null && (await this.takeOut(block, true)) !== null);
   }
 
   async removeBlock(block: Block): Promise<void> {
@@ -243,29 +235,29 @@ export class DayActions {
     return laid;
   }
 
-  private putIn(block: Block, isChoosing = false): Promise<ChangedDay | null> {
+  private putIn(block: Block, isTyping = false): Promise<ChangedDay | null> {
     // A second press on the same key plans nothing twice.
     const withIt = (blocks: Block[]) => (blocks.some((other) => sameBlock(other, block)) ? blocks : [...blocks, block]);
-    return this.changeDay(block.day, withIt, isChoosing);
+    return this.changeDay(block.day, withIt, isTyping);
   }
 
-  private takeOut(block: Block, isChoosing = false): Promise<ChangedDay | null> {
-    return this.changeDay(block.day, (blocks) => blocks.filter((other) => !sameBlock(other, block)), isChoosing);
+  private takeOut(block: Block, isTyping = false): Promise<ChangedDay | null> {
+    return this.changeDay(block.day, (blocks) => blocks.filter((other) => !sameBlock(other, block)), isTyping);
   }
 
-  private async changeDay(day: Day, change: (blocks: Block[]) => readonly Block[], isChoosing = false): Promise<ChangedDay | null> {
+  private async changeDay(day: Day, change: (blocks: Block[]) => readonly Block[], isTyping = false): Promise<ChangedDay | null> {
     let before: Block[] | null = null;
     const saving = this.session.store.changeBlocks(day, this.state.today, (blocks) => change((before = blocks)));
     const after = await this.session.save(saving);
     if (!before || !after) return null;
     const blocks = [...this.state.blocks.filter((block) => block.day !== day), ...after];
-    if (isChoosing) this.session.setUntold({ blocks });
+    if (isTyping) this.session.setUntold({ blocks });
     else this.session.set({ blocks });
     return { before, after };
   }
 
   /** Says when something is planned: on the Day screen, and over the card when the card asked. */
-  private sayPlanned(block: Block): void {
+  sayPlanned(block: Block): void {
     const { today, mode, run, position } = this.state;
     const when = block.day === today ? block.time : `${block.time} ${whenWords(block.day, today)}`;
     const line = `Planned for ${when}`;

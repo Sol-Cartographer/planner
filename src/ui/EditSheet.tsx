@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 
 import { spanText } from '../core/anchor.ts';
 import { MAX_RATING, editTask } from '../core/tasks.ts';
@@ -9,13 +9,10 @@ import { changedFields, fieldsOf, lengthsFor, showsOwnStep } from './editing.ts'
 import { progressText } from './format.ts';
 import { BottomSheet } from './parts.tsx';
 import { PlanLink } from './PlanLink.tsx';
-import { useSaving } from './saving.ts';
+import { takeUnsaved, useSaving } from './saving.ts';
 import type { FocusSession, TaskEdit } from './session.ts';
 
 const RATINGS = Array.from({ length: MAX_RATING }, (_, place) => place + 1);
-
-/** Changes that could not be saved, by task. The next time its sheet is open they are in it again. */
-const unsaved = new Map<string, Partial<TaskEdit>>();
 
 /**
  * Everything about a task that can be changed in one place. Nothing here has to be saved or can be lost: whatever
@@ -26,22 +23,22 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
   const { parts } = session.getState().look;
   // What is left blank goes back to this, and the lengths to choose from stay the same while one chooses.
   const opened = useRef(task).current;
-  const [edit, setEdit] = useState<TaskEdit>(() => ({ ...fieldsOf(task), ...unsaved.get(id) }));
+  const [edit, setEdit] = useState<TaskEdit>(() => ({ ...fieldsOf(task), ...takeUnsaved<Partial<TaskEdit>>(`card ${id}`) }));
   const change = (part: Partial<TaskEdit>) => setEdit((now) => ({ ...now, ...part }));
 
-  // Stands before the last saving below, which then keeps what it could not save for the next time.
-  useLayoutEffect(() => () => void unsaved.delete(id), [id]);
-  const wanted = useMemo(() => editTask(opened, opened, edit), [edit]);
-  const { saveNow } = useSaving(session, opened, wanted, async (from, to, isTyping) => {
-    // Under the name it has now, because another note can have the one it was opened with.
-    const isSaved = await session.edit({ ...from, id }, edit, opened, isTyping);
-    if (!isSaved && !isTyping) unsaved.set(id, changedFields(from, fieldsOf(to)));
-    return isSaved;
+  const wanted = editTask(opened, opened, edit);
+  const { leave } = useSaving(session, {
+    opened,
+    held: wanted,
+    // Under the name it has now, because another note can have the one it was opened with. `edit` says what was left blank.
+    save: (from) => session.edit({ ...from, id }, edit, opened),
+    tell: () => session.sayEdited(id),
+    toKeep: (saved) => [`card ${id}`, changedFields(saved, fieldsOf(wanted))],
   });
 
   // Saved first, so that the note says what was typed when it comes back from the trash.
   const letGo = async () => {
-    await saveNow();
+    await leave();
     await session.letGo(id);
   };
 
@@ -103,7 +100,7 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
           </div>
         </div>
 
-        <Links task={task} session={session} onLeave={() => void saveNow()} />
+        <Links task={task} session={session} onLeave={leave} />
         <p class="focus-edit__let-go">
           <button type="button" class="focus-link" onClick={() => void letGo()}>
             Let it go

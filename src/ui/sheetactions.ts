@@ -36,19 +36,19 @@ export abstract class SheetActions extends CardActions {
   }
 
   /**
-   * Saves what was changed on the edit sheet, `shown` being the task as the sheet last saved it, under the name it has
-   * now, and `opened` as it was when that opened. The card shows and says it once the person is done typing. False when it
-   * could not be saved.
+   * Saves what was changed on the edit sheet, while it is typed. `shown` is the task as the sheet saved it last, under the
+   * name it has now, and `opened` as it was when that opened. False when it could not be saved.
    */
-  async edit(shown: Task, changes: TaskEdit, opened = shown, isTyping = false): Promise<boolean> {
-    const changed = await this.changeTask(shown.id, (task) => editTask(task, shown, changes, opened), isTyping);
-    if (!changed) return false;
-    if (isTyping) return true;
-    const { id } = changed.after;
+  async edit(shown: Task, changes: TaskEdit, opened: Task): Promise<boolean> {
+    return (await this.changeTask(shown.id, (task) => editTask(task, shown, changes, opened), true)) !== null;
+  }
+
+  /** The card says that it was changed on the edit sheet. */
+  sayEdited(name: string): void {
+    const id = this.nameNow(name);
     // Drawn anew, so that a step "I'm stuck" made smaller gives way to the one on the sheet.
     const run = this.state.run.map((card) => (card.task.id === id ? toCard(card.task, card.role) : card));
     this.set({ run, ...(this.card?.task.id === id && { status: STATUS.edited }) });
-    return true;
   }
 
   /** For something no longer needed: its note goes to the trash and its card leaves. Both can come back. */

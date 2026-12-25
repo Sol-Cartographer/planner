@@ -1,68 +1,95 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
 import { useOnLeaving } from './leaving.ts';
 import type { FocusSession } from './session.ts';
 
 const PAUSE_MS = 400;
 
+const unsaved = new Map<string, unknown>();
+
+/** Keeps what could not be saved until it is taken back where it was typed: at once, or the next time that is open. */
+export function keepUnsaved(session: FocusSession, name: string, typed: unknown): void {
+  unsaved.set(name, typed);
+  session.showTyped();
+}
+
+export function takeUnsaved<T>(name: string): T | undefined {
+  const typed = unsaved.get(name) as T | undefined;
+  unsaved.delete(name);
+  return typed;
+}
+
 /** Acts a moment after `typed` was last changed. An app can end without a word, and then it is too late to save anything. */
-export function useAfterTyping(typed: readonly unknown[], act: () => void): void {
+export function useAfterTyping(typed: unknown, act: () => void): void {
   const latest = useRef(act);
   latest.current = act;
   useEffect(() => {
     const pause = setTimeout(() => latest.current(), PAUSE_MS);
     return () => clearTimeout(pause);
-  }, typed);
+  }, [JSON.stringify(typed)]);
 }
 
-/** Saves the change `from` what was saved last, and tells of it unless the person `isTyping`. False when it could not be saved. */
-type Save<T> = (from: T, to: T, isTyping: boolean) => Promise<boolean>;
+interface Saving<T> {
+  /** What it was when this was opened, and what it is to be. */
+  opened: T;
+  held: T;
+  /** Saves the change `from` what was saved last, and tells no screen of it. False when it could not be saved. */
+  save: (from: T, to: T) => Promise<boolean>;
+  /** Tells of what was saved, once the person is done. */
+  tell: (saved: T) => void;
+  /** What to keep when it could not be saved, with a name. `saved` is what was saved last. */
+  toKeep: (saved: T) => [name: string, typed: unknown];
+}
 
-/**
- * Saves what is typed or chosen in a sheet: each time the person pauses, and when the sheet is left. Only then are they
- * told, once, and only when it is not as it was `opened`. `held` stays the same object until something is changed.
- */
-export function useSaving<T>(session: FocusSession, opened: T, held: T, save: Save<T>) {
-  const latest = useRef({ held, save });
-  latest.current = { held, save };
-  const saved = useRef(opened);
-  const told = useRef(opened);
-  const underWay = useRef<Promise<void> | null>(null);
+/** Saves what is typed or chosen each time the person pauses, and when they leave it. Only then are they told, and only of a change. */
+export function useSaving<T>(session: FocusSession, saving: Saving<T>) {
+  const latest = useRef(saving);
+  latest.current = saving;
+  const saved = useRef(saving.opened);
+  const told = useRef(saving.opened);
+  const isSaved = () => isSame(latest.current.held, saved.current);
+
+  const saveNow = async (): Promise<void> => {
+    const { held, save, toKeep } = latest.current;
+    if (isSaved() || !(await save(saved.current, held))) return;
+    // What could not be saved before is older than this.
+    unsaved.delete(toKeep(saved.current)[0]);
+    saved.current = held;
+  };
+  const saveAndTell = async (): Promise<void> => {
+    const answer = saveNow();
+    // On its card at once, and not only when the note has answered.
+    session.showTyped();
+    await answer;
+    // There is nothing to tell, but a block that goes back moves only now.
+    if (!isSaved() || isSame(saved.current, told.current)) return session.showTyped();
+    told.current = saved.current;
+    latest.current.tell(saved.current);
+  };
+  const keep = async (): Promise<void> => {
+    if (!isSaved()) keepUnsaved(session, ...latest.current.toKeep(saved.current));
+  };
+
+  const underWay = useRef(Promise.resolve());
   const isTakenAway = useRef(false);
-
-  const saveNow = async (isTyping: boolean): Promise<void> => {
-    // One after the other, because each goes on from what the last one saved.
-    while (underWay.current) await underWay.current;
-    if (isTakenAway.current) return;
-    const { held, save } = latest.current;
-    const isAsTold = isSame(held, told.current);
-    const isQuiet = isTyping || isAsTold;
-    if (!isQuiet || !isSame(held, saved.current)) {
-      underWay.current = save(saved.current, held, isQuiet).then((isSaved) => {
-        underWay.current = null;
-        if (isSaved) saved.current = held;
-        if (isSaved && !isQuiet) told.current = held;
-      });
-      await underWay.current;
-    }
-    // There is nothing to tell, but what was half typed can have been drawn meanwhile.
-    if (isAsTold && !isTyping) session.showTyped();
+  /** One after the other, because each goes on from what the last one saved. Nothing is saved of what is being taken away. */
+  const inTurn = (act: () => Promise<void>): Promise<void> => {
+    if (!isTakenAway.current) underWay.current = underWay.current.then(act);
+    return underWay.current;
   };
-  useOnLeaving(session, () => void saveNow(false));
-  useAfterTyping([held], () => void saveNow(true));
+  const leave = () => inTurn(saveAndTell);
+  useAfterTyping(saving.held, () => inTurn(saveNow));
+  useOnLeaving(session, leave);
+  // Stands after the line above, which saves for the last time.
+  useLayoutEffect(() => () => void inTurn(keep), []);
 
-  return {
-    saveNow: () => saveNow(false),
-    /** Takes away what the sheet is about, and saves nothing of it any more. When that fails, what is in the sheet counts again. */
-    takeAway: async (take: (lastSaved: () => Promise<T>) => Promise<void>): Promise<void> => {
-      isTakenAway.current = true;
-      await take(async () => {
-        while (underWay.current) await underWay.current;
-        return saved.current;
-      });
-      isTakenAway.current = false;
-    },
+  /** Takes away what this is about, as it was `saved` last. When that fails, what is typed here counts again. */
+  const takeAway = async (take: (saved: Promise<T>) => Promise<void>): Promise<void> => {
+    isTakenAway.current = true;
+    await take(underWay.current.then(() => saved.current));
+    isTakenAway.current = false;
   };
+  return { leave, takeAway };
 }
 
 function isSame(one: unknown, other: unknown): boolean {

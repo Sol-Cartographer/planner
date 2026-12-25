@@ -1,17 +1,14 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { wordsTyped } from '../core/minitasks.ts';
 import type { MiniTask, Task } from '../core/types.ts';
 import { useOnLeaving } from './leaving.ts';
 import { OpenMini, placeOf } from './OpenMini.tsx';
 import type { OpenLine } from './OpenMini.tsx';
 import { BottomSheet } from './parts.tsx';
+import { keepUnsaved, takeUnsaved } from './saving.ts';
 import type { FocusSession } from './session.ts';
 import { Tick } from './Tick.tsx';
-
-/** What could not be saved when the sheet closed, by task. The next time it is open it is there again. */
-const unsaved = new Map<string, { adding: string; line: OpenLine | null }>();
 
 let openings = 0;
 
@@ -20,44 +17,19 @@ export function MinisSheet({ task: drawn, session }: { task: Task; session: Focu
   // Asked for here, because the screens are not told of what is saved while it is typed.
   const task = session.subject ?? drawn;
   const { id, miniTasks } = task;
-  const [adding, setAdding] = useState(unsaved.get(id)?.adding ?? '');
-  const [line, setLine] = useState(unsaved.get(id)?.line ?? null);
-  const isUp = useRef(true);
-  // Stands before the last saving below, which then keeps what it could not save for the next time.
-  useLayoutEffect(() => {
-    unsaved.delete(id);
-    return () => {
-      isUp.current = false;
-    };
-  }, []);
+  const [line, setLine] = useState<OpenLine | null>(null);
   const place = line && placeOf(task, line);
   /** The line that was just closed by the keyboard, which goes back to its words. */
   const closed = useRef<number | null>(null);
-  // When its mini task is gone from the note, its words can only become a new one, and only when they were never saved.
+
+  // One that could not be saved is open again, at once or the next time. When its mini task is gone from the note, the
+  // line closes, and what could not be saved of it can only become a new one.
   useLayoutEffect(() => {
-    if (!line || place !== null) return;
-    setLine(null);
-    if (wordsTyped(line.typed, line.opened) !== line.words.at(-1)) setAdding((now) => now || line.typed);
-  }, [line, place]);
-
-  /** Words that were not saved go back where they were typed, unless something new stands there by now. */
-  const giveBack = (typed: { adding?: string; line?: OpenLine }) => {
-    if (isUp.current) {
-      setAdding((now) => now || (typed.adding ?? ''));
-      setLine((now) => now ?? typed.line ?? null);
-    } else {
-      unsaved.set(id, { adding: '', line: null, ...unsaved.get(id), ...typed });
-    }
-  };
-
-  const add = () => {
-    if (adding.trim() === '') return;
-    setAdding('');
-    void session.minis.add(id, [adding]).then((isSaved) => {
-      if (!isSaved) giveBack({ adding });
-    });
-  };
-  useOnLeaving(session, add);
+    if (place === null) setLine(null);
+    const back = line ? undefined : takeUnsaved<OpenLine>(`line ${id}`);
+    if (back && placeOf(task, back) === null) keepUnsaved(session, `new ${id}`, back.typed);
+    else if (back) setLine(back);
+  });
 
   return (
     <BottomSheet title={task.title} name={`Mini tasks of ${task.title}`} onClose={() => session.closeSheet()}>
@@ -79,7 +51,6 @@ export function MinisSheet({ task: drawn, session }: { task: Task; session: Focu
                 session={session}
                 line={line}
                 setLine={setLine}
-                giveBack={giveBack}
                 place={place}
                 isLast={place === miniTasks.length - 1}
                 onClose={() => {
@@ -90,58 +61,58 @@ export function MinisSheet({ task: drawn, session }: { task: Task; session: Focu
             )}
           </List>
         )}
-        <AddField value={adding} isFirst={miniTasks.length === 0} onType={setAdding} onAdd={add} onFocus={() => setLine(null)} />
+        <AddField id={id} session={session} isFirst={miniTasks.length === 0} onFocus={() => setLine(null)} />
       </div>
     </BottomSheet>
   );
 }
 
 /** At the foot, where it stays while the list scrolls. Enter adds and leaves the keyboard here; each line of a pasted list becomes one. */
-function AddField({
-  value,
-  isFirst,
-  onType,
-  onAdd,
-  onFocus,
-}: {
-  value: string;
-  isFirst: boolean;
-  onType: (value: string) => void;
-  onAdd: () => void;
-  onFocus: () => void;
-}) {
+function AddField({ id, session, isFirst, onFocus }: { id: string; session: FocusSession; isFirst: boolean; onFocus: () => void }) {
+  const [typed, setTyped] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
   // With nothing on the list yet there is only one thing to do here.
   useLayoutEffect(() => {
     if (isFirst) field.current?.focus();
   }, []);
+  // What could not be saved stands here again as soon as nothing new does.
+  useLayoutEffect(() => {
+    if (!typed) setTyped(takeUnsaved<string>(`new ${id}`) ?? '');
+  });
+
+  const add = async () => {
+    if (typed.trim() === '') return;
+    setTyped('');
+    if (!(await session.minis.add(id, [typed]))) keepUnsaved(session, `new ${id}`, typed);
+  };
+  useOnLeaving(session, () => void add());
 
   return (
     <form
       class="minis__add"
       onSubmit={(event) => {
         event.preventDefault();
-        onAdd();
+        void add();
       }}
     >
       <textarea
         ref={field}
         data-keyboard
         class="focus-input"
-        rows={value.split('\n').length}
-        value={value}
+        rows={typed.split('\n').length}
+        value={typed}
         aria-label="Add one"
         placeholder="Add one"
         onFocus={onFocus}
-        onInput={(event) => onType(event.currentTarget.value)}
+        onInput={(event) => setTyped(event.currentTarget.value)}
         onKeyDown={(event) => {
           // While a word is still being composed, Enter only accepts it.
           if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
           event.preventDefault();
-          onAdd();
+          void add();
         }}
       />
-      {value.trim() !== '' && (
+      {typed.trim() !== '' && (
         // Pressed without taking the keyboard, so that a phone keeps it up for the next one.
         <button type="submit" class="focus-key" onMouseDown={(event) => event.preventDefault()}>
           Add
