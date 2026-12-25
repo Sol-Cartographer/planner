@@ -1,7 +1,9 @@
 /** Laying tasks out on a day around everything that stays, and when it is worth doing again. */
 
-import { busyStretches, dayRows, endMinute, placeTasks, tasksToReplan } from './dayplan.ts';
-import type { DayInput, DayRow, PlanItem } from './dayplan.ts';
+import { busyStretches, endMinute, placeTasks } from './dayplan.ts';
+import { dayRows, tasksToReplan } from './dayrows.ts';
+import type { PlanItem } from './dayplan.ts';
+import type { DayInput, DayRow } from './dayrows.ts';
 import type { Block } from './types.ts';
 
 /** What came of laying out a day. */

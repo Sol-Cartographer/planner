@@ -6,7 +6,8 @@
 import { minuteOfDay } from './alerts.ts';
 import { nextAnchor } from './anchor.ts';
 import { addDays } from './dates.ts';
-import { MINUTES_PER_DAY, blocksAsAppointments, currentBlock, endMinute, timeOf } from './dayplan.ts';
+import { MINUTES_PER_DAY, endMinute, timeOf } from './dayplan.ts';
+import { blocksAsAppointments, currentBlock } from './dayrows.ts';
 import { plainWords } from './logline.ts';
 import { stepLine } from './minitasks.ts';
 import { INVITATION, NOTHING_WAITING } from './next.ts';

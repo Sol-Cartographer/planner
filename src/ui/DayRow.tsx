@@ -2,7 +2,7 @@ import { useId } from 'preact/hooks';
 
 import { spanText } from '../core/anchor.ts';
 import { timeOf } from '../core/dayplan.ts';
-import type { DayRow as RowOfDay } from '../core/dayplan.ts';
+import type { DayRow as RowOfDay } from '../core/dayrows.ts';
 import { toCard } from '../core/run.ts';
 import { lengthOfRow, placeOf, rowHeight, taskNote } from './dayformat.ts';
 import type { Place } from './dayformat.ts';

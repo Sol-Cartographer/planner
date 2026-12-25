@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import { anchorText, nextAnchor } from '../../core/anchor.ts';
-import { blocksAsAppointments } from '../../core/dayplan.ts';
+import { blocksAsAppointments } from '../../core/dayrows.ts';
 import { nextLine, stars, structures } from '../../core/island.ts';
 import { LIST_DONE_STEP } from '../../core/minitasks.ts';
 import { whyNow } from '../../core/reason.ts';

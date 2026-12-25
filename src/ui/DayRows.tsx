@@ -1,5 +1,5 @@
 import { timeOf } from '../core/dayplan.ts';
-import type { DayRow as Row } from '../core/dayplan.ts';
+import type { DayRow as Row } from '../core/dayrows.ts';
 import { DayRow } from './DayRow.tsx';
 import { daySentence, placeOf } from './dayformat.ts';
 import type { FocusSession, SessionState } from './session.ts';

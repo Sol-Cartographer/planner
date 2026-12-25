@@ -1,5 +1,6 @@
 import { addDays, minuteAt, toDay } from '../core/dates.ts';
-import { CALENDAR_DAYS, currentBlock } from '../core/dayplan.ts';
+import { CALENDAR_DAYS } from '../core/dayplan.ts';
+import { currentBlock } from '../core/dayrows.ts';
 import { isAvailable, isOpen } from '../core/rank.ts';
 import { openDay } from '../core/rewards.ts';
 import { buildRun, runLedBy, withoutCard } from '../core/run.ts';

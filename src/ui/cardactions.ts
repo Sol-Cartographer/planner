@@ -1,7 +1,7 @@
 /** What is done to the card on screen, and which card that is. */
 
 import { smallerStep } from '../ai/assistant.ts';
-import { currentBlock } from '../core/dayplan.ts';
+import { currentBlock } from '../core/dayrows.ts';
 import { isOpen, rankTasks } from '../core/rank.ts';
 import { applyReward, rewardForFinish, setEnergy } from '../core/rewards.ts';
 import { broughtUp, buildRun, toCard, toppedUp, withTask, withoutCard } from '../core/run.ts';

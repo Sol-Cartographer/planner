@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { sampleCalendar, sampleSeed } from '../../preview/samples.ts';
 import { minuteAt, toDay } from '../../src/core/dates.ts';
-import { dayRows } from '../../src/core/dayplan.ts';
+import { dayRows } from '../../src/core/dayrows.ts';
 import { needsLayingOut } from '../../src/core/layout.ts';
 
 /** Today's rows as the preview draws them when it is opened at this time. */

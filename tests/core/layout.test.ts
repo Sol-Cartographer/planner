@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { dayRows, planItem } from '../../src/core/dayplan.ts';
-import type { DayInput } from '../../src/core/dayplan.ts';
+import { planItem } from '../../src/core/dayplan.ts';
+import { dayRows } from '../../src/core/dayrows.ts';
+import type { DayInput } from '../../src/core/dayrows.ts';
 import { layOut, layOutAgain, needsLayingOut } from '../../src/core/layout.ts';
 import type { Appointment, Block } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';

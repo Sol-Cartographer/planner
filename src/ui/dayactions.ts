@@ -3,8 +3,10 @@
 import { minuteOfDay } from '../core/alerts.ts';
 import { isAhead, nextBlock, sameBlock, sameBlocks } from '../core/blocks.ts';
 import { shortDate, whenWords } from '../core/dates.ts';
-import { MINUTES_PER_DAY, blockMinutes, dayRows, planItem, suggestedStarts, timeOf } from '../core/dayplan.ts';
-import type { DayInput, DayRow, PlanItem } from '../core/dayplan.ts';
+import { MINUTES_PER_DAY, blockMinutes, planItem, suggestedStarts, timeOf } from '../core/dayplan.ts';
+import { dayRows } from '../core/dayrows.ts';
+import type { PlanItem } from '../core/dayplan.ts';
+import type { DayInput, DayRow } from '../core/dayrows.ts';
 import { layOut, layOutAgain, needsLayingOut } from '../core/layout.ts';
 import type { LaidDay } from '../core/layout.ts';
 import { isAvailable, rankTasks } from '../core/rank.ts';

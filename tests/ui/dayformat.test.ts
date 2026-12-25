@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { dayRows } from '../../src/core/dayplan.ts';
-import type { DayInput, DayRow } from '../../src/core/dayplan.ts';
+import { dayRows } from '../../src/core/dayrows.ts';
+import type { DayInput, DayRow } from '../../src/core/dayrows.ts';
 import type { Task } from '../../src/core/types.ts';
 import {
   calendarDays,

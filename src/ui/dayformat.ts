@@ -3,7 +3,7 @@
 import { spanText } from '../core/anchor.ts';
 import { addDays, weekdayName } from '../core/dates.ts';
 import { CALENDAR_DAYS, MARK_MINUTES, SHORTEST_BLOCK_MINUTES, endMinute, timeOf } from '../core/dayplan.ts';
-import type { DayRow } from '../core/dayplan.ts';
+import type { DayRow } from '../core/dayrows.ts';
 import { toCard } from '../core/run.ts';
 import type { Day, Task } from '../core/types.ts';
 import type { Slot } from './dayactions.ts';
