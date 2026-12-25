@@ -3,7 +3,6 @@
 import { minuteAt } from '../core/dates.ts';
 import { timeOf } from '../core/dayplan.ts';
 import { plainLogLine } from '../core/logline.ts';
-import { nextNoteText, nextUp } from '../core/next.ts';
 import { toppedUp, withTask, withoutCard, withoutIdleCards } from '../core/run.ts';
 import { sameTask } from '../core/tasks.ts';
 import type { Progress, RunCard, Task } from '../core/types.ts';
@@ -12,6 +11,7 @@ import { CannotChange } from '../store/store.ts';
 import type { Store } from '../store/store.ts';
 import { DayActions } from './dayactions.ts';
 import { MiniActions } from './miniactions.ts';
+import { NextNote } from './nextnote.ts';
 import { STATUS, unopened } from './sessionstate.ts';
 import type { Host, SessionState } from './sessionstate.ts';
 import { TaskNames } from './tasknames.ts';
@@ -66,12 +66,12 @@ export abstract class SessionCore {
   private readonly pressed = new Set<string>();
   protected readonly names = new TaskNames();
   private taken: TakenAway | null = null;
-  private nextText: string | null = null;
-  private nextSaved: Promise<void> = Promise.resolve();
+  private readonly nextNote: NextNote;
 
   constructor(store: Store, host: Host, look: Look) {
     this.store = store;
     this.host = host;
+    this.nextNote = new NextNote(store);
     this.state = unopened(look, host.now());
     this.cardShownAt = host.now().getTime();
     const inner: Inner = {
@@ -140,7 +140,7 @@ export abstract class SessionCore {
 
     this.state = next;
     for (const listener of this.listeners) listener();
-    if (next.ready) this.keepNext();
+    if (next.ready) this.nextNote.keepUp(next);
   }
 
   protected taskById(id: string): Task | null {
@@ -284,15 +284,5 @@ export abstract class SessionCore {
   /** For a change that is not the person's doing, which must not take an Undo from under them. */
   private setQuietly(patch: Partial<SessionState>): void {
     this.set({ ...patch, canUndo: this.state.canUndo, tidied: this.state.tidied });
-  }
-
-  /** Keeps up the note that says what is next. It is a convenience, so a write that fails is passed over in silence. */
-  private keepNext(): void {
-    const { run, position, tasks, today } = this.state;
-    const text = nextNoteText(nextUp(run, position, tasks, today));
-    if (text === this.nextText) return;
-    this.nextText = text;
-    // Each write waits for the one before, so that two quick changes cannot land out of order.
-    this.nextSaved = this.nextSaved.then(() => this.store.saveNext(text)).catch(() => undefined);
   }
 }
