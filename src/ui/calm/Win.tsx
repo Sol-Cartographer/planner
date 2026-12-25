@@ -11,7 +11,7 @@ export function winTitle({ reward, look }: SessionState): string {
   return reward && look.parts.island ? rewardText(reward) : 'Done';
 }
 
-/** Shown after a start or a finish: what was earned, and the ways on from here that are not the large key. */
+/** Shown after a start: what was earned, and the ways on from here that are not the large key. */
 export function WinPanel({ model }: { model: CalmModel }) {
   const { state, card, win, island, keepGoing } = model;
   return (
@@ -41,9 +41,7 @@ export function WinPanel({ model }: { model: CalmModel }) {
         onInput={(event) => win.setPickUp(event.currentTarget.value)}
       />
       <div class="focus-win__ways">
-        <button type="button" class="focus-key" onClick={win.finish}>
-          It is all finished
-        </button>
+        <OfferedKey action={win.finish} />
         {keepGoing && <OfferedKey action={keepGoing} />}
       </div>
     </div>

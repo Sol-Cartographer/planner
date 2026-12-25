@@ -50,13 +50,14 @@ describe('what the person writes in a note while Focus is open', () => {
   const list = (...miniTasks: MiniTask[]) => ({ miniTasks: [...miniTasks, { ...weigh, done: true }] });
   const renamed = { ...charger, text: 'Charger' };
   const started = { starts: 1, lastStarted: TODAY };
+  const finished = { done: TODAY, lastDone: `${TODAY}T12:00:00` };
 
   const actions: [string, Act, Act, Partial<Task>][] = [
     ['Start', ready, (session) => session.start(), started],
     ['Keep going', win, (session) => session.keepGoing(4), { ...started, starts: 2, felt: 4 }],
-    ['finishing', win, (session) => session.finish(4, ''), { ...started, felt: 4, done: TODAY }],
+    ['finishing', win, (session) => session.finish(4, ''), { ...started, felt: 4, ...finished }],
     ['keeping', win, (session) => session.keep(4, ''), { ...started, felt: 4 }],
-    ['“Already done”', ready, (session) => session.alreadyDone(), { done: TODAY }],
+    ['“Already done”', ready, (session) => session.alreadyDone(), finished],
     ['“Not today”', ready, (session) => session.notToday(), { reviewOn: TOMORROW, deferrals: 1, lastDeferred: TODAY }],
     ['the Undo of “Not today”', (session) => session.notToday(), (session) => session.undoNotToday(), {}],
     ['“I’m scared of it”', ready, (session) => session.stuck('scared'), { flaggedDread: true }],

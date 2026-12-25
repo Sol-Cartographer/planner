@@ -32,6 +32,8 @@ export interface WidgetInput {
   minute: number;
   /** What is next as things stand (`nextUp`). */
   next: NextUp | null;
+  /** What is next from tomorrow on, when something that was done today can be back. */
+  nextTomorrow: NextUp | null;
   /** Whether a timer is running on it: then it comes before whatever was planned for now. */
   working: boolean;
   /** The person's own. What a connected calendar holds is kept nowhere, so not here either. */
@@ -53,10 +55,11 @@ function inHand(next: NextUp | null): Card {
 }
 
 /** The card of the task whose time it is, or else what is in hand. */
-function cardAt(day: Day, minute: number, { next, blocks, tasks }: WidgetInput): Card {
+function cardAt(day: Day, minute: number, { today, next, nextTomorrow, blocks, tasks }: WidgetInput): Card {
   const planned = currentBlock(blocks, tasks, day, minute);
   const task = tasks.find(({ id }) => id === planned?.taskId);
-  return task === undefined ? inHand(next) : cardOf({ title: task.title, step: toCard(task, 'main').step }, PLANNED);
+  if (task !== undefined) return cardOf({ title: task.title, step: toCard(task, 'main').step }, PLANNED);
+  return inHand(day === today ? next : nextTomorrow);
 }
 
 function aheadAt(day: Day, minute: number, { appointments, blocks, tasks }: WidgetInput): string {
@@ -72,7 +75,7 @@ function turnsOf(day: Day, { appointments, blocks }: WidgetInput): number[] {
 }
 
 export function widgetEntries(input: WidgetInput): WidgetEntry[] {
-  const { today, minute, next, working } = input;
+  const { today, minute, next, nextTomorrow, working } = input;
   const tomorrow = addDays(today, 1);
   const entryAt = (day: Day, at: number, card = cardAt(day, at, input)): WidgetEntry => ({
     day,
@@ -85,6 +88,6 @@ export function widgetEntries(input: WidgetInput): WidgetEntry[] {
     working ? entryAt(today, minute, inHand(next)) : entryAt(today, minute),
     ...turnsOf(today, input).filter((turn) => turn > minute).map((turn) => entryAt(today, turn)),
     ...turnsOf(tomorrow, input).map((turn) => entryAt(tomorrow, turn)),
-    { day: addDays(today, 2), time: timeOf(0), ...inHand(next), ahead: '' },
+    { day: addDays(today, 2), time: timeOf(0), ...inHand(nextTomorrow), ahead: '' },
   ];
 }

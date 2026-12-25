@@ -1,10 +1,11 @@
 /** What the large key, the small keys and the keys offered beside the large one do, and when each is there. */
 
+import { nextTime } from '../../core/comingback.ts';
 import { isAvailable } from '../../core/rank.ts';
 import { KEEP_GOING_MINUTES } from '../../core/timer.ts';
 import type { RunCard } from '../../core/types.ts';
 import type { LayoutId } from '../../settings.ts';
-import { minutesText } from '../format.ts';
+import { backWords, minutesText } from '../format.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 
 /**
@@ -47,6 +48,7 @@ export function takesPress({ since }: KeyMeaning, now: number): boolean {
 /** An action a design may draw as a key of its own, beside the large one. */
 export interface OfferedAction {
   label: string;
+  /** Empty when the label says it all. */
   hint: string;
   run: () => void;
 }
@@ -128,6 +130,15 @@ export function smallKeys(state: SessionState, card: RunCard | null, canSwitch: 
 
 /** The words of "Keep going". The hint names the length, so the key never promises an open-ended stretch. */
 export const KEEP_GOING = { label: 'Keep going', hint: `${KEEP_GOING_MINUTES} more minutes on this` } as const;
+
+/** "It is all finished", the way to leave a win that is not the large key. Of a task that comes back it says when that is. */
+export function finishAction(session: FocusSession, felt: number | null, pickUp: string): OfferedAction {
+  const { card } = session;
+  const { today } = session.getState();
+  const next = card && nextTime(card.task, today);
+  const hint = next ? `Comes back ${backWords(next.reviewOn, today)}` : '';
+  return { label: 'It is all finished', hint, run: () => void session.finish(felt, pickUp) };
+}
 
 /** Whether the win screen offers "Keep going": only there, and only with a card to keep going on. */
 export function offersKeepGoing(state: SessionState, card: RunCard | null): boolean {

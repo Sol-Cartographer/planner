@@ -5,9 +5,10 @@
  * a planner that drops a task over a typo would teach its user not to trust it.
  */
 
+import { howOften } from '../core/comingback.ts';
 import { DEFAULT_STEP, cleanMinutes, cleanRating } from '../core/tasks.ts';
 import type { Day, Task } from '../core/types.ts';
-import { readCount, readDay, readNumber, readText } from './fieldvalues.ts';
+import { readCount, readDay, readMoment, readNumber, readText } from './fieldvalues.ts';
 import { lineBreakOf, readNote, withBody, withFields } from './frontmatter.ts';
 import type { Fields } from './frontmatter.ts';
 import { readBody, writeBody } from './taskbody.ts';
@@ -38,10 +39,12 @@ export function fieldsOf(task: Task): Fields {
     minutes: task.minutes,
     urgency: task.urgency,
     due: task.due,
+    'comes-back': task.comesBack,
     'review-on': task.reviewOn,
     'waiting-on': task.waitingOn,
     created: task.created,
     done: task.done,
+    'last-done': task.lastDone,
     deferrals: task.deferrals,
     'last-deferred': task.lastDeferred,
     dread: task.flaggedDread,
@@ -94,10 +97,12 @@ export function noteToTask(id: string, fields: Fields, body: string, today: Day)
     urgency: cleanRating(readNumber(fields['urgency'])),
     miniTasks,
     due: readDay(fields['due']),
+    comesBack: howOften(readText(fields['comes-back']) ?? ''),
     reviewOn: readDay(fields['review-on']),
     waitingOn: readText(fields['waiting-on']),
     created: readDay(fields['created']) ?? today,
     done: readDay(fields['done']),
+    lastDone: readMoment(fields['last-done']),
     deferrals: readCount(fields['deferrals']),
     lastDeferred: readDay(fields['last-deferred']),
     flaggedDread: fields['dread'] === true,

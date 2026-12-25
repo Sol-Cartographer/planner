@@ -1,8 +1,8 @@
 import { sameBlocks } from '../core/blocks.ts';
-import { addDays, minuteAt, toDay } from '../core/dates.ts';
+import { addDays, minuteAt, toDay, toMoment } from '../core/dates.ts';
 import { CALENDAR_DAYS } from '../core/dayplan.ts';
 import { currentBlock } from '../core/dayrows.ts';
-import { isAvailable, isOpen } from '../core/rank.ts';
+import { isAvailable, isFinishedSince, isOpen } from '../core/rank.ts';
 import { openDay } from '../core/rewards.ts';
 import { buildRun, runLedBy, withoutCard } from '../core/run.ts';
 import { sameTask } from '../core/tasks.ts';
@@ -23,7 +23,7 @@ export type { Asked, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, Su
 
 /**
  * Everything the screens do, in one place: they read `state` and call these methods. Each kind of
- * action has a file of its own. `sessioncore`, `timeractions`, `cardactions`, `sheetactions`,
+ * action has a file of its own. `sessioncore`, `timeractions`, `cardactions`, `finishactions`, `sheetactions`,
  * `thoughtactions` and `tidyactions` stand one on top of the other, because each uses what is below it:
  * leaving a card gives up its timer, and letting go of a task in a sheet moves the cards. `session.day` and
  * `session.minis` need only the core, so they stand beside them. Here are opening, keeping up with the clock,
@@ -60,7 +60,9 @@ export class FocusSession extends TidyActions {
     if (this.isBusy) return;
 
     const minute = minuteAt(now);
-    const timed = tasks.find((task) => task.id === savedTimer?.task && isOpen(task));
+    const isOnTimer = (task: Task) =>
+      task.id === savedTimer?.task && isOpen(task) && !isFinishedSince(task, toMoment(new Date(savedTimer.startedAt)));
+    const timed = tasks.find(isOnTimer);
     const block = timed || !this.state.look.parts.day ? null : currentBlock(blocks, tasks, today, minute);
     const planned = tasks.find((task) => task.id === block?.taskId);
     const run = buildRun(tasks, progress.energy, today);

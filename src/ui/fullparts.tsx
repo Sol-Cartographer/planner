@@ -2,7 +2,6 @@
 
 import type { ComponentChildren } from 'preact';
 
-import { isOpen } from '../core/rank.ts';
 import type { Task } from '../core/types.ts';
 import type { FocusSession } from './session.ts';
 
@@ -36,9 +35,8 @@ export function Module({
   );
 }
 
-/** A task's name in any of the lists. Pressing it opens what can be changed about the task, unless it is finished. */
+/** A task's name in any of the lists. Pressing it opens what can be changed about the task. */
 export function Title({ task, session, children }: { task: Task; session: FocusSession; children?: ComponentChildren }) {
-  if (!isOpen(task)) return <span class="full__strong">{task.title}</span>;
   return (
     <button type="button" class="full__open" title="Edit this card" onClick={() => void session.openAbout('edit', task.id)}>
       <span class="full__strong">{task.title}</span>

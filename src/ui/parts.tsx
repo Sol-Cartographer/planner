@@ -5,7 +5,7 @@ import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
 import type { OfferedAction, SmallKey } from './calm/keys.ts';
 import type { CalmModel } from './calm/model.ts';
-import { FEELINGS } from './format.ts';
+import { FEELINGS, feelingName } from './format.ts';
 import type { FocusSession, Sheet } from './session.ts';
 import { ThoughtField } from './ThoughtField.tsx';
 
@@ -105,16 +105,19 @@ export function CaptureInPlace({ model }: { model: CalmModel }) {
 /** Five choices for how something feels, or is expected to feel. */
 export function FeelingScale({
   label,
+  note,
   value,
   onChange,
 }: {
   label: string;
+  note?: string;
   value: number | null;
   onChange: (value: number) => void;
 }) {
   return (
     <div class="focus-scale" role="group" aria-label={label}>
       <span class="focus-legend">{label}</span>
+      {note && <span class="focus-small">{note}</span>}
       <div class="focus-scale__row">
         {FEELINGS.map((feeling) => (
           <button
@@ -140,7 +143,7 @@ export function OfferedKey({ action }: { action: OfferedAction }) {
   return (
     <button type="button" class="focus-key focus-offer" onClick={action.run}>
       <span>{action.label}</span>
-      <span class="focus-offer__hint">{action.hint}</span>
+      {action.hint && <span class="focus-offer__hint">{action.hint}</span>}
     </button>
   );
 }
@@ -151,7 +154,8 @@ export function ExpectedScale({ model }: { model: CalmModel }) {
   if (!card?.dreaded || state.phase !== 'card') return null;
   const task = state.tasks.find((t) => t.id === card.task.id) ?? card.task;
   if (task.expected !== null) return null;
-  return <FeelingScale label="How bad do you expect it to feel?" value={null} onChange={(v) => void session.expect(v)} />;
+  const lastTime = task.felt === null ? '' : `Last time: ${feelingName(task.felt)?.toLowerCase()}.`;
+  return <FeelingScale label="How bad do you expect it to feel?" note={lastTime} value={null} onChange={(v) => void session.expect(v)} />;
 }
 
 /** The way to everything that can be changed about a card, while it waits. Each design has a class of its own for it. */

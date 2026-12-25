@@ -26,7 +26,7 @@
 | Partner sharing, feed, nudges, focus together | Waiting for the hosted version. |
 | iPhone widget, calendar-file export, menu-bar timer, floating window | Obsidian's own widget can show the next card, from `next.md` (0.5.0). The rest is not built; the calendar file belongs with the hosted version. |
 | Big projects split into checkpoints | Mini tasks inside a task, ticked off one at a time (owner, 24 Dec 2026). |
-| Repeating reminders | Not built; appointments are per day. |
+| Repeating reminders | A task can come back every day, week, month or year, but at no clock time. Appointments are per day. |
 | A two-week test with a daily overwhelm rating | Not built; the log records starts instead. |
 | A microphone button | Not built; the keyboard's own dictation works in any field. |
 | "Waiting on others" | Shown, with "Got it", but can only be set in the note's properties. |

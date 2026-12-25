@@ -69,10 +69,14 @@
     border-radius: 10px;
   }
 
-  /* "It is all finished" is a way to leave, and is filled like the other one. "Keep going" beside it stays a plain key. */
-  .sill__won .focus-win__ways > .focus-key:not(.focus-offer) {
+  /* The first, "It is all finished", is a way to leave, and is filled like the other one. "Keep going" beside it stays a plain key. */
+  .sill__won .focus-win__ways > .focus-key:first-child {
     background: var(--accent);
     color: var(--accent-ink);
+  }
+
+  .sill__won .focus-win__ways > :first-child > .focus-offer__hint {
+    color: inherit;
   }
 
   /* Glass and well are both quieter than the sill, so a field on either is given the sill's own surface. */

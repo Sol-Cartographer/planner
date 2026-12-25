@@ -9,6 +9,12 @@
 /** A calendar day in local time, written `YYYY-MM-DD`. Never UTC. */
 export type Day = string;
 
+/**
+ * A moment by the clock on the wall, written `YYYY-MM-DDTHH:MM:SS` as Obsidian does, or only its day where nobody gave
+ * the time. Never UTC. A later one sorts later.
+ */
+export type Moment = string;
+
 /** How much the user says they have in them today. It sets the size of the run. */
 export type Energy = 'low' | 'normal' | 'strong';
 
@@ -44,13 +50,17 @@ export interface Task {
   /** The mini tasks inside it, in the order they are worked; empty for a task that is one thing. */
   miniTasks: readonly MiniTask[];
   due: Day | null;
+  /** How often it comes back, in the words of its note: `every week`, `every 2 weeks`. Null for one that is done once. */
+  comesBack: string | null;
   /** While set to a future day the task is "put away" and stays out of every list. */
   reviewOn: Day | null;
   /** Name of whoever the user is waiting on; such a task cannot be started. */
   waitingOn: string | null;
   created: Day;
-  /** The day it was finished, or null while open. */
+  /** The day it was finished for good, or null while open. One that comes back stays open, and is put away until then. */
   done: Day | null;
+  /** When it was finished last, for good or only for that time. */
+  lastDone: Moment | null;
   /** How many times it was skipped. Two or more marks it as dreaded. */
   deferrals: number;
   /** The last day a skip was counted, so one day adds at most one. */
@@ -131,6 +141,8 @@ export interface RunCard {
   /** Length of the first timer, in seconds. */
   seconds: number;
   dreaded: boolean;
+  /** When its task had last been done as the card was made. A later time in the note says that it was finished elsewhere since. */
+  lastDone: Moment | null;
 }
 
 /** Materials only ever increase. Nothing on the island decays or is taken away. */

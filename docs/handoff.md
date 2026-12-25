@@ -53,6 +53,9 @@ again; on every device, because a copy before 0.6.0 can write over mini tasks.
 - A task keeps the day it was last started, not the hour, so a second block for it later that day can read as
   worked when it was not.
 - An open task filed in a folder inside `tasks/` is hidden while the archive holds a finished one of the same name.
+- A monthly date on the 29th, 30th or 31st is on the 28th once it has been through February, because the note holds only
+  the next one.
+- An older version on another device finishes a task that comes back for good.
 - If only the island's note cannot be written, a finished task is already marked done while the screen says the
   notes are as they were. Pressing again completes it, without the reward.
 - When another device chooses another Focus folder while a timer runs here, "I did it" pays nothing and says that

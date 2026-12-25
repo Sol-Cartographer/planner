@@ -5,8 +5,9 @@ import { MAX_RATING, editTask } from '../core/tasks.ts';
 import type { Task } from '../core/types.ts';
 import { urgencyWords } from '../core/urgency.ts';
 import { Choices, Group } from './choices.tsx';
-import { changedFields, fieldsOf, lengthsFor, showsOwnStep } from './editing.ts';
-import { progressText } from './format.ts';
+import { changedFields, comesBackRule, fieldsOf, lengthsFor, rhythmsFor, showsOwnStep } from './editing.ts';
+import { comesBackText, progressText } from './format.ts';
+import { Section } from './lookcontrols.tsx';
 import { BottomSheet } from './parts.tsx';
 import { PlanLink } from './PlanLink.tsx';
 import { takeUnsaved, useSaving } from './saving.ts';
@@ -20,7 +21,8 @@ const RATINGS = Array.from({ length: MAX_RATING }, (_, place) => place + 1);
  */
 export function EditSheet({ task, session }: { task: Task; session: FocusSession }) {
   const { id } = task;
-  const { parts } = session.getState().look;
+  const { look, today } = session.getState();
+  const { parts } = look;
   // What is left blank goes back to this, and the lengths to choose from stay the same while one chooses.
   const opened = useRef(task).current;
   const [edit, setEdit] = useState<TaskEdit>(() => ({ ...fieldsOf(task), ...takeUnsaved<Partial<TaskEdit>>(`card ${id}`) }));
@@ -99,6 +101,21 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
             )}
           </div>
         </div>
+
+        <Section title="Comes back" chosen={comesBackText(edit.comesBack)}>
+          <Choices
+            options={rhythmsFor(opened)}
+            chosen={edit.comesBack}
+            name={comesBackText}
+            least={100}
+            onChoose={(comesBack) => change({ comesBack })}
+          />
+          {edit.comesBack !== null && (
+            <p class="focus-small" aria-live="polite">
+              {comesBackRule(edit.due, task.lastDone, today)}
+            </p>
+          )}
+        </Section>
 
         <Links task={task} session={session} onLeave={leave} />
         <p class="focus-edit__let-go">

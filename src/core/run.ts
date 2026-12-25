@@ -41,6 +41,7 @@ export function toCard(task: Task, role: RunCard['role']): RunCard {
     ...cardStep(task),
     seconds: isUntouchedDread(task) ? LOOK_ONLY_SECONDS : FIRST_TIMER_SECONDS,
     dreaded: isDreaded(task),
+    lastDone: task.lastDone,
   };
 }
 

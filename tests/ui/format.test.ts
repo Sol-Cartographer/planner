@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import type { Task } from '../../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import {
+  backWords,
   clockText,
   elapsedMinutesShare,
   elapsedShare,
@@ -91,6 +92,11 @@ describe('what is known about a task', () => {
     assert.deepEqual(factsSaid(RATED, EVERYTHING), ['About 1 h 30 min', 'Urgency 8', 'Due 26 Dec']);
   });
 
+  it('is also how often it comes back, and never when it was done last', () => {
+    const chore = makeTask({ minutes: null, comesBack: 'every 2 weeks', lastDone: '2026-11-02T10:00:00' });
+    assert.deepEqual(factsSaid(chore, EVERYTHING), ['Every 2 weeks']);
+  });
+
   it('never holds the length the rules assume while nobody has said one', () => {
     assert.deepEqual(factsSaid(UNSAID, EVERYTHING), []);
   });
@@ -110,6 +116,19 @@ describe('what is known about a task', () => {
   ];
   for (const [what, said, parts, question] of questions) {
     it(`asks ${what}`, () => assert.equal(factsAsked({ ...UNSAID, ...said }, { ...EVERYTHING, ...parts }), question));
+  }
+});
+
+describe('when a task is back', () => {
+  const cases: [string, string][] = [
+    ['2026-12-16', 'tomorrow'],
+    ['2026-12-18', 'on Friday'],
+    ['2026-12-21', 'on Monday'],
+    ['2026-12-22', 'on 22 Dec'],
+    ['2027-01-25', 'on 25 Jan'],
+  ];
+  for (const [day, words] of cases) {
+    it(`is said as ${words}`, () => assert.equal(backWords(day, TODAY), words));
   }
 });
 

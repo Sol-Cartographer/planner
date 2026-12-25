@@ -6,7 +6,7 @@
  * bite: a day can be 23 or 25 hours long, and noon is never moved off its date.
  */
 
-import type { Day } from './types.ts';
+import type { Day, Moment } from './types.ts';
 
 const NOON_HOUR = 12;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -51,6 +51,14 @@ export function toDay(date: Date): Day {
   return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
 }
 
+export function toMoment(date: Date): Moment {
+  return `${toDay(date)}T${pad(date.getHours(), 2)}:${pad(date.getMinutes(), 2)}:${pad(date.getSeconds(), 2)}`;
+}
+
+export function dayOf(moment: Moment): Day {
+  return moment.slice(0, 'YYYY-MM-DD'.length);
+}
+
 /** The minute of the day at a moment, by the clock on the wall. */
 export function minuteAt(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
@@ -78,6 +86,13 @@ export function parseDay(text: string): Day | null {
 /** The day `count` days after `day`; a negative count goes back. */
 export function addDays(day: Day, count: number): Day {
   return toDay(localNoon(day, count));
+}
+
+/** The same date `count` months later, or the last day of a month that is too short to have it. */
+export function addMonths(day: Day, count: number): Day {
+  const date = localNoon(day);
+  const lastOfMonth = new Date(date.getFullYear(), date.getMonth() + count + 1, 0, NOON_HOUR);
+  return toDay(new Date(lastOfMonth.setDate(Math.min(date.getDate(), lastOfMonth.getDate()))));
 }
 
 /**

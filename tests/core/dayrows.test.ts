@@ -162,6 +162,21 @@ describe('dayRows', () => {
       for (const now of [null, '11:00', '14:20', '16:00']) assert.deepEqual(standing(now, { done: TODAY }), ['done']);
       assert.deepEqual(standing(null, { done: TOMORROW }), ['done']);
     });
+
+    it('is done as well when the task was finished only for this time, after the block had begun', () => {
+      const away = { comesBack: 'every week', reviewOn: '2026-12-22' };
+      assert.deepEqual(standing('14:20', { ...away, lastDone: `${TODAY}T14:10:00` }), ['done']);
+      assert.deepEqual(standing('16:00', { ...away, lastDone: `${TOMORROW}T00:10:00` }), ['done']);
+    });
+
+    it('is ahead when it was set aside for another go on the same day', () => {
+      assert.deepEqual(standing('11:00', { comesBack: 'every day', lastDone: `${TODAY}T08:14:00` }), ['ahead']);
+    });
+  });
+
+  it('frees the time that was left for a task which is done for this time and away', () => {
+    const task = makeTask({ comesBack: 'every week', lastDone: `${TODAY}T08:14:00`, reviewOn: '2026-12-22' });
+    assert.deepEqual(linesOf({ blocks: [block('14:00', 45)], tasks: [task] }), ['09:00-17:30 free']);
   });
 
   it('frees the time of a block whose task was finished before that day', () => {

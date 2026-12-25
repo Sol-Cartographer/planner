@@ -144,7 +144,7 @@ export class PhoneApp {
     this.phoneSays = { ...this.phoneSays, home };
     this.session.close();
     forgetUnsaved();
-    this.ahead.takeBack();
+    this.ahead.undoNotToday();
     this.session = this.newSession();
     this.changeSettings({ tidy: NO_TIDY_CONSENT });
     await this.open();

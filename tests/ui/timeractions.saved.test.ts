@@ -132,6 +132,16 @@ describe('the saved timer', () => {
     assert.deepEqual(notices, []);
   });
 
+  it('is forgotten as well when its task was finished for this time since, and not when that was before the start', async () => {
+    const doneAt = async (time: string) => {
+      const task = { ...URGENT, comesBack: 'every day', lastDone: `${TODAY}T${time}`, reviewOn: null };
+      const { session, store } = await openSession({ tasks: [task], timer: startedAgo(2) });
+      return [session.getState().phase, (await store.loadTimer())?.task];
+    };
+    assert.deepEqual(await doneAt('11:59:00'), ['card', undefined]);
+    assert.deepEqual(await doneAt('08:14:00'), ['running', 'urgent']);
+  });
+
   it('is left alone when its task is not there, since that note may still be on its way from another device', async () => {
     const { session, store } = await openSession({ tasks: [QUICK], timer: startedAgo(2) });
     assert.equal(session.getState().phase, 'card');

@@ -69,6 +69,10 @@ typed thought (`src/ui/draft.ts`), and what is being written into a note, for as
 The iPhone app keeps the thought with its own settings, which are in no folder of notes, and needs no copy of what is being
 written: the phone puts a note in place in one step.
 
+Two properties of a task are about finishing it, and an older note has neither. `comes-back` says how often it comes
+back, in words such as `every 2 weeks` (`src/core/comingback.ts`), and in `Task` it is always worded the same. `last-done`
+says when it was finished last, in local time, and is written at every finish.
+
 ## A connected calendar
 
 `src/calendar` turns the text at a private `.ics` address into appointments and all-day lines for a
@@ -80,7 +84,9 @@ text each time, so call it when the days change and not on every draw.
 
 ## The two shelves
 
-A task's `done` property says whether it is finished; the folder only follows (`src/core/tidy.ts`).
+A task's `done` property says whether it is finished; the folder only follows (`src/core/tidy.ts`). One that comes back
+is finished only for that time (`src/core/finishing.ts`): `done` stays empty, `review-on` hides it until then, and its note
+stays under `tasks/`.
 
 - **Who reads the archive, and why.** `loadTasks` reads both folders, so `state.tasks` holds
   finished tasks too. Full's "How it really felt" needs them (it compares the two ratings of
@@ -110,6 +116,10 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - What is saved while it is typed (`src/ui/saving.ts`) changes the state without telling the screens (`setUntold`).
   `state.tasks` has it at once, the card in `state.run` only when the sheet is left.
 - `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
+- `done` alone does not say whether a task was finished today: one that comes back never has it. Ask `isFinishedSince`
+  or `isDoneOn` (`src/core/rank.ts`).
+- A card that was dealt with stays in `state.run`, while its task may be away until it comes back, or open again with a
+  second card. The open tasks that are on no card are `awayFromRun` (`src/ui/returning.ts`).
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in
   `base.css` is deliberately weak (`:where`) so component classes can restyle. A rule for the background or the shadow of a

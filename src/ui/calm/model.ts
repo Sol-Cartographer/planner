@@ -5,18 +5,18 @@ import { blocksAsAppointments } from '../../core/dayrows.ts';
 import { nextLine, stars } from '../../core/island.ts';
 import { LIST_DONE_STEP } from '../../core/minitasks.ts';
 import { whyNow } from '../../core/reason.ts';
-import { isOpen } from '../../core/rank.ts';
 import { LOOK_ONLY_SECONDS, RUN_SIZE } from '../../core/run.ts';
 import type { TimerKind } from '../../core/timer.ts';
 import type { RunCard } from '../../core/types.ts';
 import type { ClockLook } from '../../settings.ts';
 import { clockText, elapsedShare, runSizeText } from '../format.ts';
 import { useOnLeaving } from '../leaving.ts';
+import { awayFromRun } from '../returning.ts';
 import { useAfterTyping } from '../saving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 import { useEscapeToCloseSheet, useFocusBackFromSheet, useLeavingWithPage, useSettled, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
-import { KEEP_GOING, askedView, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
+import { KEEP_GOING, askedView, finishAction, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
 import type { AskedView, OfferedAction, PrimaryAction, SmallKey } from './keys.ts';
 
 /**
@@ -67,13 +67,13 @@ export interface CalmModel {
   /** How long until the next fixed thing today, for example "2 h 10 min until Lunch (13:00)"; null when nothing is ahead. */
   anchor: string | null;
   island: { stars: number; nextLine: string };
-  /** What the win screen has collected so far. */
+  /** What the win screen has collected so far, and the way to leave it that is not the large key. */
   win: {
     felt: number | null;
     pickUp: string;
     setFelt: (value: number) => void;
     setPickUp: (text: string) => void;
-    finish: () => void;
+    finish: OfferedAction;
   };
 }
 
@@ -108,11 +108,11 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
   useAfterTyping([felt, pickUp], noteAnswers);
 
   const worked = useWorkedMini(session);
-  const runIds = new Set(state.run.map((c) => c.task.id));
   const asked = askedView(state, session);
   const primary = primaryAction(state, session, card, felt, pickUp);
   // The keys offered beside the large one wait with it, because a card that changes its height moves them to where it was.
   const settled = useSettled(state.ready ? primary.kind : null);
+  const whenSettled = (action: OfferedAction): OfferedAction => ({ ...action, run: settled(action.run) });
 
   return {
     state,
@@ -129,18 +129,18 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     elapsed: state.timer ? elapsedShare(state.timer) : 0,
     timerKind: state.timer?.kind ?? state.asked?.kind ?? null,
     asked,
-    notYet: asked && offersNotYet(state, card) ? { ...asked.no, run: settled(asked.no.run) } : null,
-    keepGoing: offersKeepGoing(state, card) ? { ...KEEP_GOING, run: settled(() => void session.keepGoing(felt, pickUp)) } : null,
+    notYet: asked && offersNotYet(state, card) ? whenSettled(asked.no) : null,
+    keepGoing: offersKeepGoing(state, card) ? whenSettled({ ...KEEP_GOING, run: () => void session.keepGoing(felt, pickUp) }) : null,
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
-    hasPutAway: state.tasks.some((task) => isOpen(task) && !runIds.has(task.id)),
+    hasPutAway: awayFromRun(state).length > 0,
     why: card ? whyLine(state, card) : '',
     anchor: anchorLine(state, hardStop),
     island: {
       stars: stars(state.progress.stone),
       nextLine: nextLine(state.progress.timber),
     },
-    win: { felt, pickUp, setFelt, setPickUp, finish: settled(() => void session.finish(felt, pickUp)) },
+    win: { felt, pickUp, setFelt, setPickUp, finish: whenSettled(finishAction(session, felt, pickUp)) },
   };
 }
 

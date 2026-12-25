@@ -50,6 +50,8 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   "Already done" and "Not today" (back tomorrow, with an Undo) leave a card without a timer.
 - **Mini tasks:** a task can hold a list of small ones. The card shows only the next, with a box to
   tick, and the whole list is one tap away.
+- **Things that come back:** the plants, the bins, the rent. A task can come back every day, week or month, and without a
+  date it counts from the day you did it. If it has a date, that moves on. However long you leave it, it is one card.
 - **How urgent, how long, when due:** urgency goes from 1 to 10, with words beside each number, and a
   length can be given or left out. Nothing has to be filled in: Focus also goes by dates and age.
 - **Day:** two weeks of what has a time, what is planned and what is free. Tap free time to choose
@@ -82,6 +84,8 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 - **Catch a thought** (a command): a small box from anywhere in Obsidian.
 - **Make a table of my tasks** (a command): all open tasks as a table you can sort and edit, with
   Obsidian's Bases (1.10 or later).
+- **How often a task comes back** stands in its property `comes-back`, in plain words: `every day`, `every 2 weeks`,
+  `weekly`. To end it, choose "Never" where you edit the card, or fill in `done`.
 - What a card can do is also a command, so it can have a hotkey: "Start, or I did it", "Already done",
   "Not today", "Break it up" and more.
 - A line added to `tray.md` from outside, for example by an Apple Shortcut, becomes a task the next time
@@ -107,7 +111,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 ## Keeping your graph and search your own
 
 Focus keeps its notes in one folder and tidies after itself: a finished task's note moves from
-`tasks/` to `archive/`, and the log is one note per month. To leave a finished task open, clear
+`tasks/` to `archive/`, and the log is one note per month. To open a finished task again, clear
 its `done` property; the note goes back to `tasks/` the next time Focus opens.
 
 If you used an earlier version, Focus asks once before moving what is already there, and says

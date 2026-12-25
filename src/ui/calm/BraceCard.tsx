@@ -14,6 +14,7 @@ import { WorkedOn, winTitle } from './Win.tsx';
 /** Under "Just look for 2 minutes" the usual hint would only say the length a second time. */
 const ONLY_A_LOOK_HINT = 'Then you may stop';
 
+const FINISHED_HINT_ID = 'focus-brace-finished';
 const KEEP_GOING_HINT_ID = 'focus-brace-keep-going';
 const LEAVE_OFF_ID = 'focus-brace-leave-off';
 const PICK_UP_ID = 'focus-brace-pick-up';
@@ -82,7 +83,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
             // Three keys of one size, with what "Keep going" means said beside it and not in it: stopping, in
             // either of its two forms, is drawn no smaller than carrying on.
             <div class="brace__ways-on">
-              <button type="button" class="focus-key" onClick={model.win.finish}>
+              <button type="button" class="focus-key" aria-describedby={FINISHED_HINT_ID} onClick={model.win.finish.run}>
                 Finished
               </button>
               <button
@@ -94,6 +95,11 @@ export function BraceCard({ model }: { model: CalmModel }) {
               >
                 More to do
               </button>
+              {model.win.finish.hint && (
+                <span id={FINISHED_HINT_ID} class="brace__note brace__finished-hint">
+                  {model.win.finish.hint}
+                </span>
+              )}
               {model.keepGoing && (
                 <>
                   <button type="button" class="focus-key" aria-describedby={KEEP_GOING_HINT_ID} onClick={model.keepGoing.run}>

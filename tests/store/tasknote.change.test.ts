@@ -24,10 +24,12 @@ describe('newNote', () => {
       'minutes: 25',
       'urgency:',
       'due:',
+      'comes-back:',
       'review-on:',
       'waiting-on:',
       'created: 2026-12-01',
       'done:',
+      'last-done:',
       'deferrals: 0',
       'last-deferred:',
       'dread: false',
@@ -66,6 +68,13 @@ describe('withTaskChanged', () => {
     const rated = changed(text, (task) => ({ ...task, urgency: 8 }));
     assert.equal(rated, text.replace('urgency: very', 'urgency: 8'));
     assert.equal(changed(rated, (task) => ({ ...task, due: '2026-12-25' })), rated.replace('next friday', '2026-12-25'));
+  });
+
+  it('leaves how often it comes back as it was typed, whether that can be read or not', () => {
+    for (const typed of ['Weekly', 'every monday']) {
+      const text = newNote(makeTask()).replace('comes-back:', `comes-back: ${typed}`);
+      assert.equal(changed(text, (task) => ({ ...task, urgency: 8 })), text.replace('urgency:', 'urgency: 8'));
+    }
   });
 
   it('writes nothing for a value that means the same as what was typed', () => {

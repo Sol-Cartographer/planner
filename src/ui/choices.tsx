@@ -16,7 +16,7 @@ export function Group({ label, aside, children }: { label: string; aside?: Compo
 }
 
 /** Keys of which one at most is chosen. A press on the chosen one is passed on too, for a choice that can be taken back. */
-export function Choices<Option extends string | number>({
+export function Choices<Option extends string | number | null>({
   options,
   chosen,
   name,

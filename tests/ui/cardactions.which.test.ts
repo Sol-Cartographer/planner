@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { Block } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { LATER, OPENED_TODAY, QUICK, STRONG_DAY, URGENT, noteOf, openSession, runIds, settle } from './sessions.ts';
+import { LATER, OPENED_TODAY, QUICK, STRONG_DAY, URGENT, noteOf, openSession, runIds, settle, writeInNote } from './sessions.ts';
 
 const block = (taskId: string, time: string): Block => ({ day: TODAY, time, minutes: 30, taskId });
 
@@ -69,6 +69,14 @@ describe('choosing a card', () => {
     assert.equal((await noteOf(store, 'away')).reviewOn, null);
   });
 
+  it('leaves one out that was finished on another device meanwhile', async () => {
+    const away = makeTask({ id: 'away', title: 'Away', reviewOn: '2026-12-20' });
+    const { session, store } = await openSession({ tasks: [URGENT, away] });
+    await writeInNote(store, 'away', { done: TODAY });
+    await session.bringToday(away);
+    assert.deepEqual(runIds(session), ['urgent']);
+  });
+
   it('adds it once, also when the run is built again meanwhile', async () => {
     const away = makeTask({ id: 'away', title: 'Away', due: TODAY, reviewOn: '2026-12-20' });
     const { session } = await openSession({ tasks: [QUICK, away] });
@@ -123,6 +131,17 @@ describe('the task planned for now', () => {
     await session.keep(null, '');
     assert.notEqual(session.card?.task.id, 'later');
     assert.equal(session.plannedNow, null);
+  });
+
+  it('is offered again when it was finished earlier that day and has time set aside for another go', async () => {
+    const { session, clock } = await openSession({ tasks: [{ ...LATER, comesBack: 'every day' }] });
+    await session.alreadyDone();
+    await session.day.plan('later', { day: TODAY, time: '14:00', minutes: 15 });
+    clock.advance(2 * 60 * 60);
+    await session.beat();
+    assert.equal(session.plannedNow?.id, 'later');
+    session.bringUp();
+    assert.equal(session.card?.task.id, 'later');
   });
 
   it('comes on screen with “Bring it up”, and no card is lost', async () => {

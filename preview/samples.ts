@@ -118,6 +118,16 @@ function sampleTasks(today: Day): Task[] {
     ),
     sample({ title: 'Passport renewal', step: 'Find the old passport.', minutes: 120, due: addDays(today, 36) }),
     sample({ title: 'New lamp for the hall' }),
+    // One that is back again, one that was done this morning, and one with a date that moves on.
+    sample(
+      { title: 'Water the plants', minutes: 15, miniTasks: ['The kitchen', 'The hall', 'The balcony'] },
+      { comesBack: 'every week', lastDone: `${addDays(today, -8)}T17:20:00`, reviewOn: addDays(today, -1) },
+    ),
+    sample({ title: 'Take the pills', minutes: 5 }, { comesBack: 'every day', lastDone: `${today}T08:14:00`, reviewOn: addDays(today, 1) }),
+    sample(
+      { title: 'Pay the rent', minutes: 10, due: addDays(today, 7) },
+      { comesBack: 'every month', lastDone: `${addDays(today, -24)}T10:05:00`, reviewOn: addDays(today, 6) },
+    ),
     sample({ title: 'Call the bank', minutes: 15 }, { done: addDays(today, -2), flaggedDread: true, expected: 8, felt: 4 }),
     sample({ title: 'Open the tax letter', minutes: 5 }, { done: addDays(today, -4), flaggedDread: true, expected: 10, felt: 4 }),
     sample({ title: 'Check the lease clause', minutes: 20, waitingOn: 'Sam' }, { id: 'Lease clause' }),

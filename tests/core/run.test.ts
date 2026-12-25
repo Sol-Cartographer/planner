@@ -52,6 +52,7 @@ describe('toCard', () => {
       miniIndex: null,
       seconds: FIRST_TIMER_SECONDS,
       dreaded: false,
+      lastDone: null,
     });
   });
 

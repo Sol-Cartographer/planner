@@ -84,15 +84,21 @@ describe('rewardForKeepingGoing', () => {
 
 describe('rewardForFinish', () => {
   it('pays two timber for finishing', () => {
-    assert.deepEqual(rewardForFinish(makeTask()), { timber: 2, stone: 0, reason: 'For finishing' });
+    assert.deepEqual(rewardForFinish(makeTask(), TODAY), { timber: 2, stone: 0, reason: 'For finishing' });
   });
 
   it('also pays a stone for a dreaded task, started before or not', () => {
-    assert.deepEqual(rewardForFinish(makeTask({ flaggedDread: true, starts: 4 })), {
+    assert.deepEqual(rewardForFinish(makeTask({ flaggedDread: true, starts: 4 }), TODAY), {
       timber: 2,
       stone: 1,
       reason: 'For finishing',
     });
+  });
+
+  it('pays nothing for a task that was finished earlier that day, and pays again the next day', () => {
+    const doneEarlier = makeTask({ comesBack: 'every day', lastDone: `${TODAY}T08:14:00` });
+    assert.equal(rewardForFinish(doneEarlier, TODAY), null);
+    assert.notEqual(rewardForFinish({ ...doneEarlier, lastDone: `${YESTERDAY}T08:14:00` }, TODAY), null);
   });
 });
 

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { moveMiniTask, renameMiniTask } from '../../src/core/minitasks.ts';
-import { finishTask } from '../../src/core/tasks.ts';
 import { planMoves } from '../../src/core/tidy.ts';
 import type { Task } from '../../src/core/types.ts';
 import type { MemorySeed } from '../../src/store/memory.ts';
@@ -70,7 +69,7 @@ export function testTasksOfEveryStore(makeStore: MakeStore): void {
       const store = makeStore({ tasks: [tax, other] });
       const changed = await store.changeTask('Tax upload', (task) => {
         assert.deepEqual(task, tax);
-        return finishTask(task, TODAY);
+        return { ...task, done: TODAY };
       });
       assert.deepEqual(changed, { ...tax, done: TODAY });
       assert.deepEqual(await taskIn(store, 'Tax upload'), changed);
@@ -117,7 +116,7 @@ export function testTasksOfEveryStore(makeStore: MakeStore): void {
     it('never moves its note, not even by finishing it or opening it again', async () => {
       const filed = makeTask({ id: 'filed', done: TODAY });
       const store = makeStore({ tasks: [other, filed], archived: ['filed'] });
-      await store.changeTask('Pay', (task) => finishTask(task, TODAY));
+      await store.changeTask('Pay', (task) => ({ ...task, done: TODAY }));
       await store.changeTask('filed', (task) => ({ ...task, done: null }));
       assert.deepEqual(await shelvesOf(store), { tasks: ['Pay'], archive: ['filed'] });
     });

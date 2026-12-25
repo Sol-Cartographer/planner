@@ -7,7 +7,7 @@ import { LIST_DONE_STEP } from '../../src/core/minitasks.ts';
 import { nextNoteText, nextUp } from '../../src/core/next.ts';
 import { DREAD_AFTER_DEFERRALS } from '../../src/core/rank.ts';
 import { toCard } from '../../src/core/run.ts';
-import { deferTask, finishTask, putAway } from '../../src/core/tasks.ts';
+import { deferTask, putAway } from '../../src/core/tasks.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
 const TOMORROW = addDays(TODAY, 1);
@@ -80,7 +80,13 @@ describe('nextUp', () => {
     });
 
     it('leaves out a finished task', () => {
-      assert.equal(nextUp([toCard(RENT, 'main')], 1, [finishTask(RENT, TODAY)], TODAY), null);
+      assert.equal(nextUp([toCard(RENT, 'main')], 1, [{ ...RENT, done: TODAY }], TODAY), null);
+    });
+
+    it('leaves out one that was done today and is back tomorrow, and names it once that day is here', () => {
+      const pills = makeTask({ title: 'Take the pills', comesBack: 'every day', reviewOn: TOMORROW, lastDone: `${TODAY}T08:14:00` });
+      assert.equal(nextUp([], 0, [pills], TODAY), null);
+      assert.equal(nextUp([], 0, [pills], TOMORROW)?.title, 'Take the pills');
     });
 
     it('leaves out a task waiting on someone', () => {

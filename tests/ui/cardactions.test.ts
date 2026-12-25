@@ -4,7 +4,6 @@ import { describe, it } from 'node:test';
 import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
 import type { Block } from '../../src/core/types.ts';
-import { MemoryStore } from '../../src/store/memory.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
   OPENED_TODAY,
@@ -15,92 +14,15 @@ import {
   StubbornStore,
   TOMORROW,
   URGENT,
-  logged,
   noteOf,
+  onWinScreen,
   openSession,
   runIds,
   settle,
   writeInNote,
 } from './sessions.ts';
-import type { SessionOptions } from './sessions.ts';
 
 const block = (taskId: string, time: string, day = TODAY, minutes = 30): Block => ({ day, time, minutes, taskId });
-
-/** A session on the win screen of its first card. */
-async function onWinScreen(options: SessionOptions) {
-  const opened = await openSession(options);
-  opened.session.start();
-  await opened.session.didIt();
-  return opened;
-}
-
-describe('finishing', () => {
-  it('marks the task done with what the win screen asked, pays and moves on', async () => {
-    const { session, store } = await onWinScreen({ tasks: [URGENT, QUICK] });
-    await session.finish(4, 'Sent it.');
-    const { done, felt, pickUp } = await noteOf(store, 'quick');
-    assert.deepEqual({ done, felt, pickUp }, { done: TODAY, felt: 4, pickUp: 'Sent it.' });
-    assert.equal(session.getState().progress.timber, 3);
-    assert.equal(session.card?.task.id, 'urgent');
-    assert.ok(logged(store).includes('finished “Quick”'));
-  });
-
-  it('“Already done” needs no timer and earns the same', async () => {
-    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
-    await session.alreadyDone();
-    assert.equal((await noteOf(store, 'quick')).done, TODAY);
-    assert.equal(session.getState().progress.timber, 2);
-    assert.equal(session.card?.task.id, 'urgent');
-    assert.ok(logged(store).includes('finished “Quick” (already done)'));
-  });
-
-  it('pays stone for a task the note calls dreaded, whatever the card thought', async () => {
-    const { session, store } = await openSession({ tasks: [URGENT] });
-    await writeInNote(store, 'urgent', { flaggedDread: true });
-    await session.alreadyDone();
-    assert.equal(session.getState().progress.stone, 1);
-  });
-
-  it('keeps the day and pays nothing when the task was finished on another device meanwhile', async () => {
-    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
-    const { id } = session.card!.task;
-    await store.changeTask(id, (task) => ({ ...task, done: '2026-12-14' }));
-    await session.alreadyDone();
-    assert.equal((await noteOf(store, id)).done, '2026-12-14');
-    assert.equal(session.getState().progress.timber, 0);
-  });
-
-  it('pays once and passes over no card when it is pressed twice', async () => {
-    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
-    await Promise.all([session.alreadyDone(), session.alreadyDone()]);
-    assert.equal((await store.loadProgress()).timber, 2);
-    assert.equal(session.card?.task.id, 'urgent');
-  });
-
-  it('passes over no card when the finished one leaves the run while it is being saved', async () => {
-    class BusyIsland extends MemoryStore {
-      meanwhile = async (): Promise<void> => undefined;
-      override async changeProgress(...change: Parameters<MemoryStore['changeProgress']>) {
-        await this.meanwhile();
-        return super.changeProgress(...change);
-      }
-    }
-    const store = new BusyIsland({ tasks: [URGENT, QUICK], progress: OPENED_TODAY });
-    const { session } = await openSession({ store });
-    store.meanwhile = () => session.letGo('quick');
-    await session.alreadyDone();
-    assert.equal(session.card?.task.id, 'urgent');
-  });
-
-  it('frees the time still set aside for the task, on every day, and keeps a block that has begun', async () => {
-    const begun = block('quick', '11:45');
-    const others = [block('urgent', '15:00'), block('nobody', '16:00', TOMORROW)];
-    const blocks = [begun, block('quick', '14:00'), block('quick', '09:00', TOMORROW), ...others];
-    const { session, store } = await openSession({ tasks: [URGENT, QUICK], blocks });
-    await session.alreadyDone();
-    assert.deepEqual(await store.loadBlocks(TODAY, TOMORROW), [begun, ...others]);
-  });
-});
 
 describe('keeping a card for another time', () => {
   it('leaves the task open, saves where to pick it up and moves on', async () => {

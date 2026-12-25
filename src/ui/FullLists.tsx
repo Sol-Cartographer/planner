@@ -4,7 +4,7 @@ import { upcoming } from '../core/startby.ts';
 import { factsSaid } from './format.ts';
 import { LIST_LIMIT, Module, Title } from './fullparts.tsx';
 import { ShowMore, useShown } from './lists.tsx';
-import { byReturnDay } from './returning.ts';
+import { awayFromRun, byReturnDay } from './returning.ts';
 import type { FocusSession, SessionState } from './session.ts';
 
 const PUT_AWAY_ID = 'focus-put-away';
@@ -84,8 +84,7 @@ function WaitingModule({ state, session }: { state: SessionState; session: Focus
  */
 function PutAwayModule({ state, session }: { state: SessionState; session: FocusSession }) {
   const { shown, showMore } = useShown();
-  const inRun = new Set(state.run.map((card) => card.task.id));
-  const tasks = state.tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
+  const tasks = awayFromRun(state).filter((task) => task.waitingOn === null);
   if (tasks.length === 0) return null;
   const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: true, back: 'Back on' }, shown);
 

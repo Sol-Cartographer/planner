@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { toCard } from '../../src/core/run.ts';
 import type { Task } from '../../src/core/types.ts';
-import { byReturnDay } from '../../src/ui/returning.ts';
+import { awayFromRun, byReturnDay } from '../../src/ui/returning.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
 const WORDS = { anyDay: 'Any day', anyDayFirst: false, back: 'Back on' };
@@ -12,6 +13,21 @@ const task = (id: string, changes: Partial<Task> = {}) => makeTask({ id, ...chan
 /** The list as it is read: each heading with the ids under it. */
 const read = (tasks: Task[], words = WORDS, shown = 8) =>
   byReturnDay(tasks, TODAY, words, shown).map(({ heading, tasks: group }) => [heading, ...group.map(({ id }) => id)]);
+
+describe('the open tasks that are on no card', () => {
+  const run = [
+    task('kept'),
+    task('done for this time', { comesBack: 'every week', reviewOn: '2026-12-22' }),
+    task('finished', { done: TODAY }),
+    task('on screen', { reviewOn: '2026-12-20' }),
+  ];
+  const tasks = [...run, task('elsewhere')];
+  const away = awayFromRun({ tasks, run: run.map((entry) => toCard(entry, 'main')), position: 3, today: TODAY });
+
+  it('are those outside the run, and those that were done for this time in it', () => {
+    assert.deepEqual(away.map(({ id }) => id), ['done for this time', 'elsewhere']);
+  });
+});
 
 describe('put-away tasks by the day they come back', () => {
   it('has the nearest day first, and the tasks of one day together in the order they came', () => {

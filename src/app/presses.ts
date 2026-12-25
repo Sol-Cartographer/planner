@@ -3,7 +3,7 @@
 import { toDay } from '../core/dates.ts';
 import { againAt } from '../core/pings.ts';
 import type { Ping } from '../core/pings.ts';
-import { isOpen } from '../core/rank.ts';
+import { isDoneOn } from '../core/rank.ts';
 import type { Day } from '../core/types.ts';
 import type { FocusSession } from '../ui/session.ts';
 import type { Press } from './phone.ts';
@@ -25,7 +25,7 @@ export async function workOff(presses: readonly Press[], session: FocusSession, 
 /** False when it could not be saved just now. */
 async function actOn({ ping, key, at }: Press, session: FocusSession, now: Date): Promise<boolean> {
   const task = session.getState().tasks.find(({ id }) => id === ping.taskId);
-  if (!task || !isOpen(task)) return true;
+  if (!task || isDoneOn(task, ping.day)) return true;
   const pressedAt = new Date(at);
   const isStillWaiting = now.getTime() - pressedAt.getTime() <= STILL_WAITING_MS;
   if (key === 'later') return moveToLater(session, ping, pressedAt);

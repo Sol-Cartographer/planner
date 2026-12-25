@@ -35,6 +35,15 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   still waiting, not done.
 - **Undo is offered only while the line that announced "Not today" is still on screen.** Once the
   status or the run has changed, an Undo would undo something else.
+- **A task that comes back is one card, however long it was left.** Nothing says that it was missed, or how often. When
+  it was done last stands in the pencil and never on the card.
+- **Without a date the next time counts from the day it was done, and with one the date moves on.** Plants need water a
+  week after they got some; rent is due on the first, however late it was paid. A date moves on once a day at most, or
+  a finish pressed twice would pass one over.
+- **It comes back as new**, with its mini tasks open and not put off. What stays is a line that was typed for next time
+  as it was finished, and how it felt. A dreaded card says how it felt where it asks how bad it will be, because nothing
+  one can hear at that moment is of more use.
+- **Among equals it is as old as the day it came back**, or a chore would stand before every newer task for ever.
 - **The keyboard is never left nowhere by something Focus did, and never taken from what has it outside Focus.**
   Whoever goes by Tab or by ear goes on from where they were, or from the switch at the top.
 - **"Put away · see all" goes to what is put away**, and the keyboard goes along. Full began at its top there too, and on
@@ -141,6 +150,12 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   one in settings.** A plugin cannot schedule a notification while Obsidian is paused.
 - **Finished tasks move to `archive/` and the log is one note per month**, so the vault's graph and
   search stay the person's own (owner, 15 Dec 2026; built in 0.4.0).
+- **`done` means finished for good, also for a task that comes back.** Its finish leaves `done` empty and its note
+  under `tasks/`, so that every list, the table and an older version go on as before. In Obsidian it is ended by
+  filling in `done`, in Focus by choosing "Never".
+- **`comes-back` is in the words a person would type**, such as `every 2 weeks`. What cannot be read means never.
+- **A finish on two devices counts once.** When the task was done elsewhere since its card was made, a finish here
+  changes nothing and pays nothing.
 - **A task is finished when its `done` property says so; the folder only follows.** Everything
   that reads tasks reads both `tasks/` and `archive/`, so a note in the wrong place is never lost
   from the planner, and an older version on the other device does no harm.
@@ -204,7 +219,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   widget ("View a note") can show the card in hand without the app being opened. A plugin cannot
   make a widget of its own (owner said yes, 18 Dec 2026). The note is read stale, sometimes days
   later, so it names one thing or says nothing is waiting, and never says "today", a count, a
-  time or a date. After the run it names what tomorrow would offer first. It is plain words with
+  time or a date. After the run it names what tomorrow would offer first, but nothing that was done today and is back
+  tomorrow, because that would look as if it was still to do. It is plain words with
   no links to notes, and its last line is the address that opens Focus, because tapping the
   widget opens the note and that line is then the one tap back. It is always kept; there is no
   switch for it. Only the iPhone app, which has a widget of its own, leaves it out of its own folder, and

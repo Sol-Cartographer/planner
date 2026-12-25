@@ -18,7 +18,8 @@ const DENTIST: Appointment = { day: TODAY, time: '15:00', title: 'Dentist', minu
 
 /** A morning with the rent in hand and nothing planned. */
 function entries(changes: Partial<WidgetInput> = {}) {
-  return widgetEntries({ today: TODAY, minute: TEN, next: RENT, working: false, appointments: [], blocks: [], tasks: [TAX], ...changes });
+  const nothingPlanned = { working: false, appointments: [], blocks: [], tasks: [TAX] };
+  return widgetEntries({ today: TODAY, minute: TEN, next: RENT, nextTomorrow: RENT, ...nothingPlanned, ...changes });
 }
 
 /** What is over the title and the title, for every entry of a day. */
@@ -38,6 +39,12 @@ describe('widgetEntries', () => {
 
   it('says that nothing is waiting when nothing is', () => {
     assert.equal(entries({ next: null })[0]?.title, 'Nothing is waiting.');
+  });
+
+  it('names from tomorrow on what is next by then', () => {
+    const onceItIsBack = { next: null, nextTomorrow: { title: 'Take the pills', step: '' } };
+    assert.deepEqual(titles(TODAY, onceItIsBack), ['10:00 : Nothing is waiting.']);
+    assert.deepEqual([TOMORROW, DAY_AFTER].flatMap((day) => titles(day, onceItIsBack)), ['00:00 : Take the pills', '00:00 : Take the pills']);
   });
 
   it('shows a planned task while it is its time, and then what was in hand again', () => {

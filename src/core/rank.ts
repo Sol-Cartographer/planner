@@ -6,9 +6,9 @@
  * one due in three days. It also comes from how urgent the person says the task is, if they do.
  */
 
-import { daysBetween } from './dates.ts';
+import { dayOf, daysBetween } from './dates.ts';
 import { workMinutes } from './tasks.ts';
-import type { Day, Task } from './types.ts';
+import type { Day, Moment, Task } from './types.ts';
 import { pressureOfRating } from './urgency.ts';
 
 /** A task skipped this many times is treated as dreaded even if the user never said so. */
@@ -29,9 +29,14 @@ const SLACK_BANDS = [
   { slackUpTo: 7, pressure: 40 },
 ];
 
-/** Not finished yet. */
+/** Not finished for good. */
 export function isOpen(task: Task): boolean {
   return task.done === null;
+}
+
+/** Whether it was finished at this moment or since, for good or only for that time. A day stands for its beginning. */
+export function isFinishedSince({ done, lastDone }: Task, moment: Moment): boolean {
+  return (done !== null && done >= dayOf(moment)) || (lastDone !== null && lastDone >= moment);
 }
 
 /**
@@ -42,6 +47,11 @@ export function isOpen(task: Task): boolean {
 export function isAvailable(task: Task, today: Day): boolean {
   const isPutAway = task.reviewOn !== null && daysBetween(today, task.reviewOn) > 0;
   return isOpen(task) && task.waitingOn === null && !isPutAway;
+}
+
+/** Whether nothing is left to do about it that day: it is finished for good, or was finished then or since and is not back yet. */
+export function isDoneOn(task: Task, day: Day): boolean {
+  return !isOpen(task) || (isFinishedSince(task, day) && !isAvailable(task, day));
 }
 
 /**
@@ -98,9 +108,14 @@ function compareDue(a: Task, b: Task): number {
   return daysBetween(b.due, a.due);
 }
 
+/** One that comes back waits since the day it came back, or a chore would stand before every newer task for ever. */
+function waitsSince({ created, comesBack, lastDone, reviewOn }: Task): Day {
+  return comesBack === null || lastDone === null ? created : (reviewOn ?? dayOf(lastDone));
+}
+
 /** Older tasks first, so nothing waits forever behind newer arrivals. */
-function compareCreated(a: Task, b: Task): number {
-  return daysBetween(b.created, a.created);
+function compareAge(a: Task, b: Task): number {
+  return daysBetween(waitsSince(b), waitsSince(a));
 }
 
 /**
@@ -117,7 +132,7 @@ export function rankTasks(tasks: readonly Task[], today: Day): Task[] {
       (a, b) =>
         pressure(b, today) - pressure(a, today) ||
         compareDue(a, b) ||
-        compareCreated(a, b) ||
+        compareAge(a, b) ||
         a.title.localeCompare(b.title),
     );
 }

@@ -174,4 +174,10 @@
   .brace__ways-on > .focus-key {
     padding-inline: 10px;
   }
+
+  /* Under "Finished", on a line of its own, so that the pair below stays a pair. */
+  .brace__finished-hint {
+    grid-column: 1 / -1;
+    margin-bottom: 4px;
+  }
 }

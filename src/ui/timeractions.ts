@@ -71,6 +71,11 @@ export abstract class TimerActions extends SessionCore {
     return this.state.phase === 'won' ? (task) => withWinAnswers(task, felt, pickUp, lineSaved, lineBefore) : (task) => task;
   }
 
+  /** Where the work on the card began, as "Where you left off" said it. */
+  protected get leftOff(): string {
+    return this.state.phase === 'won' ? this.lineBefore : (this.card?.task.pickUp ?? '');
+  }
+
   /** Puts what the win screen holds into the note, remembers its line, and leaves the screen as it is: the app may not come back to it. */
   async noteAnswers(felt: number | null, pickUp: string): Promise<void> {
     if (!this.card || this.state.phase !== 'won') return;

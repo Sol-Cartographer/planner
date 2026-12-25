@@ -4,11 +4,11 @@ import { toCard, withoutCard } from '../core/run.ts';
 import { editTask } from '../core/tasks.ts';
 import type { TaskEdit } from '../core/tasks.ts';
 import type { Task } from '../core/types.ts';
-import { CardActions } from './cardactions.ts';
+import { FinishActions } from './finishactions.ts';
 import { STATUS } from './sessionstate.ts';
 import type { PlainSheet, SessionState, SubjectSheet } from './sessionstate.ts';
 
-export abstract class SheetActions extends CardActions {
+export abstract class SheetActions extends FinishActions {
   /** The task the open sheet is about, as its note last said it. */
   get subject(): Task | null {
     return this.state.subject === null ? null : this.taskById(this.state.subject);

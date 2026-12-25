@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { newSavedTimer } from '../../../src/core/timer.ts';
 import type { Task } from '../../../src/core/types.ts';
 import type { LayoutId } from '../../../src/settings.ts';
-import { ASKED, KEEP_GOING, keyMeaning, offersKeepGoing, offersNotYet, primaryKind, smallKeys, takesPress } from '../../../src/ui/calm/keys.ts';
+import { ASKED, KEEP_GOING, finishAction, keyMeaning, offersKeepGoing, offersNotYet, primaryKind, smallKeys, takesPress } from '../../../src/ui/calm/keys.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY } from '../../helpers.ts';
 import { LATER, QUICK, URGENT, openSession as open } from '../sessions.ts';
@@ -96,6 +96,14 @@ describe('a press on the large key', () => {
   it('is measured from the change, and not from the last time the key was drawn', () => {
     const didIt = keyMeaning(start, 'didIt', 9000);
     assert.equal(takesPress(keyMeaning(didIt, 'didIt', 9900), 10_000), true);
+  });
+});
+
+describe('“It is all finished”', () => {
+  it('says when a task is back that comes back, and nothing more of any other', async () => {
+    const hintFor = async (task: Task) => finishAction(await openSession({ tasks: [task] }), null, '').hint;
+    assert.equal(await hintFor({ ...QUICK, comesBack: 'every 3 days' }), 'Comes back on Friday');
+    assert.equal(await hintFor(QUICK), '');
   });
 });
 

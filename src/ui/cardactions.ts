@@ -2,11 +2,11 @@
 
 import { smallerStep } from '../ai/assistant.ts';
 import { currentBlock } from '../core/dayrows.ts';
-import { isOpen, rankTasks } from '../core/rank.ts';
-import { applyReward, rewardForFinish, setEnergy } from '../core/rewards.ts';
+import { isAvailable, isOpen, rankTasks } from '../core/rank.ts';
+import { setEnergy } from '../core/rewards.ts';
 import { broughtUp, buildRun, toCard, toppedUp, withNewest, withoutCard, withoutIdleCards } from '../core/run.ts';
 import { respondToStuck } from '../core/stuck.ts';
-import { deferTask, finishTask, putAway, rateExpected, receiveWaiting, undoPutOff } from '../core/tasks.ts';
+import { deferTask, putAway, rateExpected, receiveWaiting, undoPutOff } from '../core/tasks.ts';
 import type { Day, Energy, RunCard, StuckReason, Task } from '../core/types.ts';
 import { STATUS, closing } from './sessionstate.ts';
 import { TimerActions } from './timeractions.ts';
@@ -32,33 +32,9 @@ export abstract class CardActions extends TimerActions {
     const { phase, blocks, tasks, today, minute, run, position } = this.state;
     if (phase !== 'card') return null;
     const id = currentBlock(blocks, tasks, today, minute)?.taskId;
-    const seen = run.slice(0, position + 1).some((card) => card.task.id === id);
+    // One that was finished since its card was made has time set aside for another go.
+    const seen = run.slice(0, position + 1).some(({ task, lastDone }) => task.id === id && task.lastDone === lastDone);
     return id === undefined || seen ? null : this.taskById(id);
-  }
-
-  /** The whole task is finished. */
-  finish(felt: number | null, pickUp: string): Promise<void> {
-    return this.withCard(async (card) => {
-      const { today, phase } = this.state;
-      const answered = this.withAnswers(felt, pickUp);
-      const changed = await this.changeTask(card.task.id, (task) => finishTask(answered(task), today));
-      if (!changed) return;
-      const { id } = changed.after;
-      // One that was finished on another device meanwhile was paid there.
-      const isPaid = !isOpen(changed.before) || (await this.changeProgress((progress) => applyReward(progress, rewardForFinish(changed.before))));
-      if (!isPaid) return;
-      await this.abandonTimer();
-      this.log(`finished “${changed.after.title}”${phase === 'won' ? '' : ' (already done)'}`);
-      this.advance(id, STATUS.finished);
-      // A note that cannot be moved is still read where it is, so the finish stands.
-      await this.store.moveTask(id, 'archive');
-      await this.day.dropAhead(id);
-    });
-  }
-
-  /** Finished some other way, with no timer and no win screen. It earns the same. */
-  alreadyDone(): Promise<void> {
-    return this.finish(null, '');
   }
 
   /** From the win screen: more to do another time. */
@@ -222,7 +198,7 @@ export abstract class CardActions extends TimerActions {
   async bringToday(task: Task): Promise<void> {
     const changed = await this.changeTask(task.id, (now) => ({ ...now, reviewOn: null }));
     const newest = this.taskById(task.id);
-    if (changed && newest && !this.isInRun(newest)) this.set({ run: [...this.state.run, toCard(newest, 'bonus')] });
+    if (changed && newest) this.joinRun(newest);
   }
 
   /** What the task was waiting on has arrived. */
@@ -232,10 +208,20 @@ export abstract class CardActions extends TimerActions {
     this.set({ run: toppedUp(run, tasks, progress.energy, today) });
   }
 
-  private advance(id: string, status: string): void {
-    // When the card left while it was being saved, the next one is on screen already.
+  /** Adds a card at the end of the run, unless the task has one there that is still to come, or was finished elsewhere meanwhile. */
+  private joinRun(task: Task): void {
+    const { run, position, today } = this.state;
+    if (!isAvailable(task, today) || run.slice(position).some((card) => card.task.id === task.id)) return;
+    // With no card before it, it is on screen at once, and what was said of the last one is over.
+    this.set({ run: [...run, toCard(task, 'bonus')], ...(this.card === null && { status: STATUS.next }) });
+  }
+
+  protected advance(id: string, status: string): void {
+    const { tasks, today } = this.state;
+    // When the card left while it was being saved, or another was brought up in front of it, the next one is on screen already.
     const position = this.card?.task.id === id ? this.state.position + 1 : this.state.position;
-    this.set({ position, phase: 'card', timer: null, asked: null, reward: null, status });
+    const run = withoutIdleCards(withNewest(this.state.run, tasks), position, today);
+    this.set({ run, position, phase: 'card', timer: null, asked: null, reward: null, status });
   }
 
   private putOnScreen(task: Task, status: string): void {

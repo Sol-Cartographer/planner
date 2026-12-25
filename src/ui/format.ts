@@ -41,12 +41,19 @@ export function minutesText(seconds: number): string {
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
-/** What has been said about a task: `About 30 min`, `Urgency 8`, `Due 26 Dec`. A length the rules only assume is not said. */
-export function factsSaid({ minutes, urgency, due }: Task, parts: PartsLook): string[] {
+/** How often a task comes back, as it is read on a key and on the card: `Every 2 weeks`, `Never`. */
+export function comesBackText(comesBack: string | null): string {
+  const often = comesBack ?? 'never';
+  return often.charAt(0).toUpperCase() + often.slice(1);
+}
+
+/** What has been said about a task: `About 30 min`, `Urgency 8`, `Due 26 Dec`, `Every week`. A length the rules only assume is not said. */
+export function factsSaid({ minutes, urgency, due, comesBack }: Task, parts: PartsLook): string[] {
   return [
     parts.length && minutes !== null ? `About ${spanText(minutes)}` : '',
     parts.urgency && urgency !== null ? `Urgency ${urgency}` : '',
     due !== null ? `Due ${shortDate(due)}` : '',
+    comesBack !== null ? comesBackText(comesBack) : '',
   ].filter((fact) => fact !== '');
 }
 
@@ -86,6 +93,13 @@ export function plannedText({ day, time }: Block, today: Day): string {
   if (days === 0) return `Planned for ${time}`;
   const when = days <= DAYS_A_WEEKDAY_IS_CLEAR ? weekdayName(day).slice(0, 3) : shortDate(day);
   return `Planned for ${when} ${time}`;
+}
+
+/** When a task is back: `tomorrow`, `on Friday`, and from a week ahead `on 2 Jan`. */
+export function backWords(day: Day, today: Day): string {
+  const days = daysBetween(today, day);
+  if (days === 1) return 'tomorrow';
+  return `on ${days <= DAYS_A_WEEKDAY_IS_CLEAR ? weekdayName(day) : shortDate(day)}`;
 }
 
 /** How a feeling is asked for and said: five plain words, kept as 2 to 10. */

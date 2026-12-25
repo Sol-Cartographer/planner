@@ -1,4 +1,5 @@
 import { HEADS_UP_MINUTES } from '../core/alerts.ts';
+import { isDoneOn } from '../core/rank.ts';
 import type { RunCard } from '../core/types.ts';
 import { AddAppointment } from './AddAppointment.tsx';
 import { isOnlyALook, namedHardStop } from './calm/model.ts';
@@ -36,7 +37,11 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
                 {index + 1} · {ROLE_LABEL[card.role]} · {minutesText(card.seconds)}
               </span>
               <h3 class="full__card-title">
-                <Title task={card.task} session={session} />
+                {isDoneOn(card.task, state.today) ? (
+                  <span class="full__strong">{card.task.title}</span>
+                ) : (
+                  <Title task={card.task} session={session} />
+                )}
               </h3>
               <p class="full__card-step">{card.step}</p>
               {parts.minis && card.task.miniTasks.length > 0 && <p class="focus-small">{progressText(card.task)}</p>}

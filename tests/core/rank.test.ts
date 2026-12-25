@@ -223,6 +223,14 @@ describe('rankTasks', () => {
     assert.deepEqual(ids(rankTasks(tasks, TODAY)), ['older', 'newer']);
   });
 
+  it('takes one that comes back for as old as the day it came back', () => {
+    const chore = makeTask({ id: 'chore', created: '2026-01-01', comesBack: 'every week', lastDone: '2026-12-05T10:00:00' });
+    const others = [makeTask({ id: 'newer', created: '2026-12-13' }), makeTask({ id: 'older', created: '2026-12-10' })];
+    assert.deepEqual(ids(rankTasks([{ ...chore, reviewOn: '2026-12-12' }, ...others], TODAY)), ['older', 'chore', 'newer']);
+    assert.deepEqual(ids(rankTasks([{ ...chore, reviewOn: null }, ...others], TODAY)), ['chore', 'older', 'newer']);
+    assert.deepEqual(ids(rankTasks([{ ...chore, reviewOn: null, lastDone: null }, ...others], TODAY)), ['chore', 'older', 'newer']);
+  });
+
   it('then by the title', () => {
     const tasks = [
       makeTask({ id: 'b', title: 'Book the dentist' }),

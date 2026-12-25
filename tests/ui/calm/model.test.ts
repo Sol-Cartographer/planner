@@ -14,6 +14,7 @@ import {
   stepLabel,
 } from '../../../src/ui/calm/model.ts';
 import { clockText } from '../../../src/ui/format.ts';
+import { awayFromRun } from '../../../src/ui/returning.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY, makeTask } from '../../helpers.ts';
 import { PACKING, QUICK, TOMORROW, URGENT, openSession as open, settle } from '../sessions.ts';
@@ -24,10 +25,7 @@ const openSession = async (options: SessionOptions = {}) => (await open(options)
 
 const labelOf = (session: FocusSession) => stepLabel(session.getState(), session.card);
 /** Whether an open task is on no card today, as the model has it. */
-function hasPutAway(session: FocusSession): boolean {
-  const { tasks, run } = session.getState();
-  return tasks.some((task) => task.done === null && !run.some((card) => card.task.id === task.id));
-}
+const hasPutAway = (session: FocusSession) => awayFromRun(session.getState()).length > 0;
 
 describe('what the card says while a timer runs', () => {
   it('calls a Start “Just this step”, over the design’s own label for the step', async () => {

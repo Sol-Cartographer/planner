@@ -126,17 +126,29 @@ describe('Not today on a ping', () => {
 });
 
 describe('a press', () => {
+  const doneThen = { comesBack: 'every week', lastDone: `${TODAY}T11:50:00` };
   for (const key of ['open', 'start', 'later', 'notToday'] as const) {
-    it(`does nothing for a task that is gone or finished, and is done with: ${key}`, async () => {
-      const finished = { ...LATER, done: TODAY };
-      const blocks = [block('later', '11:45'), block('gone', '11:45')];
-      const { session, store } = await openSession({ tasks: [URGENT, QUICK, finished], blocks });
-      const before = session.getState();
-      assert.equal(await workOffAtNoon(session, press('later', key), press('gone', key)), 2);
-      assert.equal(session.getState(), before);
-      assert.deepEqual(await noteOf(store, 'later'), finished);
-    });
+    for (const [how, changes] of [
+      ['finished', { done: TODAY }],
+      ['done until it comes back', { ...doneThen, reviewOn: '2026-12-22' }],
+    ] as const) {
+      it(`does nothing for a task that is gone or ${how}, and is done with: ${key}`, async () => {
+        const finished = { ...LATER, ...changes };
+        const blocks = [block('later', '11:45'), block('gone', '11:45')];
+        const { session, store } = await openSession({ tasks: [URGENT, QUICK, finished], blocks });
+        const before = session.getState();
+        assert.equal(await workOffAtNoon(session, press('later', key), press('gone', key)), 2);
+        assert.equal(session.getState(), before);
+        assert.deepEqual(await noteOf(store, 'later'), finished);
+      });
+    }
   }
+
+  it('counts for a task that was done earlier that day and was brought back', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, { ...LATER, ...doneThen }] });
+    await workOffAtNoon(session, press('later', 'start'));
+    assert.deepEqual(cardAndPhase(session), ['later', 'running']);
+  });
 
   it('is worked off after those that were there before it', async () => {
     const { session } = await open();

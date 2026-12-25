@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { addDays, daysBetween, minuteAt, parseDay, shortDate, toDay, whenWords } from '../../src/core/dates.ts';
+import { addDays, addMonths, dayOf, daysBetween, minuteAt, parseDay, shortDate, toDay, toMoment, whenWords } from '../../src/core/dates.ts';
+import type { Day } from '../../src/core/types.ts';
 
 // A zone with daylight saving, so the tests below cross real clock changes
 // (2026: forward on 8 March, back on 1 November) wherever they are run.
@@ -81,6 +82,19 @@ describe('addDays', () => {
   });
 });
 
+describe('addMonths', () => {
+  const cases: [Day, number, Day][] = [
+    ['2026-12-15', 1, '2027-01-15'],
+    ['2026-03-15', -1, '2026-02-15'],
+    ['2026-01-31', 1, '2026-02-28'],
+    ['2026-01-31', 2, '2026-03-31'],
+    ['2028-02-29', 12, '2029-02-28'],
+  ];
+  for (const [day, count, result] of cases) {
+    it(`gives ${result} for ${day} and ${count}`, () => assert.equal(addMonths(day, count), result));
+  }
+});
+
 describe('daysBetween', () => {
   it('is zero for the same day', () => {
     assert.equal(daysBetween('2026-12-15', '2026-12-15'), 0);
@@ -121,6 +135,16 @@ describe('shortDate', () => {
 
   it('shows a day it cannot read as it was written', () => {
     assert.equal(shortDate('soon'), 'soon');
+  });
+});
+
+describe('a moment', () => {
+  it('is the local day and time, as Obsidian writes them', () => {
+    assert.equal(toMoment(new Date(2026, 11, 5, 23, 9, 7)), '2026-12-05T23:09:07');
+  });
+
+  it('has a day, with a time or without one', () => {
+    assert.deepEqual([dayOf('2026-12-05T23:09:07'), dayOf('2026-12-05')], ['2026-12-05', '2026-12-05']);
   });
 });
 

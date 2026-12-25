@@ -45,6 +45,10 @@ export const PACKING = makeTask({
   ],
 });
 
+/** Two that come back: one counts from the day it was done, and one has a date. */
+export const PLANTS = makeTask({ ...PACKING, id: 'plants', title: 'Water the plants', comesBack: 'every week', pickUp: 'The hall is still dry.' });
+export const RENT = makeTask({ id: 'rent', title: 'Pay the rent', comesBack: 'every month', due: TODAY });
+
 /** A store that can be told to refuse everything that writes, as a vault does while a file is locked. */
 export class StubbornStore extends MemoryStore {
   refusing = false;
@@ -233,6 +237,14 @@ export async function openSession(options: SessionOptions = {}) {
   const made = makeSession(options);
   await made.session.open();
   return made;
+}
+
+/** A session on the win screen of its first card. */
+export async function onWinScreen(options: SessionOptions) {
+  const opened = await openSession(options);
+  opened.session.start();
+  await opened.session.didIt();
+  return opened;
 }
 
 /** Lets everything that was set going finish: saving, paying, the next screen. */

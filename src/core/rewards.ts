@@ -7,7 +7,7 @@
  */
 
 import { daysBetween } from './dates.ts';
-import { isDreaded, isUntouchedDread } from './rank.ts';
+import { isDreaded, isFinishedSince, isUntouchedDread } from './rank.ts';
 import type { Day, Energy, Progress, Reward, Task } from './types.ts';
 
 const START_TIMBER = 1;
@@ -44,8 +44,12 @@ export function rewardForKeepingGoing(): Reward {
   return { timber: START_TIMBER, stone: 0, reason: 'For keeping going' };
 }
 
-/** The reward for finishing a task; a dreaded one also pays stone. */
-export function rewardForFinish(task: Task): Reward {
+/**
+ * The reward for finishing a task, or null when it was finished today already: one per task per day, so that bringing it
+ * back cannot be farmed. A dreaded one also pays stone. Must be given the task as it was before `finishTask`.
+ */
+export function rewardForFinish(task: Task, today: Day): Reward | null {
+  if (isFinishedSince(task, today)) return null;
   return {
     timber: FINISH_TIMBER,
     stone: isDreaded(task) ? FINISH_DREADED_STONE : 0,

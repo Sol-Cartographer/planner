@@ -18,10 +18,12 @@ const FULL_TASK: Task = makeTask({
     { text: 'Enter the rent', done: false },
   ],
   due: '2026-12-22',
+  comesBack: 'every 2 weeks',
   reviewOn: '2026-12-18',
   waitingOn: 'Sam',
   created: '2026-12-01',
   done: '2026-12-14',
+  lastDone: '2026-12-14T09:12:00',
   deferrals: 3,
   lastDeferred: '2026-12-12',
   flaggedDread: true,
@@ -43,10 +45,12 @@ describe('fieldsOf', () => {
       minutes: 120,
       urgency: 8,
       due: '2026-12-22',
+      'comes-back': 'every 2 weeks',
       'review-on': '2026-12-18',
       'waiting-on': 'Sam',
       created: '2026-12-01',
       done: '2026-12-14',
+      'last-done': '2026-12-14T09:12:00',
       deferrals: 3,
       'last-deferred': '2026-12-12',
       dread: true,
@@ -80,10 +84,12 @@ describe('noteToTask', () => {
       urgency: null,
       miniTasks: [],
       due: null,
+      comesBack: null,
       reviewOn: null,
       waitingOn: null,
       created: TODAY,
       done: null,
+      lastDone: null,
       deferrals: 0,
       lastDeferred: null,
       flaggedDread: false,
@@ -106,10 +112,12 @@ describe('noteToTask', () => {
         minutes: 'half an hour',
         urgency: 'very',
         due: 'next Friday',
+        'comes-back': 7,
         'review-on': 20261218,
         'waiting-on': 7,
         created: 'a while ago',
         done: true,
+        'last-done': 'this morning',
         deferrals: 'twice',
         'last-deferred': {},
         dread: 'yes',
@@ -130,10 +138,12 @@ describe('noteToTask', () => {
       urgency: null,
       miniTasks: [],
       due: null,
+      comesBack: null,
       reviewOn: null,
       waitingOn: null,
       created: TODAY,
       done: null,
+      lastDone: null,
       deferrals: 0,
       lastDeferred: null,
       flaggedDread: false,
@@ -172,6 +182,26 @@ describe('noteToTask', () => {
     assert.equal(noteToTask('A', { due: '2027-1-5' }, '', TODAY).due, '2027-01-05');
     assert.equal(noteToTask('A', { due: '2026-02-30' }, '', TODAY).due, null);
   });
+
+  it('reads how often it comes back however that was typed, and what cannot be read as never', () => {
+    assert.equal(noteToTask('A', { 'comes-back': 'Weekly' }, '', TODAY).comesBack, 'every week');
+    assert.equal(noteToTask('A', { 'comes-back': 'every monday' }, '', TODAY).comesBack, null);
+  });
+
+  const moments: [string, string | null][] = [
+    ['2026-12-25T09:12:37', '2026-12-25T09:12:37'],
+    ['2026-12-25T09:12', '2026-12-25T09:12:00'],
+    ['2026-12-25 9:12', '2026-12-25T09:12:00'],
+    ['2026-12-25', '2026-12-25'],
+    ['2026-12-25 at noon', '2026-12-25'],
+    ['2026-02-30T09:12:00', null],
+    ['09:12', null],
+  ];
+  for (const [typed, lastDone] of moments) {
+    it(`reads that it was last done at “${typed}” as ${lastDone}`, () => {
+      assert.equal(noteToTask('A', { 'last-done': typed }, '', TODAY).lastDone, lastDone);
+    });
+  }
 
   it('brings hand-edited numbers back into range', () => {
     const task = noteToTask(

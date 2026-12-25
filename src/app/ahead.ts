@@ -3,12 +3,12 @@
  * the pings of the plan, and the widget. Each is handed over at once when it has changed, and only then, to spare the battery.
  */
 
-import { minuteAt, toDay } from '../core/dates.ts';
+import { addDays, minuteAt, toDay } from '../core/dates.ts';
 import { plainWords } from '../core/logline.ts';
 import { nextUp } from '../core/next.ts';
 import { pingsAhead, timerPing } from '../core/pings.ts';
 import type { Ping, PingInput } from '../core/pings.ts';
-import type { Block, RunCard } from '../core/types.ts';
+import type { Block, Day, RunCard } from '../core/types.ts';
 import { widgetEntries } from '../core/widget.ts';
 import type { WidgetEntry } from '../core/widget.ts';
 import { namedHardStop } from '../ui/calm/model.ts';
@@ -51,7 +51,7 @@ export class Ahead {
   keepUp = (): void => queueMicrotask(() => this.lookAgain());
 
   /** For when the notes it was about are no longer the ones in use. */
-  takeBack(): void {
+  undoNotToday(): void {
     this.hasPings = false;
     this.timer.replace(null);
     this.pings.replace([]);
@@ -146,7 +146,8 @@ function pingsOf(plan: Plan): Ping[] {
 
 function entriesOf(plan: Plan): WidgetEntry[] {
   const { run, position, tasks, today, timer } = plan;
-  return widgetEntries({ ...plan, next: nextUp(run, position, tasks, today), working: timer !== null });
+  const nextOn = (day: Day) => nextUp(run, position, tasks, day);
+  return widgetEntries({ ...plan, next: nextOn(today), nextTomorrow: nextOn(addDays(today, 1)), working: timer !== null });
 }
 
 function timerOf({ timer, run, position, tasks, mayRing }: Plan): TimerShown | null {

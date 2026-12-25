@@ -11,7 +11,6 @@ import {
   cleanRating,
   deferTask,
   editTask,
-  finishTask,
   newTask,
   putAway,
   rateExpected,
@@ -87,10 +86,12 @@ describe('newTask', () => {
       urgency: null,
       miniTasks: [],
       due: null,
+      comesBack: null,
       reviewOn: null,
       waitingOn: null,
       created: TODAY,
       done: null,
+      lastDone: null,
       deferrals: 0,
       lastDeferred: null,
       flaggedDread: false,
@@ -218,12 +219,6 @@ describe('startTask', () => {
   });
 });
 
-describe('finishTask', () => {
-  it('records the day the task was finished', () => {
-    assert.equal(finishTask(makeTask(), TODAY).done, TODAY);
-  });
-});
-
 describe('receiveWaiting', () => {
   it('makes the task active again without finishing it', () => {
     const received = receiveWaiting(makeTask({ waitingOn: 'Sam' }));
@@ -260,7 +255,6 @@ describe('every change', () => {
       deferTask(task, TODAY),
       putAway(task, TODAY),
       startTask(task, TODAY),
-      finishTask(task, TODAY),
       receiveWaiting(task),
       rateExpected(task, 5),
       rateFelt(task, 5),
@@ -298,6 +292,7 @@ describe('editTask', () => {
     title: 'Tax upload',
     step: 'Open the file.',
     due: '2026-12-20',
+    comesBack: null,
     minutes: 40,
     urgency: 6,
     ...changes,
@@ -308,6 +303,7 @@ describe('editTask', () => {
     ['a first step', { step: 'Find the letter.' }, { step: 'Find the letter.' }],
     ['a due date', { due: '2026-12-5' }, { due: '2026-12-05' }],
     ['no due date', { due: '' }, { due: null }],
+    ['how often it comes back', { comesBack: 'every week' }, { comesBack: 'every week' }],
     ['a length, brought into range', { minutes: 2 }, { minutes: MIN_MINUTES }],
     ['no length', { minutes: null }, { minutes: null }],
     ['a rating', { urgency: 9 }, { urgency: 9 }],

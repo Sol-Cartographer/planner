@@ -188,10 +188,10 @@ export class DayActions {
     });
   }
 
-  /** Frees the time set aside for a task that is finished. A block that has begun stays, because it was worked. */
-  async dropAhead(taskId: string): Promise<void> {
+  /** Frees the time set aside for a task that is finished, up to the day it is back. A block that has begun stays, because it was worked. */
+  async dropAhead(task: Task): Promise<void> {
     const { blocks, today, minute } = this.state;
-    const isDropped = (block: Block) => block.taskId === taskId && isAhead(block, today, minute);
+    const isDropped = (block: Block) => block.taskId === task.id && isAhead(block, today, minute) && !isAvailable(task, block.day);
     const days = new Set(blocks.filter(isDropped).map((block) => block.day));
     for (const day of days) await this.changeDay(day, (planned) => planned.filter((block) => !isDropped(block)));
   }

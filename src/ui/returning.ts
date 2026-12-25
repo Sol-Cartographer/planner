@@ -1,7 +1,9 @@
 /** Put-away tasks under the day they come back. */
 
 import { daysBetween, shortDate } from '../core/dates.ts';
+import { isAvailable, isOpen } from '../core/rank.ts';
 import type { Day, Task } from '../core/types.ts';
+import type { SessionState } from './session.ts';
 
 const LAST = Number.MAX_SAFE_INTEGER;
 
@@ -17,6 +19,12 @@ export interface ReturnWords {
 export interface ReturnGroup {
   heading: string;
   tasks: Task[];
+}
+
+/** The open tasks that no card of today is about. One that was finished for this time is away, though its card is still in the run. */
+export function awayFromRun({ tasks, run, position, today }: Pick<SessionState, 'tasks' | 'run' | 'position' | 'today'>): Task[] {
+  const onCards = new Set(run.filter(({ task }, index) => index >= position || isAvailable(task, today)).map(({ task }) => task.id));
+  return tasks.filter((task) => isOpen(task) && !onCards.has(task.id));
 }
 
 /** The first `shown` tasks, the nearest day first and what waits on someone last. Under a heading they keep the order they came in. */

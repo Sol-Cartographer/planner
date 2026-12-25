@@ -1,10 +1,9 @@
 import type { ComponentChildren } from 'preact';
 
-import { isOpen } from '../../core/rank.ts';
 import { factsSaid } from '../format.ts';
 import { Line, ShowMore, useShown } from '../lists.tsx';
 import { onTheClock } from '../ontheclock.ts';
-import { byReturnDay } from '../returning.ts';
+import { awayFromRun, byReturnDay } from '../returning.ts';
 import { RUN_CARD_WORDS, runCardOffer } from '../runcards.ts';
 import { TaskName } from './lines.tsx';
 import type { CalmModel } from './model.ts';
@@ -90,8 +89,7 @@ function Today({ model }: { model: CalmModel }) {
 function PutAway({ model }: { model: CalmModel }) {
   const { state, session } = model;
   const { shown, showMore, beginAnew } = useShown();
-  const inRun = new Set(state.run.map((entry) => entry.task.id));
-  const tasks = state.tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
+  const tasks = awayFromRun(state).filter((task) => task.waitingOn === null);
   if (tasks.length === 0) return null;
   const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: false, back: 'Back on' }, shown);
 

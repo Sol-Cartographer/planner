@@ -11,7 +11,7 @@ import { addDays } from './dates.ts';
 import { FOCUS_ADDRESS } from './handoff.ts';
 import { plainLogLine } from './logline.ts';
 import { stepLine } from './minitasks.ts';
-import { rankTasks } from './rank.ts';
+import { isDoneOn, rankTasks } from './rank.ts';
 import { toCard } from './run.ts';
 import type { Day, RunCard, Task } from './types.ts';
 
@@ -42,9 +42,10 @@ function inHand(card: RunCard, tasks: readonly Task[]): NextUp {
 /**
  * What tomorrow's ranking would offer first. Tomorrow and not today, because the note is mostly
  * read while Focus is closed, and a task put off with "Not today" is exactly what comes next.
+ * One that was finished today and is back tomorrow is not named: it would look as if it was still to do.
  */
 function firstOfTomorrow(tasks: readonly Task[], today: Day): NextUp | null {
-  const [first] = rankTasks(tasks, addDays(today, 1));
+  const [first] = rankTasks(tasks.filter((task) => !isDoneOn(task, today)), addDays(today, 1));
   // A card's step does not depend on its role, so any role gives the step that will be shown.
   return first === undefined ? null : { title: first.title, step: toCard(first, 'main').step };
 }

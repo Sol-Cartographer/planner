@@ -76,10 +76,12 @@ export function newTask(draft: TaskDraft, id: string, today: Day): Task {
     urgency: cleanRating(draft.urgency),
     miniTasks: miniTasksFrom(draft.miniTasks ?? []),
     due: draft.due ? parseDay(draft.due) : null,
+    comesBack: null,
     reviewOn: null,
     waitingOn: trimmedOrNull(draft.waitingOn),
     created: today,
     done: null,
+    lastDone: null,
     deferrals: 0,
     lastDeferred: null,
     flaggedDread: false,
@@ -112,10 +114,6 @@ export function putAway(task: Task, today: Day, days: number = PUT_AWAY_DAYS): T
 
 export function startTask(task: Task, today: Day): Task {
   return { ...task, starts: task.starts + 1, lastStarted: today };
-}
-
-export function finishTask(task: Task, today: Day): Task {
-  return { ...task, done: task.done ?? today };
 }
 
 /** Takes "Not today" back. Only what it changed goes back to how it was `before`, so words written since stay. */
@@ -160,6 +158,8 @@ export interface TaskEdit {
   step: string;
   /** `YYYY-MM-DD`, or blank for no due date. */
   due: string;
+  /** As in `Task`. */
+  comesBack: string | null;
   minutes: number | null;
   urgency: number | null;
 }
@@ -174,6 +174,7 @@ export function editTask(task: Task, shown: Task, edit: TaskEdit, opened = shown
     title: typedOver(task.title, edit.title, shown.title, opened.title),
     step: typedOver(task.step, edit.step, shown.step, opened.step),
     due: edit.due.trim() === '' ? null : (parseDay(edit.due) ?? shown.due),
+    comesBack: edit.comesBack,
     minutes: cleanMinutes(edit.minutes),
     urgency: cleanRating(edit.urgency),
   };

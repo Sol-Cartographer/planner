@@ -1,8 +1,8 @@
 /** How a day stands: everything on it in the order it comes, the free time between, and what became of each block. */
 
-import { busyStretches, freeStretches, stretchOf } from './dayplan.ts';
+import { busyStretches, freeStretches, stretchOf, timeOf } from './dayplan.ts';
 import type { PlanItem, Stretch } from './dayplan.ts';
-import { isAvailable, isOpen } from './rank.ts';
+import { isAvailable, isFinishedSince } from './rank.ts';
 import type { Appointment, Block, Day, Task } from './types.ts';
 
 /**
@@ -51,9 +51,9 @@ function byId(tasks: readonly Task[]): ReadonlyMap<string, Task> {
   return new Map(tasks.map((task) => [task.id, task]));
 }
 
-/** Whether a block of this day takes time: its task can be worked on then, or was finished then, or since. */
-function takesTime(task: Task, day: Day): boolean {
-  return isAvailable(task, day) || (task.done !== null && task.done >= day);
+/** Whether a block takes time on this day: it is done, or its task can be worked on then. */
+function takesTime({ task, standing }: PlannedBlock, day: Day): boolean {
+  return standing === 'done' || isAvailable(task, day);
 }
 
 /**
@@ -71,12 +71,13 @@ function plannedOn(day: Day, blocks: readonly Block[], tasks: readonly Task[], n
       const stretch = stretchOf(block);
       return task === undefined || stretch === null ? [] : [{ block, task, ...stretch, standing: standingOf(stretch, task, day, now) }];
     })
-    .filter(({ task, standing }) => standing === 'worked' || takesTime(task, day))
+    .filter((entry) => entry.standing === 'worked' || takesTime(entry, day))
     .sort((a, b) => a.start - b.start);
 }
 
 function standingOf({ start, end }: Stretch, task: Task, day: Day, now: number | null): BlockStanding {
-  if (!isOpen(task)) return 'done';
+  // Time that was set aside after it was finished is for the next time.
+  if (isFinishedSince(task, `${day}T${timeOf(start)}`)) return 'done';
   if (now === null || now < start) return 'ahead';
   if (now < end) return 'now';
   return task.lastStarted !== null && task.lastStarted >= day ? 'worked' : 'gone';
@@ -102,7 +103,7 @@ export function dayRows({ day, appointments, outside, blocks, tasks, from, until
   // past, and takes nothing from what is ahead.
   const busy = busyStretches(
     [...own, ...fromCalendar],
-    planned.filter(({ task }) => takesTime(task, day)).map(({ block }) => block),
+    planned.filter((entry) => takesTime(entry, day)).map(({ block }) => block),
   );
 
   const rows: DayRow[] = [

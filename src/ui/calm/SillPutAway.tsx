@@ -1,6 +1,5 @@
-import { isOpen } from '../../core/rank.ts';
 import { ShowMore, useShown } from '../lists.tsx';
-import { byReturnDay } from '../returning.ts';
+import { awayFromRun, byReturnDay } from '../returning.ts';
 import { TaskName } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
@@ -13,8 +12,7 @@ import type { CalmModel } from './model.ts';
 export function SillPutAway({ model }: { model: CalmModel }) {
   const { state, session } = model;
   const { shown, showMore } = useShown();
-  const inRun = new Set(state.run.map((card) => card.task.id));
-  const tasks = state.tasks.filter((task) => isOpen(task) && !inRun.has(task.id));
+  const tasks = awayFromRun(state);
   const groups = byReturnDay(tasks, state.today, { anyDay: 'Ready when you are', anyDayFirst: true, back: 'Back' }, shown);
 
   return (
