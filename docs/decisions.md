@@ -80,7 +80,11 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   "Not today" on a card that has just come up, or a double tap would take the next card along, and
   Start for as long as it would take the Undo of the last card away. The key that saves
   what was just typed does not wait, nor do commands and hotkeys.
-- **A dreaded task that has never been started is shown as a two-minute look.**
+- **Start runs five minutes unless the person says otherwise** (owner, 25 Dec 2026). Beginning is the hard part, and
+  five minutes are short enough to agree to on a bad day. Whoever works better with another length sets it for every
+  task or for one. "I'm stuck" never makes the timer longer, and what a start pays does not depend on its length, or a
+  long one would count for more.
+- **A dreaded task that has never been started is shown as a two-minute look**, however long Start runs.
 - **A timer found long expired asks one quiet question: "Did you get to it?"** Yes pays and shows
   the win screen; no puts the card back without comment. The work usually happens in another
   app, and on iPhone Obsidian is paused or closed meanwhile, so silence there punished real work
@@ -92,7 +96,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   when they are done with it.
 - **A running timer is written to the vault at Start**, with its real start and end times, so a
   reopened Obsidian, or the other device, knows how much time has really passed.
-- **"Keep going" on the win screen is a longer timer on the same card** (25 minutes). It is
+- **"Keep going" on the win screen is another timer on the same card** (25 minutes, however long Start runs). It is
   counted as a start and pays what a start pays, each time it ends in a win; the once-a-day rule
   for Start does not apply to it, or it would never pay. It ends, is abandoned and is asked about
   exactly as a Start is.

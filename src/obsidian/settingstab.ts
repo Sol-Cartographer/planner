@@ -4,6 +4,7 @@ import type { App, Plugin } from 'obsidian';
 import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
 import type { ProviderId } from '../ai/provider.ts';
 import { minuteOfDay } from '../core/alerts.ts';
+import { MAX_TIMER_MINUTES, MIN_MINUTES, cleanTimer } from '../core/tasks.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Settings } from '../settings.ts';
 import { ABOUT_ADDRESSES, WHERE_THE_ADDRESS_IS, understood } from './calendarwords.ts';
@@ -26,7 +27,7 @@ export interface SettingsOwner {
   readCalendars(): void;
 }
 
-/** Focus's page in Obsidian's settings: the assistant, the notes and the hours of the day, the Shortcut run at Start, the calendars. */
+/** Focus's page in Obsidian's settings: the assistant, the notes and the hours of the day, the timer, the calendars. */
 export class FocusSettingTab extends PluginSettingTab {
   private readonly owner: SettingsOwner;
   /** Typed in the two fields that are saved only when the page is left, because half a path or half an address would be used as it stands. */
@@ -113,15 +114,7 @@ export class FocusSettingTab extends PluginSettingTab {
       'The time after which nothing is planned, as HH:MM. Appointments go in appointments.md, one per line: - 2026-12-15 09:30 Team call',
     );
 
-    new Setting(containerEl).setName('Timer').setHeading();
-
-    new Setting(containerEl)
-      .setName('Shortcut to run at Start')
-      .setDesc('On iPhone and iPad, the name of an Apple Shortcut that is given the timer’s length in seconds, so it can ring at the end while Obsidian is paused; leave empty for none.')
-      .addText((text) =>
-        text.setValue(settings.shortcut).onChange((value) => this.owner.updateSettings((s) => (s.shortcut = value.trim()))),
-      );
-
+    this.displayTimer();
     this.displayCalendars();
   }
 
@@ -155,6 +148,32 @@ export class FocusSettingTab extends PluginSettingTab {
             answer.setText(answerTo(value));
             if (isTime(value)) void this.owner.updateSettings((s) => (s[which] = value.trim()));
           }),
+      );
+  }
+
+  private displayTimer(): void {
+    const { containerEl, owner } = this;
+    const usual = DEFAULT_SETTINGS.startMinutes;
+    new Setting(containerEl).setName('Timer').setHeading();
+
+    new Setting(containerEl)
+      .setName('Start runs for')
+      .setDesc(`In minutes, from ${MIN_MINUTES} to ${MAX_TIMER_MINUTES}. A single task can have its own: press the pencil on its card.`)
+      .addText((text) => {
+        const show = () => text.setValue(String(owner.config.startMinutes));
+        text.inputEl.type = 'number';
+        // Once the field is left it says what was saved, which is never out of range.
+        text.inputEl.addEventListener('blur', show);
+        show()
+          .setPlaceholder(String(usual))
+          .onChange((value) => owner.updateSettings((s) => (s.startMinutes = cleanTimer(Number.parseFloat(value)) ?? usual)));
+      });
+
+    new Setting(containerEl)
+      .setName('Shortcut to run at Start')
+      .setDesc('On iPhone and iPad, the name of an Apple Shortcut that is given the timer’s length in seconds, so it can ring at the end while Obsidian is paused; leave empty for none.')
+      .addText((text) =>
+        text.setValue(owner.config.shortcut).onChange((value) => owner.updateSettings((s) => (s.shortcut = value.trim()))),
       );
   }
 

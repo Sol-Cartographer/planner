@@ -45,7 +45,7 @@ function Words({ model, card, step }: { model: CalmModel; card: RunCard; step: S
             {clock}
           </span>
         )}
-        {(clock === null || model.stepLabel !== null) && <span class="focus-legend">{model.stepLabel ?? ownLabel(card)}</span>}
+        {(clock === null || model.stepLabel !== null) && <span class="focus-legend">{model.stepLabel ?? ownLabel(model, card)}</span>}
         <ListLink model={model} />
       </div>
       <p class="sill__step">
@@ -58,8 +58,8 @@ function Words({ model, card, step }: { model: CalmModel; card: RunCard; step: S
 }
 
 /** For a card that is only a look the label says for how long. */
-function ownLabel(card: RunCard): string {
-  return isOnlyALook(card) ? `${card.seconds / SECONDS_PER_MINUTE}-min look` : 'First step';
+function ownLabel({ session }: CalmModel, card: RunCard): string {
+  return isOnlyALook(card) ? `${session.startSeconds(card) / SECONDS_PER_MINUTE}-min look` : 'First step';
 }
 
 /**

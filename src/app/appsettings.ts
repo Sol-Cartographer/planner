@@ -3,7 +3,7 @@
 import { withDefaults } from '../settings.ts';
 import type { Settings } from '../settings.ts';
 
-export interface AppSettings extends Pick<Settings, 'look' | 'dayStart' | 'hardStop' | 'tidy'> {
+export interface AppSettings extends Pick<Settings, 'look' | 'dayStart' | 'hardStop' | 'startMinutes' | 'tidy'> {
   /** Whether the phone's own calendar is shown beside the plan. */
   showsCalendar: boolean;
   /** "Not now" to the question about pings, which is not asked again. */
@@ -18,9 +18,9 @@ export interface AppSettings extends Pick<Settings, 'look' | 'dayStart' | 'hardS
 /** The settings in a saved text, with the usual ones for whatever it does not say. A text that cannot be read says nothing. */
 export function settingsFrom(text: string | null): AppSettings {
   const saved = savedIn(text);
-  const { look, dayStart, hardStop, tidy } = withDefaults(saved);
+  const { look, dayStart, hardStop, startMinutes, tidy } = withDefaults(saved);
   const { showsCalendar = false, pingsPutOff = false, dailyWord = true, dailyWordAt = '10:00', draft = '' } = saved;
-  return { look, dayStart, hardStop, tidy, showsCalendar, pingsPutOff, dailyWord, dailyWordAt, draft };
+  return { look, dayStart, hardStop, startMinutes, tidy, showsCalendar, pingsPutOff, dailyWord, dailyWordAt, draft };
 }
 
 function savedIn(text: string | null): Partial<AppSettings> {

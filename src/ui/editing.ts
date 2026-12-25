@@ -8,6 +8,9 @@ import type { Day, Task } from '../core/types.ts';
 /** The lengths offered for a task, in minutes. */
 export const TASK_LENGTHS = [5, 15, 30, 60, 120, 240];
 
+/** The lengths offered for Start, in minutes. */
+export const START_LENGTHS = [2, 5, 10, 15, 25];
+
 /** How often a task can come back by one press. The first is never. */
 const RHYTHMS = [null, 'every day', 'every week', 'every 2 weeks', 'every month'];
 
@@ -29,8 +32,8 @@ export function showsOwnStep(task: Task): boolean {
   return task.miniTasks.length === 0 || isUntouchedDread(task);
 }
 
-export function fieldsOf({ title, step, due, comesBack, minutes, urgency }: Task): TaskEdit {
-  return { title, step, due: due ?? '', comesBack, minutes, urgency };
+export function fieldsOf({ title, step, due, comesBack, timer, minutes, urgency }: Task): TaskEdit {
+  return { title, step, due: due ?? '', comesBack, timer, minutes, urgency };
 }
 
 /** Only the fields that say something else than the task does. */

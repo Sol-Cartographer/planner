@@ -3,6 +3,7 @@
 import { afterEach } from 'node:test';
 
 import type { AiProvider } from '../../src/ai/provider.ts';
+import { FIRST_TIMER_MINUTES } from '../../src/core/run.ts';
 import type { TaskEdit } from '../../src/core/tasks.ts';
 import { NO_TIDY_CONSENT } from '../../src/core/tidy.ts';
 import type { TidyConsent } from '../../src/core/tidy.ts';
@@ -196,6 +197,7 @@ export function makeSession(options: SessionOptions = {}) {
     version: '0.4.0',
     consent: options.consent ?? NO_TIDY_CONSENT,
     hours: { from: '08:00', until: '17:30' },
+    startMinutes: FIRST_TIMER_MINUTES,
     isConnected: options.outside !== undefined,
     savedLook: null as Look | null,
     calendars: async () => ({ outside: options.outside ?? { appointments: [], allDay: [] }, unread: 0 }),
@@ -220,6 +222,7 @@ export function makeSession(options: SessionOptions = {}) {
         plugin.isConnected = true;
       },
       planHours: () => plugin.hours,
+      startMinutes: () => plugin.startMinutes,
       version: () => plugin.version,
       tidyConsent: () => plugin.consent,
       saveTidyConsent: (consent) => {

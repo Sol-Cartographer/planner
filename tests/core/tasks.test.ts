@@ -5,10 +5,12 @@ import {
   DEFAULT_MINUTES,
   DEFAULT_STEP,
   MAX_MINUTES,
+  MAX_TIMER_MINUTES,
   MIN_MINUTES,
   PUT_AWAY_DAYS,
   cleanMinutes,
   cleanRating,
+  cleanTimer,
   deferTask,
   editTask,
   newTask,
@@ -49,6 +51,19 @@ describe('cleanMinutes', () => {
   });
 });
 
+describe('cleanTimer', () => {
+  it('keeps the timer between one minute and three hours', () => {
+    assert.equal(cleanTimer(0), MIN_MINUTES);
+    assert.equal(cleanTimer(12.4), 12);
+    assert.equal(cleanTimer(300), MAX_TIMER_MINUTES);
+    assert.equal(cleanTimer(MAX_TIMER_MINUTES), 180);
+  });
+
+  it('is null for anything that is not a number, because then it runs as long as usual', () => {
+    for (const value of [undefined, null, Number.NaN, '12']) assert.equal(cleanTimer(value), null);
+  });
+});
+
 describe('workMinutes', () => {
   it('is the estimate when there is one', () => {
     assert.equal(workMinutes(makeTask({ minutes: 40 })), 40);
@@ -86,6 +101,7 @@ describe('newTask', () => {
       miniTasks: [],
       due: null,
       comesBack: null,
+      timer: null,
       reviewOn: null,
       waitingOn: null,
       created: TODAY,
@@ -277,13 +293,14 @@ describe('withWinAnswers', () => {
 });
 
 describe('editTask', () => {
-  const shown = makeTask({ title: 'Tax upload', step: 'Open the file.', due: '2026-12-20', minutes: 40, urgency: 6 });
+  const shown = makeTask({ title: 'Tax upload', step: 'Open the file.', due: '2026-12-20', timer: 12, minutes: 40, urgency: 6 });
   /** The sheet as it opened, with some fields filled in differently. */
   const sheet = (changes: Partial<TaskEdit> = {}): TaskEdit => ({
     title: 'Tax upload',
     step: 'Open the file.',
     due: '2026-12-20',
     comesBack: null,
+    timer: 12,
     minutes: 40,
     urgency: 6,
     ...changes,
@@ -295,6 +312,8 @@ describe('editTask', () => {
     ['a due date', { due: '2026-12-5' }, { due: '2026-12-05' }],
     ['no due date', { due: '' }, { due: null }],
     ['how often it comes back', { comesBack: 'every week' }, { comesBack: 'every week' }],
+    ['how long Start runs, brought into range', { timer: 300 }, { timer: MAX_TIMER_MINUTES }],
+    ['that Start runs as long as usual', { timer: null }, { timer: null }],
     ['a length, brought into range', { minutes: 0 }, { minutes: MIN_MINUTES }],
     ['no length', { minutes: null }, { minutes: null }],
     ['a rating', { urgency: 9 }, { urgency: 9 }],

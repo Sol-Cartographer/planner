@@ -22,6 +22,7 @@ const OURS: Record<string, string[]> = {
   urgency: ['urgency:« 8»', 'urgency:«» # ask Sam'],
   'comes-back': ['comes-back:« Weekly»', 'comes-back:« every monday» # or tuesday', 'comes-back:«»'],
   due: ['due:« 2026-12-24» # soon', 'due:« next friday»', "'due':« \"2026-12-24\"»", 'due:«»   ', 'due: 2026-01-01\ndue:« 2026-12-24»'],
+  timer: ['timer:« 20» # minutes', 'timer:« "a while"»'],
   done: ['done:«»', 'done:« ~»'],
   source: ['source:« "[[Projects/Car]]"»', 'source:« Projects/Car»'],
 };
@@ -58,6 +59,7 @@ const ADDED: Record<string, string> = {
   urgency: '',
   due: '',
   'comes-back': '',
+  timer: '',
   'review-on': '',
   'waiting-on': '',
   created: ` ${TODAY}`,
@@ -83,6 +85,7 @@ const PROPERTY_CHANGES: Array<[string, string, Partial<Task>]> = [
   ['urgency', ' 9', { urgency: 9 }],
   ['due', ' 2027-01-05', { due: '2027-01-05' }],
   ['comes-back', ' every 3 days', { comesBack: 'every 3 days' }],
+  ['timer', ' 12', { timer: 12 }],
   ['review-on', ' 2027-01-05', { reviewOn: '2027-01-05' }],
   ['waiting-on', ' "@kim"', { waitingOn: '@kim' }],
   ['created', ' 2026-12-01', { created: '2026-12-01' }],

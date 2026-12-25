@@ -2,11 +2,11 @@
 
 import { timeIsUp } from '../core/alerts.ts';
 import { payWin, rewardForKeepingGoing, rewardForStart } from '../core/rewards.ts';
-import { runLedBy } from '../core/run.ts';
+import { runLedBy, startSeconds } from '../core/run.ts';
 import { startTask, withWinAnswers } from '../core/tasks.ts';
 import { KEEP_GOING_SECONDS, askedLine, newSavedTimer, secondsLeft, timerStanding } from '../core/timer.ts';
 import type { SavedTimer, TimerKind } from '../core/timer.ts';
-import type { Reward, Task } from '../core/types.ts';
+import type { Reward, RunCard, Task } from '../core/types.ts';
 import { SessionCore } from './sessioncore.ts';
 import { STATUS } from './sessionstate.ts';
 
@@ -29,6 +29,16 @@ export abstract class TimerActions extends SessionCore {
     return this.state.phase === 'running' ? this.current : null;
   }
 
+  /** How long Start usually runs, in minutes. */
+  get startMinutes(): number {
+    return this.host.startMinutes();
+  }
+
+  /** How long Start runs on this card, in seconds. It is asked for each time, so that a change in the settings counts at once. */
+  startSeconds(card: RunCard): number {
+    return startSeconds(card, this.startMinutes);
+  }
+
   /** Starts the card's timer, which runs whatever becomes of the note. */
   start(): void {
     const { card } = this;
@@ -43,7 +53,7 @@ export abstract class TimerActions extends SessionCore {
     this.owed.delete(`${today} ${id}`);
     const reward = owedHere ?? rewardForStart(card.task, today);
     const saving = this.changeTask(id, (task) => startTask(task, today));
-    const { session } = this.beginTimer(id, 'start', card.seconds, reward);
+    const { session } = this.beginTimer(id, 'start', this.startSeconds(card), reward);
     void saving.then((changed) => {
       if (owedHere) return;
       // The note may know of a start on another device today, which was paid there.
@@ -52,7 +62,7 @@ export abstract class TimerActions extends SessionCore {
     });
   }
 
-  /** From the win screen: a longer timer on the same card. What the screen collected is saved first, because the screen is about to go. */
+  /** From the win screen: another timer on the same card. What the screen collected is saved first, because the screen is about to go. */
   keepGoing(felt: number | null = null, pickUp = ''): Promise<void> {
     return this.withCard(async ({ task: { id } }) => {
       const { phase, today } = this.state;

@@ -19,6 +19,7 @@ const FULL_TASK: Task = makeTask({
   ],
   due: '2026-12-22',
   comesBack: 'every 2 weeks',
+  timer: 12,
   reviewOn: '2026-12-18',
   waitingOn: 'Sam',
   created: '2026-12-01',
@@ -46,6 +47,7 @@ describe('fieldsOf', () => {
       urgency: 8,
       due: '2026-12-22',
       'comes-back': 'every 2 weeks',
+      timer: 12,
       'review-on': '2026-12-18',
       'waiting-on': 'Sam',
       created: '2026-12-01',
@@ -65,7 +67,7 @@ describe('fieldsOf', () => {
 
   it('keeps the key of an empty field, so the note shows what can be filled in', () => {
     const fields = fieldsOf(makeTask({ why: '', minutes: null }));
-    for (const key of ['why', 'pick-up', 'due', 'minutes', 'urgency']) assert.equal(fields[key], null, key);
+    for (const key of ['why', 'pick-up', 'due', 'timer', 'minutes', 'urgency']) assert.equal(fields[key], null, key);
   });
 });
 
@@ -85,6 +87,7 @@ describe('noteToTask', () => {
       miniTasks: [],
       due: null,
       comesBack: null,
+      timer: null,
       reviewOn: null,
       waitingOn: null,
       created: TODAY,
@@ -113,6 +116,7 @@ describe('noteToTask', () => {
         urgency: 'very',
         due: 'next Friday',
         'comes-back': 7,
+        timer: 'short',
         'review-on': 20261218,
         'waiting-on': 7,
         created: 'a while ago',
@@ -139,6 +143,7 @@ describe('noteToTask', () => {
       miniTasks: [],
       due: null,
       comesBack: null,
+      timer: null,
       reviewOn: null,
       waitingOn: null,
       created: TODAY,
@@ -206,11 +211,12 @@ describe('noteToTask', () => {
   it('brings hand-edited numbers back into range', () => {
     const task = noteToTask(
       'A',
-      { minutes: 100000, urgency: 12, expected: 15, felt: 0, deferrals: -2, starts: 2.6 },
+      { minutes: 100000, timer: 300, urgency: 12, expected: 15, felt: 0, deferrals: -2, starts: 2.6 },
       '',
       TODAY,
     );
     assert.equal(task.minutes, 480);
+    assert.equal(task.timer, 180);
     assert.equal(task.urgency, 10);
     assert.equal(task.expected, 10);
     assert.equal(task.felt, 1);
@@ -219,9 +225,10 @@ describe('noteToTask', () => {
   });
 
   it('reads a number that was saved as text, in every property that holds one', () => {
-    const numbers = { minutes: '30', urgency: ' 8 ', deferrals: '2', expected: '9', felt: '4.4', starts: '3' };
+    const numbers = { minutes: '30', timer: '12', urgency: ' 8 ', deferrals: '2', expected: '9', felt: '4.4', starts: '3' };
     const task = noteToTask('A', numbers, '', TODAY);
     assert.equal(task.minutes, 30);
+    assert.equal(task.timer, 12);
     assert.equal(task.urgency, 8);
     assert.equal(task.deferrals, 2);
     assert.equal(task.expected, 9);

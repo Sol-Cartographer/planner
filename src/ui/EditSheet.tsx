@@ -1,13 +1,17 @@
 import { useRef, useState } from 'preact/hooks';
 
-import { MAX_RATING, editTask } from '../core/tasks.ts';
+import { spanText } from '../core/anchor.ts';
+import { isUntouchedDread } from '../core/rank.ts';
+import { LOOK_ONLY_SECONDS } from '../core/run.ts';
+import { MAX_RATING, cleanTimer, editTask } from '../core/tasks.ts';
 import type { Task } from '../core/types.ts';
 import { urgencyWords } from '../core/urgency.ts';
 import { Choices, Group } from './choices.tsx';
 import { LengthChoice } from './dayparts.tsx';
-import { TASK_LENGTHS, changedFields, comesBackRule, fieldsOf, rhythmsFor, showsOwnStep } from './editing.ts';
+import { START_LENGTHS, TASK_LENGTHS, changedFields, comesBackRule, fieldsOf, rhythmsFor, showsOwnStep } from './editing.ts';
 import { comesBackText, progressText } from './format.ts';
 import { Section } from './lookcontrols.tsx';
+import { MinutesChoice } from './MinutesChoice.tsx';
 import { BottomSheet } from './parts.tsx';
 import { PlanLink } from './PlanLink.tsx';
 import { takeUnsaved, useSaving } from './saving.ts';
@@ -101,20 +105,23 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
           </div>
         </div>
 
-        <Section title="Comes back" chosen={comesBackText(edit.comesBack)}>
-          <Choices
-            options={rhythmsFor(opened)}
-            chosen={edit.comesBack}
-            name={comesBackText}
-            least={100}
-            onChoose={(comesBack) => change({ comesBack })}
-          />
-          {edit.comesBack !== null && (
-            <p class="focus-small" aria-live="polite">
-              {comesBackRule(edit.due, task.lastDone, today)}
-            </p>
-          )}
-        </Section>
+        <div>
+          <Section title="Comes back" chosen={comesBackText(edit.comesBack)}>
+            <Choices
+              options={rhythmsFor(opened)}
+              chosen={edit.comesBack}
+              name={comesBackText}
+              least={100}
+              onChoose={(comesBack) => change({ comesBack })}
+            />
+            {edit.comesBack !== null && (
+              <p class="focus-small" aria-live="polite">
+                {comesBackRule(edit.due, task.lastDone, today)}
+              </p>
+            )}
+          </Section>
+          <StartLength task={task} timer={edit.timer} usual={session.startMinutes} onChange={(timer) => change({ timer })} />
+        </div>
 
         <Links task={task} session={session} onLeave={leave} />
         <p class="focus-edit__let-go">
@@ -131,6 +138,31 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
         </div>
       </form>
     </BottomSheet>
+  );
+}
+
+interface StartLengthProps {
+  task: Task;
+  /** The length that is chosen for this task alone, in minutes; null for as long as usual. */
+  timer: number | null;
+  usual: number;
+  onChange: (timer: number | null) => void;
+}
+
+/** How long Start runs on this task. "As usual" follows the usual length, also when that is changed later. */
+function StartLength({ task, timer, usual, onChange }: StartLengthProps) {
+  const title = 'Start runs for';
+  const asUsual = `As usual (${spanText(usual)})`;
+  const others = START_LENGTHS.filter((minutes) => minutes !== usual);
+  const isLookShorter = isUntouchedDread(task) && (timer ?? usual) * 60 > LOOK_ONLY_SECONDS;
+  return (
+    <Section title={title} chosen={timer === null ? asUsual : spanText(timer)}>
+      <div class="focus-field" role="group" aria-label={title}>
+        <Choices options={[null]} chosen={timer} name={() => asUsual} onChoose={onChange} />
+        <MinutesChoice options={others} chosen={timer} clean={cleanTimer} onChoose={onChange} onType={onChange} />
+      </div>
+      {isLookShorter && <p class="focus-small">At first it is only a look, for two minutes.</p>}
+    </Section>
   );
 }
 

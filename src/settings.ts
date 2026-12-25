@@ -1,4 +1,5 @@
 import type { AiSettings } from './ai/provider.ts';
+import { FIRST_TIMER_MINUTES } from './core/run.ts';
 import { NO_TIDY_CONSENT } from './core/tidy.ts';
 import type { TidyConsent } from './core/tidy.ts';
 
@@ -71,6 +72,8 @@ export interface Settings {
   dayStart: string;
   /** `HH:MM` after which nothing is planned; shown on the clock. */
   hardStop: string;
+  /** How long Start runs, in minutes, on every task that has no length of its own for it. */
+  startMinutes: number;
   /**
    * The name of an Apple Shortcut run when a timer starts on a phone or tablet, so it can ring at
    * the end while Obsidian is paused. Empty for none.
@@ -108,6 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
   folder: 'Focus',
   dayStart: '08:00',
   hardStop: '17:30',
+  startMinutes: FIRST_TIMER_MINUTES,
   shortcut: '',
   calendars: '',
   tidy: NO_TIDY_CONSENT,

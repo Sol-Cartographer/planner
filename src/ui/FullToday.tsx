@@ -40,7 +40,7 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
           {state.run.map((card, index) => (
             <article class="full__card" data-current={index === state.position} data-done={index < state.position}>
               <span class="focus-legend">
-                {index + 1} · {ROLE_LABEL[card.role]} · {minutesText(card.seconds)}
+                {index + 1} · {ROLE_LABEL[card.role]} · {minutesText(session.startSeconds(card))}
               </span>
               <h3 class="full__card-title">
                 {isDoneOn(card.task, state.today) ? (

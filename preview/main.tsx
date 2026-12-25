@@ -14,6 +14,7 @@
  *   at              what time it is, as HH:MM; the clock runs on from there
  *   empty=1         no data at all and no calendar, which is what a new person sees
  *   calendar        `none` when nothing is connected, `broken` when what is connected cannot be read
+ *   start           how many minutes Start usually runs
  *   timer           as if the planner was closed while a timer ran: `running`, `expired` half an hour
  *                   ago, or `old`, so long ago that the question only says "earlier"
  *   tidy=1          a vault from before the tidy, so that the tidy question is asked
@@ -93,6 +94,7 @@ const session = new FocusSession(
     calendarConnected: () => calendar !== 'none',
     connectCalendar: () => console.info('[connect a calendar] opens the settings page'),
     planHours: () => ({ from: DEFAULT_SETTINGS.dayStart, until: DEFAULT_SETTINGS.hardStop }),
+    startMinutes: () => Number(query.get('start') ?? DEFAULT_SETTINGS.startMinutes),
     version: () => PREVIEW_VERSION,
     tidyConsent: () => tidyConsent,
     saveTidyConsent: (consent) => {

@@ -35,4 +35,11 @@ describe('Full', () => {
     const { keyboardOn, scrolledTo } = await pressing(['Put away · see all', 'Calm', 'Full'], [URGENT, AWAY]);
     assert.deepEqual([keyboardOn, scrolledTo], ['Full', 0]);
   });
+
+  it('says of each card how long Start runs on it', async () => {
+    const { session } = await openSession({ tasks: [{ ...URGENT, timer: 12 }] });
+    session.setMode('full');
+    const screen = await drawFocus(session);
+    assert.match(screen.page().body.textContent, /Main · 12 minutes/);
+  });
 });

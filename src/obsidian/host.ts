@@ -131,6 +131,7 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
       // Without a start that can be read, tomorrow would be planned from midnight.
       return { from: minuteOfDay(dayStart) === null ? DEFAULT_SETTINGS.dayStart : dayStart, until: hardStop };
     },
+    startMinutes: () => settings().startMinutes,
     version: () => manifest.version,
     tidyConsent: () => settings().tidy,
     saveTidyConsent: context.saveTidyConsent,

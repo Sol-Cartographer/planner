@@ -190,7 +190,7 @@ export function primaryAction(
 ): PrimaryAction {
   const kind = primaryKind(state, card);
   // Read only by `start`, which is chosen only when there is a card.
-  const timerLength = card ? minutesText(card.seconds) : '';
+  const timerLength = card ? minutesText(session.startSeconds(card)) : '';
   switch (kind) {
     case 'catch':
       return { kind, label: 'Catch it', hint: state.run.length === 0 ? 'Becomes your first card' : 'Becomes a task at once', run: () => void session.catchDraft() };

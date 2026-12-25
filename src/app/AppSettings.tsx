@@ -1,8 +1,14 @@
 import { useState } from 'preact/hooks';
 
 import { HEADS_UP_MINUTES } from '../core/alerts.ts';
+import { spanText } from '../core/anchor.ts';
+import { cleanTimer } from '../core/tasks.ts';
+import { DEFAULT_SETTINGS } from '../settings.ts';
+import { Group } from '../ui/choices.tsx';
 import { TimeField } from '../ui/dayparts.tsx';
+import { START_LENGTHS } from '../ui/editing.ts';
 import { Section, Toggle } from '../ui/lookcontrols.tsx';
+import { MinutesChoice } from '../ui/MinutesChoice.tsx';
 import { BottomSheet } from '../ui/parts.tsx';
 import { CopySection } from './CopySection.tsx';
 import type { Allowed } from './phone.ts';
@@ -22,6 +28,7 @@ export function AppSettings({ app }: { app: PhoneApp }) {
     <BottomSheet title="Settings" name="Settings of Focus" onClose={() => app.session.closeSheet()}>
       <div>
         <PingsSection app={app} />
+        <TimerSection app={app} />
         <DaySection app={app} />
         <CalendarSection app={app} />
         <NotesSection app={app} />
@@ -70,6 +77,19 @@ function DailyWord({ app }: { app: PhoneApp }) {
       />
       {dailyWord && <TimeField id="focus-daily-word" label="It comes at" time={dailyWordAt} onChange={(time) => app.setTime('dailyWordAt', time)} />}
     </>
+  );
+}
+
+function TimerSection({ app }: { app: PhoneApp }) {
+  const { startMinutes } = app.settings;
+  const change = (minutes: number | null) => app.changeSettings({ startMinutes: minutes ?? DEFAULT_SETTINGS.startMinutes });
+  return (
+    <Section title="Timer" chosen={spanText(startMinutes)}>
+      <Group label="Start runs for">
+        <MinutesChoice options={START_LENGTHS} chosen={startMinutes} clean={cleanTimer} onChoose={change} onType={change} />
+      </Group>
+      <p class="focus-small">The pencil on a card gives a single task a length of its own.</p>
+    </Section>
   );
 }
 

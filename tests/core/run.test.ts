@@ -10,6 +10,7 @@ import {
   broughtUp,
   buildRun,
   runLedBy,
+  startSeconds,
   toCard,
   toppedUp,
   withCardBack,
@@ -51,7 +52,7 @@ describe('toCard', () => {
       role: 'main',
       step: 'Open the form.',
       miniIndex: null,
-      seconds: FIRST_TIMER_SECONDS,
+      seconds: null,
       dreaded: false,
       lastDone: null,
     });
@@ -97,9 +98,26 @@ describe('toCard', () => {
     const task = makeTask({ step: 'Open the form.', deferrals: 2, starts: 1 });
     const card = toCard(task, 'warmUp');
     assert.equal(card.step, 'Open the form.');
-    assert.equal(card.seconds, FIRST_TIMER_SECONDS);
+    assert.equal(card.seconds, null);
     assert.equal(card.dreaded, true);
   });
+});
+
+describe('how long Start runs', () => {
+  const plain = toCard(makeTask(), 'main');
+  const own = toCard(makeTask({ timer: 12 }), 'main');
+  const look = toCard(makeTask({ timer: 12, flaggedDread: true }), 'main');
+  const smaller = { ...plain, seconds: FIRST_TIMER_SECONDS };
+  const cases: [string, RunCard, number, number][] = [
+    ['is as long as usual', plain, 15, 15],
+    ['is as long as its task says', own, 15, 12],
+    ['stays two minutes for a look', look, 15, 2],
+    ['is less than usual for a step that was made smaller', smaller, 15, 5],
+    ['is never more than usual for a step that was made smaller', smaller, 3, 3],
+  ];
+  for (const [what, card, usual, minutes] of cases) {
+    it(what, () => assert.equal(startSeconds(card, usual), minutes * 60));
+  }
 });
 
 describe('buildRun', () => {
@@ -255,7 +273,7 @@ describe('withTask', () => {
     assert.equal(card.seconds, LOOK_ONLY_SECONDS);
   });
 
-  it('never changes the length of the timer, also when the steps change', () => {
+  it('leaves a shorter timer as it is, also when the steps change', () => {
     assert.equal(withTask(smaller, makeTask({ step: 'Find the form.' })).seconds, LOOK_ONLY_SECONDS);
   });
 });

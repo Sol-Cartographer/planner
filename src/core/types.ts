@@ -52,6 +52,8 @@ export interface Task {
   due: Day | null;
   /** How often it comes back, in the words of its note: `every week`, `every 2 weeks`. Null for one that is done once. */
   comesBack: string | null;
+  /** How long Start runs on it, in minutes; null for as long as usual. */
+  timer: number | null;
   /** While set to a future day the task is "put away" and stays out of every list. */
   reviewOn: Day | null;
   /** Name of whoever the user is waiting on; such a task cannot be started. */
@@ -138,8 +140,8 @@ export interface RunCard {
   step: string;
   /** The place in `task.miniTasks` of the mini task the step stands for, so it can be ticked; null when it is not one. */
   miniIndex: number | null;
-  /** Length of the first timer, in seconds. */
-  seconds: number;
+  /** The most that Start runs on it, in seconds, where a look or a smaller step asks for less than usual; null otherwise. */
+  seconds: number | null;
   dreaded: boolean;
   /** When its task had last been done as the card was made. A later time in the note says that it was finished elsewhere since. */
   lastDone: Moment | null;

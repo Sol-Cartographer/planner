@@ -130,6 +130,8 @@ export interface Host {
   connectCalendar(): void;
   /** The part of a day that may be planned, as `HH:MM`. */
   planHours(): { from: string; until: string };
+  /** How long Start usually runs, in minutes. */
+  startMinutes(): number;
   /** The plugin's version; "Not now" to the tidy question is remembered against it. */
   version(): string;
   tidyConsent(): TidyConsent;

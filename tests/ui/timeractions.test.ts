@@ -17,6 +17,7 @@ import {
   SlowTimer,
   StubbornStore,
   URGENT,
+  edit,
   logged,
   minutesBeforeNoon,
   noteOf,
@@ -243,6 +244,37 @@ describe('Keep going', () => {
     await session.keepGoing(4, 'Second paragraph.');
     assert.equal(session.getState().phase, 'won');
     assert.equal(session.getState().problem, 'That could not be saved just now. Nothing was changed.');
+  });
+});
+
+describe('the length of a timer', () => {
+  for (const [what, timer, minutes] of [['it usually is', null, 15], ['its task says', 12, 12]] as const) {
+    it(`is what ${what}, and the app is told the seconds`, async () => {
+      const { session, handoffs, plugin } = await openSession({ tasks: [{ ...URGENT, timer }] });
+      plugin.startMinutes = 15;
+      session.start();
+      await settle();
+      assert.deepEqual([session.getState().timer?.total, handoffs], [minutes * 60, [minutes * 60]]);
+    });
+  }
+
+  it('stays as it began, whatever is changed while it runs', async () => {
+    const { session, store, clock, plugin } = await openSession({ tasks: [URGENT] });
+    session.start();
+    plugin.startMinutes = 15;
+    await edit(session, await noteOf(store, 'urgent'), { timer: 12 });
+    clock.advance(FIRST_TIMER_SECONDS);
+    session.tick();
+    await settle();
+    assert.equal(session.getState().phase, 'won');
+  });
+
+  it('does not change what a start pays', async () => {
+    const { session, plugin } = await openSession({ tasks: [URGENT] });
+    plugin.startMinutes = 180;
+    session.start();
+    await session.didIt();
+    assert.deepEqual(session.getState().reward, { timber: 1, stone: 0, reason: 'For starting' });
   });
 });
 

@@ -131,7 +131,8 @@ export abstract class CardActions extends TimerActions {
 
     // An assistant takes a while, and by now the person may have started or left this card.
     if (this.card?.task.id === card.task.id && this.state.phase === 'card') {
-      const smaller = { ...this.card, step, miniIndex: null, seconds };
+      // Some answers are longer than a look, which must not grow by asking for help.
+      const smaller = { ...this.card, step, miniIndex: null, seconds: Math.min(seconds, this.card.seconds ?? seconds) };
       const run = this.state.run.map((other) => (other === this.card ? smaller : other));
       this.set({ run, ...closing(asked, this.state), status: STATUS.smaller });
     }

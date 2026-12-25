@@ -23,6 +23,9 @@ export const PUT_AWAY_DAYS = 1;
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 480;
 
+/** The longest that Start can run: three hours. */
+export const MAX_TIMER_MINUTES = 180;
+
 /** The range of everything the person rates: how urgent a task is, how bad it will feel and how it felt. */
 export const MIN_RATING = 1;
 export const MAX_RATING = 10;
@@ -46,6 +49,11 @@ function trimmedOrNull(text: string | null | undefined): string | null {
  */
 export function cleanMinutes(value: unknown): number | null {
   return isFiniteNumber(value) ? roundWithin(value, MIN_MINUTES, MAX_MINUTES) : null;
+}
+
+/** The same for how long Start runs. */
+export function cleanTimer(value: unknown): number | null {
+  return isFiniteNumber(value) ? roundWithin(value, MIN_MINUTES, MAX_TIMER_MINUTES) : null;
 }
 
 /** The length the rules work with: the estimate, or the assumed length while there is none. */
@@ -77,6 +85,7 @@ export function newTask(draft: TaskDraft, id: string, today: Day): Task {
     miniTasks: miniTasksFrom(draft.miniTasks ?? []),
     due: draft.due ? parseDay(draft.due) : null,
     comesBack: null,
+    timer: null,
     reviewOn: null,
     waitingOn: trimmedOrNull(draft.waitingOn),
     created: today,
@@ -154,6 +163,7 @@ export interface TaskEdit {
   due: string;
   /** As in `Task`. */
   comesBack: string | null;
+  timer: number | null;
   minutes: number | null;
   urgency: number | null;
 }
@@ -169,6 +179,7 @@ export function editTask(task: Task, shown: Task, edit: TaskEdit, opened = shown
     step: typedOver(task.step, edit.step, shown.step, opened.step),
     due: edit.due.trim() === '' ? null : (parseDay(edit.due) ?? shown.due),
     comesBack: edit.comesBack,
+    timer: cleanTimer(edit.timer),
     minutes: cleanMinutes(edit.minutes),
     urgency: cleanRating(edit.urgency),
   };

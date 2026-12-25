@@ -25,6 +25,7 @@ describe('newNote', () => {
       'urgency:',
       'due:',
       'comes-back:',
+      'timer:',
       'review-on:',
       'waiting-on:',
       'created: 2026-12-01',

@@ -120,6 +120,8 @@ stays under `tasks/`.
   or `isDoneOn` (`src/core/rank.ts`).
 - A card that was dealt with stays in `state.run`, while its task may be away until it comes back, or open again with a
   second card. The open tasks that are on no card are `awayFromRun` (`src/ui/returning.ts`).
+- A card's `seconds` is null unless it asks for less than usual. How long Start runs on it is `session.startSeconds(card)`, which
+  is asked for each time and kept nowhere, so that a change in the settings or in the task's `timer` counts at once.
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in
   `base.css` is deliberately weak (`:where`) so component classes can restyle. A rule for the background or the shadow of a

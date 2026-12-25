@@ -31,6 +31,7 @@ export function createHost(app: PhoneApp, { isDark, version }: Pick<PhoneAppOpti
     calendarConnected: () => app.settings.showsCalendar,
     connectCalendar: () => void app.connectCalendar(),
     planHours: () => ({ from: app.settings.dayStart, until: app.settings.hardStop }),
+    startMinutes: () => app.settings.startMinutes,
     version: () => version,
     tidyConsent: () => app.settings.tidy,
     saveTidyConsent: (tidy) => app.changeSettings({ tidy }),

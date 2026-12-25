@@ -109,6 +109,18 @@ describe('the page of the app', () => {
   });
 });
 
+for (const [typed, minutes] of [['12', 12], ['', 5]] as const) {
+  it(`Start runs ${minutes} minutes once “${typed}” is typed in the settings, and the card says so at once`, async () => {
+    const phone = new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' }));
+    phone.settings = JSON.stringify({ startMinutes: 30 });
+    const { press, type, text } = await show(phone);
+    for (const words of ['Look', 'More settings']) await press(words);
+    await type('Another number of minutes', typed);
+    assert.match(text(), new RegExp(`Start${minutes} minutes, then you may stop`));
+    assert.equal(settingsFrom(phone.settings).startMinutes, minutes);
+  });
+}
+
 describe('where there is no Obsidian', () => {
   const showSentTask = (layout: LayoutId = 'instrument') => {
     const phone = new PretendPhone(new MemoryFiles({ 'tasks/Check the lease.md': '---\nsource: Projects/Flat.md\n---\n' }));

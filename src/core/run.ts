@@ -13,8 +13,9 @@ import type { Day, Energy, RunCard, Task } from './types.ts';
 /** How many tasks a run holds at each energy level. */
 export const RUN_SIZE: Record<Energy, number> = { low: 1, normal: 2, strong: 3 };
 
-/** Length of the first timer on a task: five minutes, short enough to agree to. */
-export const FIRST_TIMER_SECONDS = 300;
+/** How long Start runs unless the person says otherwise: five minutes, short enough to agree to. */
+export const FIRST_TIMER_MINUTES = 5;
+export const FIRST_TIMER_SECONDS = FIRST_TIMER_MINUTES * 60;
 
 /** Length of the timer when the only job is to look at the task. */
 export const LOOK_ONLY_SECONDS = 120;
@@ -39,10 +40,16 @@ export function toCard(task: Task, role: RunCard['role']): RunCard {
     task,
     role,
     ...cardStep(task),
-    seconds: isUntouchedDread(task) ? LOOK_ONLY_SECONDS : FIRST_TIMER_SECONDS,
+    seconds: isUntouchedDread(task) ? LOOK_ONLY_SECONDS : null,
     dreaded: isDreaded(task),
     lastDone: task.lastDone,
   };
+}
+
+/** How long Start runs on a card, in seconds. `usual` is how many minutes it runs where the task says nothing else. */
+export function startSeconds({ task, seconds }: RunCard, usual: number): number {
+  const wanted = (task.timer ?? usual) * 60;
+  return Math.min(wanted, seconds ?? wanted);
 }
 
 /** Whether two copies of a task ask for the same steps. Remarks under a mini task are not steps. */
@@ -53,7 +60,7 @@ function sameSteps(one: Task, other: Task): boolean {
 
 /**
  * The card with the newest copy of its task. The step is drawn again only when the steps themselves
- * changed, so one that "I'm stuck" made smaller survives everything else. The timer's length stays.
+ * changed, so one that "I'm stuck" made smaller survives everything else. A shorter timer stays.
  */
 export function withTask(card: RunCard, task: Task): RunCard {
   const step = sameSteps(card.task, task) ? {} : cardStep(task);

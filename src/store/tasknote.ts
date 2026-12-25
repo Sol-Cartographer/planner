@@ -6,7 +6,7 @@
  */
 
 import { howOften } from '../core/comingback.ts';
-import { DEFAULT_STEP, cleanMinutes, cleanRating } from '../core/tasks.ts';
+import { DEFAULT_STEP, cleanMinutes, cleanRating, cleanTimer } from '../core/tasks.ts';
 import type { Day, Task } from '../core/types.ts';
 import { readCount, readDay, readMoment, readNumber, readText } from './fieldvalues.ts';
 import { lineBreakOf, readNote, withBody, withFields } from './frontmatter.ts';
@@ -40,6 +40,7 @@ export function fieldsOf(task: Task): Fields {
     urgency: task.urgency,
     due: task.due,
     'comes-back': task.comesBack,
+    timer: task.timer,
     'review-on': task.reviewOn,
     'waiting-on': task.waitingOn,
     created: task.created,
@@ -98,6 +99,7 @@ export function noteToTask(id: string, fields: Fields, body: string, today: Day)
     miniTasks,
     due: readDay(fields['due']),
     comesBack: howOften(readText(fields['comes-back']) ?? ''),
+    timer: cleanTimer(readNumber(fields['timer'])),
     reviewOn: readDay(fields['review-on']),
     waitingOn: readText(fields['waiting-on']),
     created: readDay(fields['created']) ?? today,

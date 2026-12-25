@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
-import type { Block } from '../../src/core/types.ts';
+import type { Block, Task } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
   OPENED_TODAY,
@@ -216,6 +216,21 @@ describe('“I’m stuck”', () => {
     assert.equal(session.card?.dreaded, true);
     assert.equal((await noteOf(store, 'urgent')).flaggedDread, true);
   });
+
+  const lengths: [string, Partial<Task>, number, number][] = [
+    ['five minutes at most', {}, 15, 5],
+    ['less where Start usually runs shorter', {}, 3, 3],
+    ['less where Start runs shorter on this task', { timer: 2 }, 15, 2],
+    ['no more than the two minutes of a card that was only a look', { flaggedDread: true }, 15, 2],
+  ];
+  for (const [what, fields, usual, minutes] of lengths) {
+    it(`gives a smaller step ${what}`, async () => {
+      const { session, plugin } = await openSession({ tasks: [{ ...URGENT, ...fields }] });
+      plugin.startMinutes = usual;
+      await session.stuck('tooBig');
+      assert.equal(session.startSeconds(session.card!), minutes * 60);
+    });
+  }
 
   it('“no energy” lowers the day’s energy', async () => {
     const { session } = await openSession({ tasks: [URGENT] });

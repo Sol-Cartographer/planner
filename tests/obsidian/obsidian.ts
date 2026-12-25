@@ -240,6 +240,8 @@ export class Setting {
   private about: string | Words = '';
   typed = '';
   type: (value: string) => void = () => undefined;
+  /** Takes the keyboard out of the field. */
+  leave: () => void = () => undefined;
   press: () => unknown = () => undefined;
 
   constructor() {
@@ -266,7 +268,12 @@ export class Setting {
 
   addText(build: (field: unknown) => void): this {
     const field = {
-      inputEl: { addEventListener: () => undefined, focus: () => undefined },
+      inputEl: {
+        addEventListener: (name: string, hear: () => void) => {
+          if (name === 'blur') this.leave = hear;
+        },
+        focus: () => undefined,
+      },
       addOptions: () => field,
       setPlaceholder: () => field,
       setValue: (value: string) => ((this.typed = value), field),

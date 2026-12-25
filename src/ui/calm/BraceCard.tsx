@@ -200,12 +200,11 @@ function PrimaryKey({ model }: { model: CalmModel }) {
 }
 
 function keyWords(model: CalmModel): { label: string; hint: string } {
-  const { card, primary, clock } = model;
+  const { session, card, primary, clock } = model;
   // The time left takes the place of the hint, so the countdown is read where the press is.
   if (primary.kind === 'didIt' && clock !== null) return { label: primary.label, hint: clock };
-  // The length is read from the card, so the key can never promise a different timer from the one that runs.
   if (primary.kind === 'start' && card && isOnlyALook(card)) {
-    return { label: `Just look for ${minutesText(card.seconds)}`, hint: ONLY_A_LOOK_HINT };
+    return { label: `Just look for ${minutesText(session.startSeconds(card))}`, hint: ONLY_A_LOOK_HINT };
   }
   return primary;
 }

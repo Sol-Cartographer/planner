@@ -7,7 +7,7 @@ import type { CalmModel } from './model.ts';
 
 /**
  * Cove (Astra): a paper boat waits at a jetty with the island across the
- * water. Starting sends it over, so five minutes has somewhere to arrive, and
+ * water. Starting sends it over, so the time has somewhere to arrive, and
  * the countdown sits quietly in the status row instead of leading the screen.
  * With the progress line switched off the boat waits at the jetty: the water
  * is the card's picture and stays, but nothing in it measures the time.

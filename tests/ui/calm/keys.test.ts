@@ -4,7 +4,18 @@ import { describe, it } from 'node:test';
 import { newSavedTimer } from '../../../src/core/timer.ts';
 import type { MiniTask, Task } from '../../../src/core/types.ts';
 import type { LayoutId } from '../../../src/settings.ts';
-import { ASKED, KEEP_GOING, finishAction, keyMeaning, offersKeepGoing, offersNotYet, primaryKind, smallKeys, takesPress } from '../../../src/ui/calm/keys.ts';
+import {
+  ASKED,
+  KEEP_GOING,
+  finishAction,
+  keyMeaning,
+  offersKeepGoing,
+  offersNotYet,
+  primaryAction,
+  primaryKind,
+  smallKeys,
+  takesPress,
+} from '../../../src/ui/calm/keys.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY } from '../../helpers.ts';
 import { LATER, PACKING, QUICK, URGENT, openSession as open } from '../sessions.ts';
@@ -235,6 +246,14 @@ describe('“Not yet” as a key beside the large one', () => {
     await no.notYet();
     assert.equal(offered(no), false);
   });
+});
+
+it('the words under Start say how long it runs, and follow a change at once', async () => {
+  const { session, plugin } = await open({ tasks: [URGENT] });
+  const hint = () => primaryAction(session.getState(), session, session.card, null, '').hint;
+  assert.equal(hint(), '5 minutes, then you may stop');
+  plugin.startMinutes = 15;
+  assert.equal(hint(), '15 minutes, then you may stop');
 });
 
 describe('the large key while a thought is being typed', () => {

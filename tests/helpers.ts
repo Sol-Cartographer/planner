@@ -18,6 +18,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     miniTasks: [],
     due: null,
     comesBack: null,
+    timer: null,
     reviewOn: null,
     waitingOn: null,
     created: '2026-12-01',

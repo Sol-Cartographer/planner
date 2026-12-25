@@ -96,10 +96,10 @@
 
     .instrument__start,
     .cove__start {
-      padding-inline: 10px;
+      padding-inline: 8px;
 
       > .focus-legend {
-        letter-spacing: 0.02em;
+        letter-spacing: 0;
       }
     }
   }
@@ -110,8 +110,13 @@
       line-height: 1.2;
     }
 
+    /* A timer can run for three hours, and 180:00 must not break. */
     .instrument .focus-face__clock[data-form='digits'] {
-      font-size: 44px;
+      font-size: 40px;
+    }
+
+    .folio .focus-face__clock[data-form='digits'] {
+      font-size: 50px;
     }
 
     /* The name, and under it the switch as wide as the pane. */
