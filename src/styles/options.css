@@ -1,5 +1,5 @@
 /*
- * The two choices that cut across every design: button shape and font.
+ * The choices that cut across every design: text size, button shape and font.
  *
  * Each is switched on by an attribute on the root, present only when the user
  * has chosen something other than "as designed". These rules use !important
@@ -11,6 +11,20 @@
  * a pressable thing of its own (Folio's primary bar) is named here, and so is
  * the one place where a shared key is not a body at all (Folio's ruled strip).
  */
+
+/* Everything grows together, and the pane counts as that much narrower, so each design makes room as it does in a sidebar. */
+.focus[data-size] {
+  zoom: var(--size);
+
+  /* Safari counts the zoom twice in `cqb`, which would push Start below the first screen, so here the spread is measured in per cent. */
+  .folio {
+    height: 100%;
+  }
+
+  .folio__spread {
+    min-height: calc(100% - var(--peek));
+  }
+}
 
 .focus[data-shape] {
   .focus-key,

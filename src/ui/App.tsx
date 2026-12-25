@@ -14,7 +14,6 @@ import { Full } from './Full.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import type { FocusSession, Mode } from './session.ts';
-import { UNKNOWN_SURROUNDINGS } from './surroundings.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 
 /**
@@ -24,7 +23,7 @@ import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 export function App({ session, hardStop }: { session: FocusSession; hardStop: string }) {
   const model = useCalm(session, hardStop);
   const { state } = model;
-  const { attributes, style } = appearance(state.look, UNKNOWN_SURROUNDINGS);
+  const { attributes, style } = appearance(state.look, session.surroundings);
   const scroller = useScrollerAtTopOf(state.mode);
   const tidyOffer = session.tidyQuestion;
 
@@ -71,9 +70,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
         />
       )}
 
-      {state.sheet === 'look' && (
-        <LookSheet look={state.look} onChange={(look) => session.setLook(look)} onClose={() => session.closeSheet()} />
-      )}
+      {state.sheet === 'look' && <LookSheet session={session} look={state.look} />}
     </div>
   );
 }
