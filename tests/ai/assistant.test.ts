@@ -101,12 +101,12 @@ describe('toTaskDrafts', () => {
     assert.equal(draft?.waitingOn, null);
   });
 
-  it('brings minutes into the range of 5 to 480 and rounds them', () => {
+  it('brings minutes into the range of 1 to 480 and rounds them', () => {
     const minutesFor = (minutes: unknown): number | null | undefined =>
       toTaskDrafts([{ title: 'Pay rent', minutes }])[0]?.minutes;
 
-    assert.equal(minutesFor(1), 5);
-    assert.equal(minutesFor(-30), 5);
+    assert.equal(minutesFor(0), 1);
+    assert.equal(minutesFor(-30), 1);
     assert.equal(minutesFor(12.6), 13);
     assert.equal(minutesFor(480), 480);
     assert.equal(minutesFor(10_000), 480);
@@ -242,7 +242,7 @@ describe('sortThoughts', () => {
     assert.match(system, /Never invent a deadline/);
     assert.match(system, /under two minutes/);
     assert.match(system, /at most 80 characters/);
-    assert.match(system, /from 5 to 480/);
+    assert.match(system, /from 1 to 480/);
     assert.match(system, /plain and kind/);
     assert.match(system, /Never guilt-inducing/);
     assert.ok(!system.includes('xylophone'));

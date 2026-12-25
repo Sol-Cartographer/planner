@@ -115,6 +115,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   "0 of 5", which reads as a score.
 - **A length nobody gave is never shown.** The rules assume 25 minutes for a task without one, but
   the card says nothing, or asks; a guess of Focus's own is not put in the person's mouth.
+- **Any length can be typed, from one minute to eight hours** (owner, 25 Dec 2026). The medicine takes a minute, and
+  five would not be what was said. The keys offer only a few, so that there is little to choose from. What Focus lays
+  out by itself keeps its steps of five minutes.
 - **A block of time is a plan and not a promise** (owner, 24 Dec 2026; replaces "a day laid out in
   time blocks: left out on purpose"). The old reason stands, that back-to-back plans fail by
   mid-morning and a failed plan is held against oneself, so: ten minutes are left free around

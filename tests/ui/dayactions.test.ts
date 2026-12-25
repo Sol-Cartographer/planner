@@ -122,9 +122,9 @@ describe('planning a task', () => {
 
   it('is never refused for lack of room, and any length is brought into range', async () => {
     const { session, store } = await openSession({ tasks: TASKS, blocks: [block('urgent', '14:00')] });
-    await session.day.plan('later', { day: TODAY, time: '14:00', minutes: 1 });
+    await session.day.plan('later', { day: TODAY, time: '14:00', minutes: 0 });
     await session.day.plan('quick', { day: TODAY, time: '14:00', minutes: Number.NaN });
-    assert.deepEqual(await planOf(store), ['14:00 15 quick', '14:00 30 urgent', '14:00 5 later']);
+    assert.deepEqual(await planOf(store), ['14:00 1 later', '14:00 15 quick', '14:00 30 urgent']);
   });
 
   it('plans once when it is pressed twice', async () => {

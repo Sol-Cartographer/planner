@@ -54,4 +54,58 @@
     grid-template-columns: repeat(auto-fit, minmax(var(--least), 1fr));
     grid-auto-flow: row;
   }
+
+  /*
+   * The usual numbers of minutes, and beside them a field for any other. Their names are short, so on a phone they stand in
+   * one row. It counts how wide this group is and not the pane, because on a wide Day it stands in a narrow column.
+   */
+  .focus-minutes {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .focus-minutes > .focus-choices {
+    flex: 1 1 150px;
+  }
+
+  @container (min-width: 320px) {
+    .focus-minutes > .focus-choices {
+      grid-template-columns: none;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+    }
+  }
+
+  .focus-minutes__other {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    /* Three digits and the caret. */
+    width: 82px;
+    padding: 0 11px;
+    cursor: text;
+  }
+
+  /* It lies in the field and is none itself. Obsidian would give it a colour under the pointer and a ring of its own. */
+  .focus-minutes__other > input {
+    flex: 1;
+    min-width: 0;
+    outline: none;
+    background: none;
+    box-shadow: none;
+    text-align: right;
+  }
+
+  .focus-minutes__other > span {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .focus-minutes__other:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
 }

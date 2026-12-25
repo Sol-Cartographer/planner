@@ -3,13 +3,17 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 
-import { spanText } from '../core/anchor.ts';
+import { cleanMinutes } from '../core/tasks.ts';
 import type { Day } from '../core/types.ts';
 import { Choices, Group } from './choices.tsx';
-import { calendarDays, dayName, lengthChoices, lengthName } from './dayformat.ts';
+import { calendarDays, dayName } from './dayformat.ts';
+import { MinutesChoice } from './MinutesChoice.tsx';
 
 /** How many days are offered before "Another day" brings the rest. */
 const FIRST_DAYS = 4;
+
+/** The lengths offered for what has a time, in minutes. */
+const DAY_LENGTHS = [15, 30, 45, 60, 90];
 
 export function DayChoice({ chosen, today, onChoose }: { chosen: Day; today: Day; onChoose: (day: Day) => void }) {
   const days = calendarDays(today);
@@ -34,16 +38,20 @@ export function DayChoice({ chosen, today, onChoose }: { chosen: Day; today: Day
 
 export function LengthChoice({
   label = 'How long',
+  lengths = DAY_LENGTHS,
   chosen,
   onChoose,
+  onType,
 }: {
   label?: string;
+  lengths?: readonly number[];
   chosen: number | null;
   onChoose: (minutes: number) => void;
+  onType: (minutes: number | null) => void;
 }) {
   return (
     <Group label={label}>
-      <Choices options={lengthChoices(chosen)} chosen={chosen} name={lengthName} said={spanText} least={45} onChoose={onChoose} />
+      <MinutesChoice options={lengths} chosen={chosen} clean={cleanMinutes} onChoose={onChoose} onType={onType} />
     </Group>
   );
 }

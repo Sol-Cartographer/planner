@@ -10,6 +10,9 @@ import { OPENED_TODAY, PACKING, SlowStore, noteOf, openSession, settle } from '.
 
 export const PAUSE_MS = 400;
 
+/** The field beside the keys for the usual lengths. */
+export const OTHER_MINUTES = 'Another number of minutes';
+
 const CALL = makeTask({ id: 'call', title: 'Call mum', minutes: 45, pickUp: 'Page one.' });
 export const BLOCK: Block = { day: TODAY, time: '14:00', minutes: 30, taskId: 'call' };
 
@@ -50,6 +53,14 @@ export const BLOCK_SHEET: Place = {
   field: 'focus-block-time',
   typed: ['15:00', '16:00', '16:30'],
   inNotes: async (store) => (await store.loadBlocks(TODAY, TODAY))[0]?.time,
+};
+
+/** The same sheet, where the length of the block is typed. */
+export const BLOCK_LENGTH: Place = {
+  open: BLOCK_SHEET.open,
+  field: OTHER_MINUTES,
+  typed: ['4', '40', '400'],
+  inNotes: async (store) => String((await store.loadBlocks(TODAY, TODAY))[0]?.minutes),
 };
 
 beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));

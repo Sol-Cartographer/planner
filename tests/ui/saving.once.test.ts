@@ -102,16 +102,6 @@ describe('what is typed in the pencil', () => {
     await reopen();
     assert.equal(screen.field('focus-edit-due').value, '2026-12-31');
   });
-
-  it('leaves the lengths to choose from as they were', async () => {
-    const { store, screen, drawAgain } = await openAt(PENCIL);
-    await screen.press('30 min');
-    await pause();
-    await drawAgain();
-    await screen.press('45 min');
-    await pause();
-    assert.equal((await noteOf(store, 'call')).minutes, 45);
-  });
 });
 
 describe('a block that is moved more than once before its sheet closes', () => {

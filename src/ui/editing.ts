@@ -5,15 +5,11 @@ import { isUntouchedDread } from '../core/rank.ts';
 import type { TaskEdit } from '../core/tasks.ts';
 import type { Day, Task } from '../core/types.ts';
 
-const LENGTHS = [5, 15, 30, 60, 120, 240];
+/** The lengths offered for a task, in minutes. */
+export const TASK_LENGTHS = [5, 15, 30, 60, 120, 240];
+
 /** How often a task can come back by one press. The first is never. */
 const RHYTHMS = [null, 'every day', 'every week', 'every 2 weeks', 'every month'];
-
-/** The lengths to choose from. One the task has already stands among them, whatever it is. */
-export function lengthsFor({ minutes }: Task): number[] {
-  if (minutes === null || LENGTHS.includes(minutes)) return LENGTHS;
-  return [...LENGTHS, minutes].sort((a, b) => a - b);
-}
 
 /** How often it can come back, with what its note says among them. */
 export function rhythmsFor({ comesBack }: Task): Array<string | null> {

@@ -8,7 +8,6 @@ import {
   calendarDays,
   dayName,
   daySentence,
-  lengthChoices,
   lengthName,
   lengthOfRow,
   longDate,
@@ -63,12 +62,6 @@ describe('lengths', () => {
   for (const [minutes, name] of names) {
     it(`put ${minutes} minutes on a key as ${name}`, () => assert.equal(lengthName(minutes), name));
   }
-
-  it('hold the one chosen among the others, in order', () => {
-    assert.deepEqual(lengthChoices(null), [15, 30, 45, 60, 90]);
-    assert.deepEqual(lengthChoices(30), [15, 30, 45, 60, 90]);
-    assert.deepEqual(lengthChoices(25), [15, 25, 30, 45, 60, 90]);
-  });
 
   it('give a planned time its end', () => {
     assert.equal(slotText({ day: TODAY, time: '14:00', minutes: 45 }, TODAY), 'Today, 14:00 to 14:45');

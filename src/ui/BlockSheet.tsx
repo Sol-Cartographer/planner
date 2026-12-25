@@ -40,7 +40,13 @@ export function BlockSheet({ block, session }: { block: Block; session: FocusSes
           )}
         </div>
         <TimeField id="focus-block-time" label="Start" time={chosen.time} onChange={(time) => choose({ time })} />
-        {look.parts.length && <LengthChoice chosen={chosen.minutes} onChoose={(minutes) => choose({ minutes })} />}
+        {look.parts.length && (
+          <LengthChoice
+            chosen={chosen.minutes}
+            onChoose={(minutes) => choose({ minutes })}
+            onType={(minutes) => choose({ minutes: minutes ?? opened.minutes })}
+          />
+        )}
         <DayChoice chosen={chosen.day} today={today} onChoose={(day) => choose({ day })} />
         <p class="focus-edit__let-go">
           <button type="button" class="focus-link" onClick={() => void takeOff()}>

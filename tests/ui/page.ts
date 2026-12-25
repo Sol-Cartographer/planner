@@ -31,6 +31,7 @@ export class TestElement extends EventTarget {
   readonly oninput = null;
   readonly onsubmit = null;
   readonly onfocus = null;
+  readonly onblur = null;
   private readonly page: TestPage;
   private words = '';
 
@@ -106,7 +107,10 @@ export class TestElement extends EventTarget {
   }
 
   focus(): void {
-    this.ownerDocument.activeElement = this;
+    const page = this.ownerDocument;
+    const before = page.activeElement;
+    page.activeElement = this;
+    if (before !== this) before.dispatchEvent(new Event('blur'));
     this.dispatchEvent(new Event('focus'));
   }
 

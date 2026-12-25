@@ -9,9 +9,6 @@ import type { Day, Task } from '../core/types.ts';
 import type { Slot } from './dayactions.ts';
 import { progressText } from './format.ts';
 
-/** The lengths offered for a block, in minutes. */
-const LENGTHS = [15, 30, 45, 60, 90];
-
 /** The least a thumb needs, in pixels. */
 const LEAST_HEIGHT = 44;
 const GROWTH = 5;
@@ -37,12 +34,6 @@ export function longDate(day: Day): string {
 /** A length on a key: `45`, `1 h`, `1 h 30`. */
 export function lengthName(minutes: number): string {
   return spanText(minutes).replace(' min', '');
-}
-
-/** The lengths to choose from, with the one chosen among them whatever it is. */
-export function lengthChoices(chosen: number | null): number[] {
-  const others = LENGTHS.filter((minutes) => minutes !== chosen);
-  return chosen === null ? others : [...others, chosen].sort((a, b) => a - b);
 }
 
 /** `Today, 14:00 to 14:45`. */

@@ -41,7 +41,12 @@ export function AddAppointment({ day, today, session }: { day: Day; today: Day; 
         }}
       />
       <TimeField id="focus-day-time" label={`When ${whenWords(day, today)}`} time={time} required onChange={setTime} />
-      <LengthChoice label="How long, if you like" chosen={minutes} onChoose={(chosen) => setMinutes(chosen === minutes ? null : chosen)} />
+      <LengthChoice
+        label="How long, if you like"
+        chosen={minutes}
+        onChoose={(chosen) => setMinutes(chosen === minutes ? null : chosen)}
+        onType={setMinutes}
+      />
       <button type="submit" class="focus-key">
         Add it
       </button>

@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { TestElement } from './page.ts';
-import { BLOCK_SHEET, OPEN_MINI, PAUSE_MS, PENCIL, WIN, openAt, pause } from './typing.ts';
+import { BLOCK_LENGTH, BLOCK_SHEET, OPEN_MINI, PAUSE_MS, PENCIL, WIN, openAt, pause } from './typing.ts';
 import type { Place } from './typing.ts';
 
 const SHEETS: [string, Place][] = [
   ['in the pencil', PENCIL],
   ['in an open mini task', OPEN_MINI],
   ['in the sheet of a block', BLOCK_SHEET],
+  ['as the length of a block', BLOCK_LENGTH],
 ];
 
 /** Counts how often something is written into a field. In a browser the cursor jumps to the end each time. */

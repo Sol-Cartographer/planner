@@ -19,8 +19,8 @@ export { DEFAULT_STEP };
 /** How long "put away" hides a task before it is shown again. */
 export const PUT_AWAY_DAYS = 1;
 
-/** The range of a task estimate: five minutes to eight hours. */
-export const MIN_MINUTES = 5;
+/** The range of a length: one minute to eight hours. */
+export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 480;
 
 /** The range of everything the person rates: how urgent a task is, how bad it will feel and how it felt. */
@@ -41,7 +41,7 @@ function trimmedOrNull(text: string | null | undefined): string | null {
 }
 
 /**
- * A usable estimate: a whole number of minutes within the allowed range, or null when the value
+ * A usable length: a whole number of minutes within the allowed range, or null when the value
  * is not a number, which means nobody has said.
  */
 export function cleanMinutes(value: unknown): number | null {

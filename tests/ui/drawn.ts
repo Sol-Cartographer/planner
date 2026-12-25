@@ -42,6 +42,7 @@ export function handsOn(within: TestElement) {
 
   return {
     field,
+    key,
     type: async (name: string, text: string) => {
       const typedIn = field(name);
       typedIn.focus();

@@ -55,7 +55,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 - **Done today:** what you finished today, and when, for when you wonder whether you took your pills already. Something
   finished by mistake can be opened again there, or taken back at once with Undo.
 - **How urgent, how long, when due:** urgency goes from 1 to 10, with words beside each number, and a
-  length can be given or left out. Nothing has to be filled in: Focus also goes by dates and age.
+  length can be given, down to a minute, or left out. Nothing has to be filled in: Focus also goes by dates and age.
 - **Day:** two weeks of what has a time, what is planned and what is free. Tap free time to choose
   something for it, or let Focus plan the day and lay it out again when it went another way. A block
   that went by is never called missed.

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'preact/hooks';
 
-import { spanText } from '../core/anchor.ts';
 import { MAX_RATING, editTask } from '../core/tasks.ts';
 import type { Task } from '../core/types.ts';
 import { urgencyWords } from '../core/urgency.ts';
 import { Choices, Group } from './choices.tsx';
-import { changedFields, comesBackRule, fieldsOf, lengthsFor, rhythmsFor, showsOwnStep } from './editing.ts';
+import { LengthChoice } from './dayparts.tsx';
+import { TASK_LENGTHS, changedFields, comesBackRule, fieldsOf, rhythmsFor, showsOwnStep } from './editing.ts';
 import { comesBackText, progressText } from './format.ts';
 import { Section } from './lookcontrols.tsx';
 import { BottomSheet } from './parts.tsx';
@@ -23,7 +23,7 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
   const { id } = task;
   const { look, today } = session.getState();
   const { parts } = look;
-  // What is left blank goes back to this, and the lengths to choose from stay the same while one chooses.
+  // What is left blank goes back to this, and what the note says stands among the choices while one chooses.
   const opened = useRef(task).current;
   const [edit, setEdit] = useState<TaskEdit>(() => ({ ...fieldsOf(task), ...takeUnsaved<Partial<TaskEdit>>(`card ${id}`) }));
   const change = (part: Partial<TaskEdit>) => setEdit((now) => ({ ...now, ...part }));
@@ -72,14 +72,13 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
           </Group>
         )}
         {parts.length && (
-          <Group label="About how long">
-            <Choices
-              options={lengthsFor(opened)}
-              chosen={edit.minutes}
-              name={spanText}
-              onChoose={(minutes) => change({ minutes: minutes === edit.minutes ? null : minutes })}
-            />
-          </Group>
+          <LengthChoice
+            label="About how long"
+            lengths={TASK_LENGTHS}
+            chosen={edit.minutes}
+            onChoose={(minutes) => change({ minutes: minutes === edit.minutes ? null : minutes })}
+            onType={(minutes) => change({ minutes })}
+          />
         )}
 
         <div class="focus-field">

@@ -2,20 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { Task } from '../../src/core/types.ts';
-import { changedFields, comesBackRule, fieldsOf, lengthsFor, rhythmsFor, showsOwnStep } from '../../src/ui/editing.ts';
+import { changedFields, comesBackRule, fieldsOf, rhythmsFor, showsOwnStep } from '../../src/ui/editing.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-
-describe('the lengths to choose from', () => {
-  const usual = [5, 15, 30, 60, 120, 240];
-  const cases: [string, number | null, number[]][] = [
-    ['are the usual six when nobody has said', null, usual],
-    ['are the usual six when the task has one of them', 60, usual],
-    ['have a length of the task’s own among them', 25, [5, 15, 25, 30, 60, 120, 240]],
-  ];
-  for (const [what, minutes, lengths] of cases) {
-    it(what, () => assert.deepEqual(lengthsFor(makeTask({ minutes })), lengths));
-  }
-});
 
 describe('how often a task can come back', () => {
   const usual = [null, 'every day', 'every week', 'every 2 weeks', 'every month'];

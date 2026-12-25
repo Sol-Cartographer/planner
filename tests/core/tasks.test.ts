@@ -32,11 +32,11 @@ describe('cleanMinutes', () => {
     assert.equal(cleanMinutes(24.6), 25);
   });
 
-  it('keeps the estimate between five minutes and eight hours', () => {
-    assert.equal(cleanMinutes(2), MIN_MINUTES);
+  it('keeps the length between one minute and eight hours', () => {
+    assert.equal(cleanMinutes(0), MIN_MINUTES);
     assert.equal(cleanMinutes(-30), MIN_MINUTES);
     assert.equal(cleanMinutes(1000), MAX_MINUTES);
-    assert.equal(cleanMinutes(MIN_MINUTES), 5);
+    assert.equal(cleanMinutes(MIN_MINUTES), 1);
     assert.equal(cleanMinutes(MAX_MINUTES), 480);
   });
 
@@ -133,7 +133,7 @@ describe('newTask', () => {
 
   it('rounds the estimate and keeps it in range', () => {
     assert.equal(newTask({ title: 'A', minutes: 24.6 }, 'A', TODAY).minutes, 25);
-    assert.equal(newTask({ title: 'A', minutes: 1 }, 'A', TODAY).minutes, MIN_MINUTES);
+    assert.equal(newTask({ title: 'A', minutes: 0 }, 'A', TODAY).minutes, MIN_MINUTES);
     assert.equal(newTask({ title: 'A', minutes: 9000 }, 'A', TODAY).minutes, MAX_MINUTES);
     assert.equal(newTask({ title: 'A', minutes: Number.NaN }, 'A', TODAY).minutes, null);
     assert.equal(newTask({ title: 'A', minutes: null }, 'A', TODAY).minutes, null);
@@ -295,7 +295,7 @@ describe('editTask', () => {
     ['a due date', { due: '2026-12-5' }, { due: '2026-12-05' }],
     ['no due date', { due: '' }, { due: null }],
     ['how often it comes back', { comesBack: 'every week' }, { comesBack: 'every week' }],
-    ['a length, brought into range', { minutes: 2 }, { minutes: MIN_MINUTES }],
+    ['a length, brought into range', { minutes: 0 }, { minutes: MIN_MINUTES }],
     ['no length', { minutes: null }, { minutes: null }],
     ['a rating', { urgency: 9 }, { urgency: 9 }],
     ['no rating', { urgency: null }, { urgency: null }],

@@ -230,8 +230,8 @@ describe('noteToTask', () => {
   });
 
   it('brings a number saved as text back into range like any other', () => {
-    const task = noteToTask('A', { minutes: '2', urgency: '12', deferrals: '-1' }, '', TODAY);
-    assert.equal(task.minutes, 5);
+    const task = noteToTask('A', { minutes: '0', urgency: '12', deferrals: '-1' }, '', TODAY);
+    assert.equal(task.minutes, 1);
     assert.equal(task.urgency, 10);
     assert.equal(task.deferrals, 0);
   });
