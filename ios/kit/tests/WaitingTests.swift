@@ -30,6 +30,13 @@ struct WaitingTests {
     #expect(try await text == nil)
   }
 
+  @Test func `a note that someone has open is read with what they had not saved yet`() async throws {
+    try room.write("a.md", "old")
+    let editor = Editor(of: room.at("a.md"), unsaved: "theirs")
+    defer { NSFileCoordinator.removeFilePresenter(editor) }
+    #expect(try await notes.read("a.md", Deadline()) == "theirs")
+  }
+
   @Test func `a swap that ran out of time while it waited writes nothing afterwards`() async throws {
     try room.write("a.md", "old")
     let other = try await OtherWriter(room, "a.md")
@@ -96,5 +103,24 @@ final class OtherWriter: Sendable {
     try? await Task.sleep(for: .milliseconds(100))
     self.lastStep.withLock { $0 = lastStep }
     isToFinish.signal()
+  }
+}
+
+/// Somebody else who has a note open, and saves it only when asked to.
+private final class Editor: NSObject, NSFilePresenter, Sendable {
+  let presentedItemURL: URL?
+  let presentedItemOperationQueue = OperationQueue()
+  private let unsaved: String
+
+  init(of note: URL, unsaved: String) {
+    presentedItemURL = note
+    self.unsaved = unsaved
+    super.init()
+    NSFileCoordinator.addFilePresenter(self)
+  }
+
+  func savePresentedItemChanges(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
+    try? Data(unsaved.utf8).write(to: presentedItemURL!)
+    completionHandler(nil)
   }
 }

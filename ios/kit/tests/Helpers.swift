@@ -13,7 +13,8 @@ final class Room: Sendable {
   deinit { try? FileManager.default.removeItem(at: url) }
 
   func at(_ path: String) -> URL { url.appending(path: path) }
-  func text(_ path: String) -> String? { try? String(contentsOf: at(path), encoding: .utf8) }
+  /// All that is in a file, a byte-order mark too.
+  func text(_ path: String) -> String? { (try? Data(contentsOf: at(path))).map { String(decoding: $0, as: UTF8.self) } }
   func remove(_ path: String) throws { try FileManager.default.removeItem(at: at(path)) }
 
   /// Writes a file as anyone else would, not Focus.

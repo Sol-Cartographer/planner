@@ -57,6 +57,17 @@ struct NotesTests {
     await #expect(throws: (any Error).self) { try await notes.read("a.md", Deadline()) }
   }
 
+  @Test func `a byte-order mark at the beginning of a note does not reach the page`() async throws {
+    try room.write("a.md", "\u{FEFF}text")
+    #expect(try await notes.read("a.md", Deadline()) == "text")
+  }
+
+  @Test func `a byte-order mark stays when its note is rewritten`() async throws {
+    try room.write("a.md", "\u{FEFF}old")
+    #expect(try await notes.swap("a.md", was: "old", now: "new", Deadline()) == .done)
+    #expect(room.text("a.md") == "\u{FEFF}new")
+  }
+
   @Test func `a note that says what was expected is rewritten`() async throws {
     try room.write("a.md", "old")
     #expect(try await notes.swap("a.md", was: "old", now: "new", Deadline()) == .done)

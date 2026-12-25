@@ -11,6 +11,8 @@ struct Notes: Sendable {
     queue.maxConcurrentOperationCount = 1
     return queue
   }()
+  /// The byte-order mark, which some programs begin a text with. It stays in the file, and the page never sees it.
+  private static let mark = Data([0xEF, 0xBB, 0xBF])
 
   let root: URL
   /// The folder in it for what is thrown away.
@@ -26,9 +28,7 @@ struct Notes: Sendable {
   func read(_ path: String, _ deadline: Deadline) async throws -> String? {
     let file = try file(path)
     try makeSureOfHaving(file)
-    // iCloud may have a newer text and no way to bring it now, so nobody waits for it.
-    let reading = NSFileAccessIntent.readingIntent(with: file, options: [.withoutChanges, .immediatelyAvailableMetadataOnly])
-    return try await coordinated([reading], deadline) { _ in try text(of: file) }
+    return try await coordinated([.readingIntent(with: file)], deadline) { _ in try text(of: file) }
   }
 
   func swap(_ path: String, was: String?, now: String, _ deadline: Deadline) async throws -> Swap {
@@ -112,7 +112,8 @@ struct Notes: Sendable {
   /// Nil when there is no note. One that is there and cannot be read is an error, because it would be written over.
   private func text(of file: URL) throws -> String? {
     guard Stamp(of: file) != nil else { return nil }
-    guard let text = String(data: try Data(contentsOf: file), encoding: .utf8) else { throw Failure("This note is not a text.") }
+    let bytes = try Data(contentsOf: file).trimmingPrefix(Self.mark)
+    guard let text = String(validating: bytes, as: UTF8.self) else { throw Failure("This note is not a text.") }
     return text
   }
 
@@ -122,7 +123,8 @@ struct Notes: Sendable {
     let aside = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: root, create: true)
     defer { try? files.removeItem(at: aside) }
     let fresh = aside.appending(path: file.lastPathComponent)
-    try Data(text.utf8).write(to: fresh)
+    let hasMark = files.contents(atPath: file.path)?.starts(with: Self.mark) == true
+    try ((hasMark ? Self.mark : Data()) + Data(text.utf8)).write(to: fresh)
 
     try deadline.commit()
     try makeFolder(for: file)
