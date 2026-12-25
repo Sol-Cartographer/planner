@@ -89,6 +89,10 @@ describe('a press on the large key', () => {
     assert.equal(takesPress(start, 5000), true);
   });
 
+  it('counts at once when it saves what was just typed', () => {
+    assert.equal(takesPress(keyMeaning(start, 'catch', 9000), 9000), true);
+  });
+
   it('is measured from the change, and not from the last time the key was drawn', () => {
     const didIt = keyMeaning(start, 'didIt', 9000);
     assert.equal(takesPress(keyMeaning(didIt, 'didIt', 9900), 10_000), true);

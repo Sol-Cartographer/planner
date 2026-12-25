@@ -31,8 +31,8 @@ export interface KeyMeaning {
 const SETTLING_MS = 1000;
 
 export function keyMeaning(last: KeyMeaning | null, kind: PrimaryKind, now: number): KeyMeaning {
-  // The first one took no other's place, so it counts as an old one.
-  if (last === null) return { kind, since: -Infinity };
+  // The first one took no other's place, and typing made the key one that saves: neither came under a finger.
+  if (last === null || kind === 'catch') return { kind, since: -Infinity };
   return last.kind === kind ? last : { kind, since: now };
 }
 

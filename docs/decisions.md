@@ -43,7 +43,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   ticks nothing: it does not know.
 - **For a second after the large key took on another meaning, a press on it does nothing**, and it does not look dead.
   The press was meant for what the key said before: the second half of a double tap, or on its way as the timer ran
-  out. The keys beside it wait too, since they come to lie where it was. Commands and hotkeys do not wait.
+  out. The keys beside it wait too, since they come to lie where it was. The key that saves
+  what was just typed does not wait, nor do commands and hotkeys.
 - **A dreaded task that has never been started is shown as a two-minute look.**
 - **A timer found long expired asks one quiet question: "Did you get to it?"** Yes pays and shows
   the win screen; no puts the card back without comment. The work usually happens in another
