@@ -48,7 +48,7 @@ const BETWEEN_STARTS_MINUTES = 90;
 /** How many starts are offered unless told otherwise: enough to choose from, too few to search through. */
 const STARTS_OFFERED = 3;
 
-function upToMark(minutes: number): number {
+export function upToMark(minutes: number): number {
   return Math.ceil(minutes / MARK_MINUTES) * MARK_MINUTES;
 }
 

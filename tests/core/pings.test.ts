@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { HEADS_UP_MINUTES } from '../../src/core/alerts.ts';
 import { addDays } from '../../src/core/dates.ts';
-import { MOST_PINGS, pingsAhead } from '../../src/core/pings.ts';
+import { MOST_PINGS, againAt, pingsAhead, timerPing } from '../../src/core/pings.ts';
 import type { PingInput } from '../../src/core/pings.ts';
 import { newSavedTimer } from '../../src/core/timer.ts';
 import type { Appointment, Block } from '../../src/core/types.ts';
@@ -86,21 +86,20 @@ describe('pingsAhead', () => {
     assert.deepEqual(times({ hardStop: '17:30' }), [`${TODAY} 17:30`]);
   });
 
-  it('rings to the second at the end of the timer', () => {
-    const [ping] = pings({ timer: timerFrom(10, 0, 5) });
-    assert.deepEqual([ping?.time, ping?.title, ping?.body], ['10:05:30', 'Time is up', 'Tax return. Stopping here counts.']);
+  it('leaves the end of a timer to the timer', () => {
+    assert.deepEqual(pings({ timer: timerFrom(10, 0, 5) }), []);
   });
 
   it('does not say it is time for the task that is being worked on', () => {
     const during: Block = { ...TAX_BLOCK, time: '10:15' };
     const after: Block = { ...TAX_BLOCK, time: '11:00' };
-    assert.deepEqual(times({ blocks: [during, after], timer: timerFrom(10, 0, 25) }), [`${TODAY} 10:25:30`, `${TODAY} 11:00`]);
+    assert.deepEqual(times({ blocks: [during, after], timer: timerFrom(10, 0, 25) }), [`${TODAY} 11:00`]);
   });
 
   it('still says so of another task', () => {
     const other = makeTask({ id: 'rent' });
     const during: Block = { ...TAX_BLOCK, time: '10:15', taskId: 'rent' };
-    assert.equal(pings({ blocks: [during], tasks: [TAX, other], timer: timerFrom(10, 0, 25) }).length, 2);
+    assert.deepEqual(times({ blocks: [during], tasks: [TAX, other], timer: timerFrom(10, 0, 25) }), [`${TODAY} 10:15`]);
   });
 
   it('keeps the soonest when there are more than a phone holds', () => {
@@ -113,4 +112,19 @@ describe('pingsAhead', () => {
   it('shows the words of a link and not the link', () => {
     assert.equal(pings({ appointments: [{ ...DENTIST, title: 'Call [[People/Sam|Sam]]' }] })[0]?.body, 'Call Sam');
   });
+});
+
+describe('timerPing', () => {
+  it('rings to the second at the end of the timer, and names its task', () => {
+    const { day, time, title, body, taskId } = timerPing(timerFrom(10, 0, 5), [TAX]);
+    assert.deepEqual([day, time, title, body, taskId], [TODAY, '10:05:30', 'Time is up', 'Tax return. Stopping here counts.', null]);
+  });
+});
+
+describe('againAt', () => {
+  for (const [pressed, again] of [['12:00:59', '13:00'], ['12:01', '13:05'], ['22:55', '23:55'], ['22:56', undefined], ['23:30', undefined]] as const) {
+    it(`gives ${again ?? 'no time that day'} for ${pressed}`, () => {
+      assert.equal(againAt(new Date(`${TODAY}T${pressed}`))?.time, again);
+    });
+  }
 });
