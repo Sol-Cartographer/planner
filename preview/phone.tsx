@@ -124,6 +124,9 @@ function Beside() {
       <button type="button" onClick={() => letPass(HALF_AN_HOUR_MS)}>
         Let half an hour pass
       </button>
+      <button type="button" onClick={() => phone.catchThought('Call the vet')}>
+        Say “Call the vet” to it
+      </button>
 
       <h2>When the phone asks, the person says</h2>
       <Choice options={['yes', 'no']} chosen={phone.says} onChoose={(says) => (phone.says = says)} />

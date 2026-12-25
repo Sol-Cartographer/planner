@@ -56,14 +56,14 @@ export class News {
   private async answer(news: PhoneNews, isSaved: boolean): Promise<void> {
     const { app } = this;
     await this.keepUp({ mayReadMore: true });
-    if (news.name === 'filesChanged') await tellOfChanges(app.session, news.paths.map((path) => ({ before: path, after: path })));
-    if (news.name === 'opened') this.follow(news.url, isSaved);
-    if (news.name === 'front') {
-      await app.askPhone();
-      await app.session.readTray();
-      await app.session.sortTray();
+    if (news.name === 'filesChanged') {
+      await tellOfChanges(app.session, news.paths.map((path) => ({ before: path, after: path })));
+      if (news.paths.includes('tray.md')) await app.session.readTray();
     }
-    // At any news, because it may have brought the note that a press waits for.
+    if (news.name === 'opened') this.follow(news.url, isSaved);
+    if (news.name === 'front') await app.askPhone();
+    // Both at any news, because it may have brought the note that a thought or a press waits for.
+    await app.session.sortTray();
     await this.workOffPresses();
   }
 

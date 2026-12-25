@@ -134,6 +134,11 @@ export class PretendPhone implements Phone {
     this.tell({ name: 'filesChanged', paths: [path] });
   }
 
+  /** The person says a thought to the phone. */
+  catchThought(thought: string): void {
+    this.changeUnderneath('tray.md', `${this.files.texts.get('tray.md') ?? ''}- ${thought}\n`);
+  }
+
   private readonly answers: Answers = {
     'files.list': ({ folder }) => this.files.list(folder),
     'files.read': ({ path }) => this.files.read(path),

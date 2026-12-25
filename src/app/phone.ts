@@ -44,7 +44,8 @@ export interface Press {
 /**
  * The notes are text files, named by their path in the folder in use: `tasks/Call mum.md`. One that iCloud has not brought
  * down yet is there: it is listed, it cannot be read or written, and the phone sends for it. The shell writes one of them by
- * itself: a thought caught by voice goes to the end of `tray.md`, as `- Call the vet`, in one step as `files.swap` does it.
+ * itself: a thought caught by voice goes to the end of `tray.md`, as `- Call the vet`, in one step as `files.swap` does it,
+ * and the page hears of it as `filesChanged`.
  */
 export interface PhoneCalls {
   /** Every `.md` file in this folder, at any depth; none when there is no such folder. Fails when the folder in use is out of reach. */

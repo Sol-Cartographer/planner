@@ -64,15 +64,6 @@ describe('coming back to the app', () => {
     assert.equal(cardId(), 'quick');
   });
 
-  it('takes in the thoughts that were caught outside the app meanwhile', async () => {
-    const { phone, state } = await openApp();
-    phone.leave();
-    phone.changeUnderneath('tray.md', '- Call the bank\n');
-    phone.comeBack();
-    await settle();
-    assert.deepEqual(state().tasks.map(({ title }) => title), ['Call the bank']);
-  });
-
   it('finds out what was changed in the phone’s settings', async () => {
     const { app, phone } = await openApp();
     phone.pingsAllowed = 'no';
@@ -114,6 +105,41 @@ describe('notes that were changed by something else', () => {
     await settle();
     assert.deepEqual(state().tasks.map(({ title }) => title), ['Very urgent', 'Later']);
     assert.equal(app.session.day.nextBlock('later')?.time, '15:00');
+  });
+});
+
+describe('a thought that was said to the phone', () => {
+  const taskTitles = ({ state }: Awaited<ReturnType<typeof openApp>>) => state().tasks.map(({ title }) => title);
+
+  it('is a task at once while Focus is open', async () => {
+    const opened = await openApp();
+    opened.phone.catchThought('Call the bank');
+    await settle();
+    assert.deepEqual(taskTitles(opened), ['Call the bank']);
+  });
+
+  it('is a task as soon as the person comes back', async () => {
+    const opened = await openApp();
+    opened.phone.leave();
+    opened.phone.catchThought('Call the bank');
+    opened.phone.comeBack();
+    await settle();
+    assert.deepEqual(taskTitles(opened), ['Call the bank']);
+  });
+
+  it('is a task at the next news when it could not be saved at once', async () => {
+    const opened = await openApp();
+    const { phone } = opened;
+    phone.before = (name) => {
+      if (name === 'files.swap') throw new Error('The phone is full.');
+    };
+    phone.catchThought('Call the bank');
+    await settle();
+    assert.deepEqual(taskTitles(opened), []);
+    phone.before = () => {};
+    phone.tell({ name: 'front' });
+    await settle();
+    assert.deepEqual(taskTitles(opened), ['Call the bank']);
   });
 });
 
