@@ -17,15 +17,18 @@
  *   timer           as if the planner was closed while a timer ran: `running`, `expired` half an hour
  *                   ago, or `old`, so long ago that the question only says "earlier"
  *   tidy=1          a vault from before the tidy, so that the tidy question is asked
+ *   timber, stone   what has been earned, such as `timber=60`; the islands are built from it
  */
 import { render } from 'preact';
 
 import { NO_TIDY_CONSENT } from '../src/core/tidy.ts';
+import { DEFAULT_PROGRESS } from '../src/core/types.ts';
 import type { Outside } from '../src/core/types.ts';
 import { obsidianSurroundings } from '../src/obsidian/surroundings.ts';
 import { DEFAULT_SETTINGS } from '../src/settings.ts';
 import type { LayoutId, Look, PartsLook } from '../src/settings.ts';
 import { MemoryStore } from '../src/store/memory.ts';
+import type { MemorySeed } from '../src/store/memory.ts';
 import { App } from '../src/ui/App.tsx';
 import { Draft } from '../src/ui/draft.ts';
 import { lookFromText } from '../src/ui/looktext.ts';
@@ -51,7 +54,10 @@ const clockShift = shiftTo(query.get('at'));
 const now = () => new Date(Date.now() + clockShift);
 const openedAt = now();
 
-const store = new MemoryStore(isEmpty ? {} : sampleSeed(openedAt, { timer: query.get('timer'), untidy: query.has('tidy') }));
+const seed: MemorySeed = isEmpty ? {} : sampleSeed(openedAt, { timer: query.get('timer'), untidy: query.has('tidy') });
+const earned = seed.progress ?? DEFAULT_PROGRESS;
+const progress = { ...earned, timber: Number(query.get('timber') ?? earned.timber), stone: Number(query.get('stone') ?? earned.stone) };
+const store = new MemoryStore({ ...seed, progress });
 
 const partsOff = (query.get('off') ?? '').split(',');
 const given: Look = { ...DEFAULT_SETTINGS.look, ...lookFromText(query.get('look') ?? '') };
