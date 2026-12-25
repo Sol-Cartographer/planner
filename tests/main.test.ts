@@ -175,6 +175,27 @@ describe('obsidian://focus', () => {
   }
 });
 
+describe('the settings', () => {
+  it('are taken over from another device, and the open tab follows', async () => {
+    const { plugin, told, run, session } = await loadPlugin(ONE_TASK);
+    await run('Open');
+    told.data = { ...without('island'), calendars: 'https://example.com/mine.ics' };
+    await plugin.onExternalSettingsChange();
+    assert.equal(session().getState().look.parts.island, false);
+    await plugin.updateSettings((settings) => (settings.hardStop = '18:00'));
+    assert.equal((told.data as Settings).calendars, 'https://example.com/mine.ics');
+  });
+
+  it('follow the Focus folder when it is renamed or moved', async () => {
+    const { app, plugin, told } = await loadPlugin();
+    app.vault.trigger('rename', { path: 'Life/Planner' }, 'Focus');
+    app.vault.trigger('rename', { path: 'Old diary' }, 'Diary');
+    await settled();
+    assert.equal(plugin.config.folder, 'Life/Planner');
+    assert.equal((told.data as Settings).folder, 'Life/Planner');
+  });
+});
+
 describe('the check every half minute', () => {
   const NOW = new Date('2026-12-15T13:59:40');
 

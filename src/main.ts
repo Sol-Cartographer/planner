@@ -1,4 +1,4 @@
-import { Notice, Plugin, requireApiVersion } from 'obsidian';
+import { Notice, Plugin, normalizePath, requireApiVersion } from 'obsidian';
 import type { ObsidianProtocolData, WorkspaceLeaf } from 'obsidian';
 
 import { alertsDue, blockAlerts, blocksStarting } from './core/alerts.ts';
@@ -43,7 +43,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   private readonly alertsSent = new Set<string>();
 
   override async onload(): Promise<void> {
-    this.config = withDefaults((await this.loadData()) as Partial<Settings> | null);
+    await this.readSettings();
     this.files = new VaultFiles(this.app, () => this.config.folder);
     this.store = new NoteStore(this.files, () => toDay(new Date()));
     const host = createHost(this.app, this.store, this.files, {
@@ -60,13 +60,38 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
     this.registerObsidianProtocolHandler(FOCUS_ACTION, (parameters) => void this.openFromAddress(parameters));
     this.registerInterval(window.setInterval(() => void this.checkAlerts(), ALERT_CHECK_MS));
+    // A folder that is renamed or moved is still the same planner, and must not be left for a new, empty one.
+    this.registerEvent(
+      this.app.vault.on('rename', ({ path }, oldPath) => {
+        if (oldPath === normalizePath(this.config.folder)) void this.updateSettings((settings) => (settings.folder = path));
+      }),
+    );
   }
 
-  /** Applies a change to the settings, saves it and redraws any open Focus tab. */
+  /** Obsidian calls this when another device changed the settings. The next change made here would otherwise write over them. */
+  override async onExternalSettingsChange(): Promise<void> {
+    await this.readSettings();
+    this.showSettings();
+    this.readCalendars();
+  }
+
+  /** Applies a change to the settings and saves it. */
   async updateSettings(change: (settings: Settings) => void): Promise<void> {
     change(this.config);
     await this.saveData(this.config);
-    this.views().forEach((view) => view.draw());
+    this.showSettings();
+  }
+
+  private async readSettings(): Promise<void> {
+    this.config = withDefaults((await this.loadData()) as Partial<Settings> | null);
+  }
+
+  /** Every open tab follows the settings, the look among them. */
+  private showSettings(): void {
+    for (const view of this.views()) {
+      view.session?.tryLook(this.config.look);
+      view.draw();
+    }
   }
 
   readCalendars(): void {

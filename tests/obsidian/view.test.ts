@@ -73,9 +73,12 @@ describe('the Focus tab', () => {
   });
 
   it('listens to nothing any more once it is closed', async () => {
-    const { app } = await openWith(TWO_TASKS);
-    assert.ok(app.vault.refs.length > 0 && app.workspace.refs.length > 0);
+    const { app, run } = await loadPlugin(TWO_TASKS);
+    const listening = () => app.vault.refs.length + app.workspace.refs.length;
+    const before = listening();
+    await run('Open');
+    assert.ok(listening() > before);
     await app.workspace.leaves[0]?.view?.close();
-    assert.equal(app.vault.refs.length + app.workspace.refs.length, 0);
+    assert.equal(listening(), before);
   });
 });
