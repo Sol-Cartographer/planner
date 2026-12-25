@@ -278,6 +278,12 @@ describe('what the screens find on a phone', () => {
     assert.deepEqual([state().sheet, state().subject, app.session.isInObsidian], ['edit', 'Tax', false]);
   });
 
+  it('nobody is sent to the note of a task that Focus cannot edit', async () => {
+    const { app, state } = await openApp({ notes: { 'tasks/Tax.md': '---\n{ title: Tax }\n---\n' } });
+    await app.session.notToday();
+    assert.equal(state().problem, 'That task was written outside Focus, in a way Focus cannot edit. Nothing was changed.');
+  });
+
   it('reminders are promised only when the phone may ring', async () => {
     const { app } = await openApp({ prepare: (phone) => (phone.pingsAllowed = 'no') });
     assert.match(app.session.aboutReminders ?? '', /More settings/);

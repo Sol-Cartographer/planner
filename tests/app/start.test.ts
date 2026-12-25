@@ -5,7 +5,9 @@ import { render } from 'preact';
 
 import type { Allowed } from '../../src/app/phone.ts';
 import { PretendPhone } from '../../src/app/pretendphone.ts';
+import type { LayoutId } from '../../src/settings.ts';
 import { MemoryFiles } from '../../src/store/memoryfiles.ts';
+import { LAYOUTS } from '../../src/ui/layouts.ts';
 import { handsOn } from '../ui/drawn.ts';
 import { TestElement, TestPage } from '../ui/page.ts';
 import { NOON, settle } from '../ui/sessions.ts';
@@ -22,21 +24,21 @@ async function show(phone: PretendPhone) {
   shown.push(element);
   await start(phone, element as unknown as HTMLElement, () => NOON);
   await settle();
-  return { page, ...handsOn(element) };
+  return { page, text: () => element.textContent, ...handsOn(element) };
 }
 
+// The app keeps up with the clock for as long as it is there, and the test run would never end.
+beforeEach(() => {
+  mock.timers.enable({ apis: ['setInterval'] });
+  Object.assign(globalThis, { matchMedia: () => new EventTarget() });
+});
+
+afterEach(() => {
+  for (const element of shown.splice(0)) render(null, element as unknown as Element);
+  mock.timers.reset();
+});
+
 describe('the page of the app', () => {
-  // It keeps up with the clock for as long as it is there, and the test run would never end.
-  beforeEach(() => {
-    mock.timers.enable({ apis: ['setInterval'] });
-    Object.assign(globalThis, { matchMedia: () => new EventTarget() });
-  });
-
-  afterEach(() => {
-    for (const element of shown.splice(0)) render(null, element as unknown as Element);
-    mock.timers.reset();
-  });
-
   it('saves what is typed when it is hidden, because the phone may end it from there', async () => {
     const phone = new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' }));
     const { page, press, type } = await show(phone);
@@ -68,4 +70,34 @@ describe('the page of the app', () => {
       await assert.rejects(press('Choose calendars'), /There is no/);
     });
   }
+});
+
+describe('where there is no Obsidian', () => {
+  const showSentTask = (layout: LayoutId = 'instrument') => {
+    const phone = new PretendPhone(new MemoryFiles({ 'tasks/Check the lease.md': '---\nsource: Projects/Flat.md\n---\n' }));
+    phone.settings = JSON.stringify({ look: { layout } });
+    return show(phone);
+  };
+
+  it('a task’s name leads to what can be changed about the task, and there is no key to its note', async () => {
+    const { press, field, text } = await showSentTask();
+    await press('Check the lease');
+    assert.equal(field('focus-edit-title').value, 'Check the lease');
+    assert.doesNotMatch(text(), /Open the note/);
+  });
+
+  for (const { id } of LAYOUTS) {
+    it(`no key leads to the note a task was sent from: ${id}`, async () => {
+      const { text } = await showSentTask(id);
+      assert.match(text(), /Check the lease/);
+      assert.doesNotMatch(text(), /Flat/);
+    });
+  }
+
+  it('the app says itself when it rings', async () => {
+    const { press, text } = await showSentTask();
+    await press('Full');
+    assert.match(text(), /To allow it, go to Look, then More settings/);
+    assert.doesNotMatch(text(), /Obsidian/);
+  });
 });

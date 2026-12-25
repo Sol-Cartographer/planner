@@ -146,6 +146,16 @@ describe('a timer', () => {
     assert.deepEqual([phone.rung.map(({ title }) => title), phone.timer], [['Time is up'], null]);
   });
 
+  it('that ended an hour ago is not on the Lock Screen while Focus asks about it', async () => {
+    const { app, phone, pass } = await openApp({ notes: ONE_TASK });
+    app.session.start();
+    await settle();
+    pass(60);
+    app.session.tick();
+    await settle();
+    assert.deepEqual([app.session.getState().phase, phone.timer], ['asked', null]);
+  });
+
   it('that was given up does not ring', async () => {
     const { app, phone, pass } = await openApp({ notes: ONE_TASK });
     app.session.start();
