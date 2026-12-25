@@ -19,6 +19,11 @@ export function takeUnsaved<T>(name: string): T | undefined {
   return typed;
 }
 
+/** For an app that goes on in another folder, where a task of the same name is another one. */
+export function forgetUnsaved(): void {
+  unsaved.clear();
+}
+
 /** Acts a moment after `typed` was last changed. An app can end without a word, and then it is too late to save anything. */
 export function useAfterTyping(typed: unknown, act: () => void): void {
   const latest = useRef(act);

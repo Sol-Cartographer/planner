@@ -58,6 +58,19 @@ describe('the page of the app', () => {
     });
   }
 
+  it('puts nothing that could not be saved into the task of the same name in another folder', async () => {
+    const phone = new PretendPhone(new MemoryFiles({ 'tasks/Tax.md': '' }));
+    phone.folderToPick = { name: 'Vault', files: new MemoryFiles({ 'tasks/Tax.md': '' }) };
+    const { press, type, field } = await show(phone);
+    phone.files.before = () => {
+      throw new Error('The folder is not there.');
+    };
+    await press('Edit this card');
+    await type('focus-edit-title', 'Tax, all of it');
+    for (const words of ['Done', 'Look', 'More settings', 'Choose another folder', 'Edit this card']) await press(words);
+    assert.equal(field('focus-edit-title').value, 'Tax');
+  });
+
   /** Opens the settings, which are one press further than the Look sheet. */
   async function openSettings(phone: PretendPhone, showsCalendar: boolean, calendarAllowed: Allowed) {
     Object.assign(phone, { calendarAllowed, settings: JSON.stringify({ showsCalendar }) });

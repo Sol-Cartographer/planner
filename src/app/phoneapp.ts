@@ -5,6 +5,7 @@ import { toDay } from '../core/dates.ts';
 import { NO_TIDY_CONSENT } from '../core/tidy.ts';
 import { NoteStore } from '../store/notes.ts';
 import { Draft } from '../ui/draft.ts';
+import { forgetUnsaved } from '../ui/saving.ts';
 import { FocusSession } from '../ui/session.ts';
 import type { Host } from '../ui/session.ts';
 import { Ahead } from './ahead.ts';
@@ -142,6 +143,7 @@ export class PhoneApp {
     if (home === null) return;
     this.phoneSays = { ...this.phoneSays, home };
     this.session.close();
+    forgetUnsaved();
     this.ahead.takeBack();
     this.session = this.newSession();
     this.changeSettings({ tidy: NO_TIDY_CONSENT });
