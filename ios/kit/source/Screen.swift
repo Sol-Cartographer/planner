@@ -3,9 +3,11 @@ import Foundation
 /// What only the app itself can do, because it takes UIKit or ActivityKit.
 @MainActor
 public protocol Screen: AnyObject, Sendable {
-  /// Nil when the person changed their mind, here and with a file. The file is a copy that the app may read.
+  /// Nil when the person changed their mind, here, with a file and with the calendars. The file is a copy that the app may read.
   func pickFolder() async -> URL?
   func pickFile() async -> URL?
+  /// Apple's own list, `EKCalendarChooser`, with these ticked, or all of them when it is nil. Each is a `calendarIdentifier`.
+  func pickCalendars(ticked: Set<String>?) async -> Set<String>?
   /// Answers once the share sheet has gone: whether the file went anywhere.
   func share(_ file: URL) async -> Bool
 

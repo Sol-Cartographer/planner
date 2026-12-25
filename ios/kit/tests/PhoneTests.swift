@@ -116,6 +116,29 @@ struct PhoneTests {
     #expect(try await ask("calendar.read", day) == #"{"allDay":[],"appointments":[\#(call)]}"#)
   }
 
+  @Test func `the calendars that the person picks are the ones that count from then on`() async throws {
+    calendars.happenings = [Happening(title: "Party", start: berlin("2099-01-05 15:00:00"), calendar: "family")]
+    screen.picksCalendars = ["work"]
+    #expect(try await ask("calendar.choose") == "null")
+    let day = ["from": "2099-01-05", "to": "2099-01-05"]
+    #expect(try await ask("calendar.read", day) == #"{"allDay":[],"appointments":[]}"#)
+  }
+
+  @Test func `the list of calendars opens with all of them ticked, and later with the ones that were picked`() async throws {
+    for picks in [["work"], nil, ["family"]] as [Set<String>?] {
+      screen.picksCalendars = picks
+      _ = try await ask("calendar.choose")
+    }
+    // The second time the person changed their mind.
+    #expect(screen.done == ["ticked: all", "ticked: work", "ticked: work"])
+  }
+
+  @Test func `there is no list of calendars while they may not be read, because it would be empty`() async throws {
+    calendars.answer = .no
+    await #expect(throws: Failure.self) { try await ask("calendar.choose") }
+    #expect(screen.done == [])
+  }
+
   @Test func `what the page gives for the widget lies on its shelf`() async throws {
     let entry = ["day": "2099-01-05", "time": "08:00", "label": "", "title": "Paint", "step": "Open the tin", "ahead": ""]
     #expect(try await ask("widget.set", ["entries": [entry]]) == "null")

@@ -14,6 +14,8 @@ struct Happening: Sendable {
   var end: Date?
   var isAllDay = false
   var isCancelled = false
+  /// The identifier of the calendar it is in.
+  var calendar = ""
 }
 
 extension EKEventStore: Calendars {
@@ -31,17 +33,18 @@ extension EKEventStore: Calendars {
     events(matching: predicateForEvents(withStart: start, end: end, calendars: nil)).map { event in
       Happening(
         title: event.title, start: event.startDate, end: event.endDate, isAllDay: event.isAllDay,
-        isCancelled: event.status == .canceled)
+        isCancelled: event.status == .canceled, calendar: event.calendar?.calendarIdentifier ?? "")
     }
   }
 }
 
 extension Outside {
-  /// What stands in the calendars on these days, both included.
-  init(in calendars: any Calendars, from: String, to: String, by clock: WallClock) throws {
+  /// What stands in the chosen calendars on these days, both included. All of them count when nothing was chosen yet.
+  init(in calendars: any Calendars, chosen: Set<String>?, from: String, to: String, by clock: WallClock) throws {
     guard calendars.allowed() == .yes else { throw Failure("Focus may not read the calendar.") }
     let end = clock.calendar.date(byAdding: .day, value: 1, to: try clock.start(of: to))!
-    try self.init(calendars.happenings(from: clock.start(of: from), to: end), from: from, to: to, by: clock)
+    let happenings = try calendars.happenings(from: clock.start(of: from), to: end)
+    try self.init(happenings.filter { chosen?.contains($0.calendar) ?? true }, from: from, to: to, by: clock)
   }
 
   /// Lays events on the days they are on. What goes on past midnight has a part on each.

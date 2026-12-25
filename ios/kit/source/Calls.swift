@@ -85,8 +85,14 @@ extension Phone {
       try await calendars.ask()
       return calendars.allowed()
     }
-    bridge.answer("calendar.read", Days.self) { [calendars, clock] input, _ in
-      try await offMain { try Outside(in: calendars, from: input.from, to: input.to, by: clock) }
+    bridge.answer("calendar.choose", Nothing.self, waitsForPerson: true) { [calendars, chosen = chosenCalendars, screen] _, _ in
+      // The list would be empty, and then no calendar would count from then on.
+      guard calendars.allowed() == .yes else { throw Failure("Focus may not read the calendar.") }
+      if let picked = await screen.pickCalendars(ticked: try? chosen.load()) { try chosen.save(picked) }
+      return Nothing()
+    }
+    bridge.answer("calendar.read", Days.self) { [calendars, chosen = chosenCalendars, clock] input, _ in
+      try await offMain { try Outside(in: calendars, chosen: chosen.load(), from: input.from, to: input.to, by: clock) }
     }
   }
 

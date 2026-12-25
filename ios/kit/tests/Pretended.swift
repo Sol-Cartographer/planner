@@ -56,11 +56,17 @@ final class PretendCalendars: Calendars, @unchecked Sendable {
 @MainActor
 final class PretendScreen: Screen {
   var picks: URL?
+  var picksCalendars: Set<String>?
   var sends = true
   private(set) var done: [String] = []
 
   func pickFolder() async -> URL? { picks }
   func pickFile() async -> URL? { picks }
+
+  func pickCalendars(ticked: Set<String>?) async -> Set<String>? {
+    done.append("ticked: \(ticked?.sorted().joined(separator: ", ") ?? "all")")
+    return picksCalendars
+  }
 
   func share(_ file: URL) async -> Bool {
     done.append("share \(file.lastPathComponent): \((try? String(contentsOf: file, encoding: .utf8)) ?? "")")

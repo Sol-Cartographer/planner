@@ -61,9 +61,21 @@ struct CalendarTests {
     #expect(try Outside([night], from: "2099-03-29", to: "2099-03-29", by: .berlin()).appointments.first?.minutes == 180)
   }
 
+  @Test(arguments: [
+    (nil, ["Call", "Party"]), (["work"], ["Call"]), (["work", "gone"], ["Call"]), (["gone"], []),
+  ] as [(Set<String>?, [String])])
+  func `only the chosen calendars count, and all until any are chosen`(chosen: Set<String>?, titles: [String]) throws {
+    let calendars = PretendCalendars()
+    calendars.happenings = [("Call", "work"), ("Party", "family")].map { title, calendar in
+      Happening(title: title, start: berlin("2099-01-05 15:00:00"), calendar: calendar)
+    }
+    let outside = try Outside(in: calendars, chosen: chosen, from: "2099-01-05", to: "2099-01-05", by: .berlin())
+    #expect(outside.appointments.map(\.title) == titles)
+  }
+
   @Test func `the days are asked for as a whole, the last one included`() throws {
     let calendars = PretendCalendars()
-    _ = try Outside(in: calendars, from: "2099-01-05", to: "2099-01-07", by: .berlin())
+    _ = try Outside(in: calendars, chosen: nil, from: "2099-01-05", to: "2099-01-07", by: .berlin())
     #expect(calendars.askedFor == [berlin("2099-01-05 00:00:00"), berlin("2099-01-08 00:00:00")])
   }
 
@@ -71,6 +83,8 @@ struct CalendarTests {
   func `a calendar that may not be read is an error, and not empty`(answer: Allowed) {
     let calendars = PretendCalendars()
     calendars.answer = answer
-    #expect(throws: Failure.self) { try Outside(in: calendars, from: "2099-01-05", to: "2099-01-07", by: .berlin()) }
+    #expect(throws: Failure.self) {
+      try Outside(in: calendars, chosen: nil, from: "2099-01-05", to: "2099-01-07", by: .berlin())
+    }
   }
 }

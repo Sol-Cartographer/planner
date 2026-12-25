@@ -16,6 +16,8 @@ public final class Phone {
   let pings: Pings
   let centre: any NotificationCentre
   let calendars: any Calendars
+  /// The identifiers of the calendars that count. All do until the person has picked some.
+  let chosenCalendars: Kept<Set<String>>
   let widget: WidgetShelf
   let settings: Kept<String>
   let clock: WallClock
@@ -46,6 +48,7 @@ public final class Phone {
     self.screen = screen
     widget = WidgetShelf(in: shared, clock: clock)
     settings = Kept(file: drawer.appending(path: "settings.json"))
+    chosenCalendars = Kept(file: drawer.appending(path: "calendars.json"))
     folder = FolderInUse(own: notes, drawer: drawer) { [teller] paths in
       Task { @MainActor in teller.tell(.filesChanged(paths)) }
     }
