@@ -36,6 +36,8 @@ const THIS_MACHINE: readonly string[] = ['localhost', '127.0.0.1', '[::1]'];
 interface Held {
   /** The last text from it that was a calendar; null until there has been one. */
   text: string | null;
+  /** What the text was last found to hold, and on which days: reading a large calendar takes seconds. */
+  reading: { from: Day; to: Day; outside: Outside | null } | null;
   /** The moment, in milliseconds, before which it is not fetched again. */
   restsUntil: number;
   /** The fetch under way, which everyone who asks meanwhile waits for; null when there is none. */
@@ -66,14 +68,19 @@ const startRealTimer: StartTimer = (done, milliseconds) => {
   return () => clearTimeout(timer);
 };
 
-/** What a text holds on these days; null when there is no text, or no making sense of it. */
-function readingOf(text: string | null, from: Day, to: Day): Outside | null {
-  if (text === null) return null;
+/** What a text holds on these days; null when there is no making sense of it. */
+function outsideIn(text: string, from: Day, to: Day): Outside | null {
   try {
     return outsideFromIcs(text, from, to);
   } catch {
     return null;
   }
+}
+
+function readingOf(held: Held, from: Day, to: Day): Outside | null {
+  if (held.text === null) return null;
+  if (held.reading?.from !== from || held.reading.to !== to) held.reading = { from, to, outside: outsideIn(held.text, from, to) };
+  return held.reading.outside;
 }
 
 export class CalendarFeeds {
@@ -93,32 +100,32 @@ export class CalendarFeeds {
    * all. Never throws.
    */
   async read(addresses: readonly string[], from: Day, to: Day): Promise<{ outside: Outside; unread: number }> {
-    const texts = await Promise.all([...new Set(addresses)].map((address) => this.textOf(address)));
-    const calendars = texts.flatMap((text) => readingOf(text, from, to) ?? []);
-    return { outside: together(calendars), unread: texts.length - calendars.length };
+    const feeds = await Promise.all([...new Set(addresses)].map((address) => this.freshFor(address)));
+    const calendars = feeds.flatMap((held) => readingOf(held, from, to) ?? []);
+    return { outside: together(calendars), unread: feeds.length - calendars.length };
   }
 
-  /** The text of a calendar, fetched first when what is held is no longer fresh; null when there has never been one. */
-  private async textOf(address: string): Promise<string | null> {
+  /** What is held of a calendar, fetched first when that is no longer fresh. */
+  private async freshFor(address: string): Promise<Held> {
     const held = this.heldFor(address);
     if (held.fetching === null && this.now().getTime() >= held.restsUntil) {
       held.fetching = this.refresh(address, held);
     }
     await held.fetching;
-    return held.text;
+    return held;
   }
 
   private heldFor(address: string): Held {
     const known = this.held.get(address);
     if (known !== undefined) return known;
-    const held: Held = { text: null, restsUntil: 0, fetching: null };
+    const held: Held = { text: null, reading: null, restsUntil: 0, fetching: null };
     this.held.set(address, held);
     return held;
   }
 
   private async refresh(address: string, held: Held): Promise<void> {
     const text = await this.fetchInTime(address);
-    if (text !== null) held.text = text;
+    if (text !== null && text !== held.text) Object.assign(held, { text, reading: null });
     const minutes = text === null ? TRY_AGAIN_AFTER_MINUTES : FRESH_FOR_MINUTES;
     held.restsUntil = this.now().getTime() + minutes * MS_PER_MINUTE;
     held.fetching = null;

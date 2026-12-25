@@ -144,6 +144,14 @@ describe('CalendarFeeds', () => {
     assert.equal(fetched.length, 1);
   });
 
+  it('goes through a text once for the same days, since a large one takes seconds', async () => {
+    const { feeds } = makeFeeds({ [HOME]: gives(SWIM) });
+    const first = await feeds.read([HOME], TODAY, '2026-12-25');
+    const second = await feeds.read([HOME], TODAY, '2026-12-25');
+    assert.ok(first.outside.allDay[0]);
+    assert.equal(second.outside.allDay[0], first.outside.allDay[0]);
+  });
+
   it('fetches once for everyone who asks at the same moment', async () => {
     const { feeds, fetched, today } = makeFeeds({ [HOME]: gives(SWIM), [WORK]: gives(CALL) });
     const [first, second] = await Promise.all([today(HOME, WORK), today(HOME), feeds.read([HOME, HOME], TODAY, '2026-12-31')]);
