@@ -1,0 +1,115 @@
+/* The win and the empty room: one band in place of the ledge and the sill. */
+
+.focus {
+  /* --- Win: one glass band ------------------------------------------------ */
+
+  /*
+   * The win panel's own box is dissolved, so that its lines, the timber mark,
+   * the expected rating and the primary bar are all cells of one grid here.
+   * That is what lets the mark stand beside the reward and, in a wide pane,
+   * "More to do" stand beside "It is all finished". Everything spans the band
+   * unless it is placed below.
+   */
+  .sill__won {
+    --text: var(--glass-ink);
+    --text-muted: var(--glass-muted);
+    --rule: color-mix(in srgb, var(--glass-ink) 16%, transparent);
+
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 28px var(--sill-gutter);
+    background: var(--glass);
+    color: var(--text);
+  }
+
+  .sill__won .focus-win {
+    display: contents;
+  }
+
+  .sill__won > *,
+  .sill__won .focus-win > * {
+    grid-column: 1 / -1;
+  }
+
+  /* The panel's first line takes the first row, so the reward and its mark are the second. */
+  .sill__won > .sill__timber {
+    grid-area: 2 / 1;
+    align-self: center;
+  }
+
+  .sill__won .focus-win > .focus-win__reward {
+    grid-area: 2 / 2;
+    font: 400 28px/1.15 var(--font-serif);
+    letter-spacing: 0;
+  }
+
+  .sill__won .focus-win > .focus-small {
+    font-size: 15px;
+  }
+
+  /*
+   * The expected rating is written before the panel and has to appear inside
+   * it, directly over the question of how it really felt. Moving the panel's
+   * opening lines ahead of it does that without touching the panel.
+   */
+  .sill__won .focus-win > .focus-legend:first-child,
+  .sill__won .focus-win > .focus-win__reward,
+  .sill__won .focus-win > .focus-small,
+  .sill__won .focus-win > .focus-worked {
+    order: -1;
+  }
+
+  /* With the island switched off there is no mark for the reward to stand beside. */
+  .sill__won:not(:has(> .sill__timber)) .focus-win > .focus-win__reward {
+    grid-column: 1 / -1;
+  }
+
+  /* A record, not a control: its chips lose their outlines, and the one chosen is ringed, not filled. */
+  .sill__expected .focus-scale__choice {
+    min-height: 32px;
+    border-color: transparent;
+    color: var(--text-muted);
+  }
+
+  .sill__expected .focus-scale__choice[aria-pressed='true'] {
+    border-color: var(--text-muted);
+    background: none;
+    color: var(--text);
+  }
+
+  .sill__won .focus-win__ways > .focus-key {
+    border-radius: 10px;
+  }
+
+  /* "It is all finished" is a way to leave, and is filled like the other one. "Keep going" beside it stays a plain key. */
+  .sill__won .focus-win__ways > .focus-key:not(.focus-offer) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* Glass and well are both quieter than the sill, so a field on either is given the sill's own surface. */
+  .sill__won .focus-input,
+  .sill__empty .focus-input {
+    background: var(--body);
+  }
+
+  /* --- Empty: one shaded band --------------------------------------------- */
+
+  .sill__empty {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 36px var(--sill-gutter);
+    background: var(--well);
+  }
+
+  .sill__empty-title {
+    font: 400 24px/1.2 var(--font-serif);
+  }
+
+  .sill__empty-line {
+    color: var(--muted);
+    font-size: 15px;
+  }
+}

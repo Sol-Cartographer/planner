@@ -1,0 +1,182 @@
+/* The card in Brace, down to what the brace gathers. */
+
+.focus {
+  /* --- The card ------------------------------------------------------------ */
+
+  /* Everything in the card stands on one left edge, a margin in from the page's, and the brace hangs in that margin. */
+  .brace__card {
+    display: flex;
+    flex-direction: column;
+    margin-top: 24px;
+    padding-left: var(--brace-margin);
+  }
+
+  .brace__status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* Undo keeps its 44 px target but gives the height back, so the line is the same height with and without it. */
+  .brace__status > .focus-link:not(.focus-list-link) {
+    margin-block: -12px;
+  }
+
+  .brace__status > .focus-list-link {
+    margin-left: auto;
+  }
+
+  /* A small label above something: the saved line, a field, a group of tasks. */
+  .brace__label {
+    display: block;
+    color: var(--text-muted);
+    font: 400 14px/20px var(--font-ui);
+  }
+
+  .brace__left-off {
+    margin-top: 12px;
+  }
+
+  /* A pick-up note can be long; the card shows its start and the note holds the rest. */
+  .brace__left-off > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* --- The brace and what it gathers ---------------------------------------- */
+
+  /* Positioned so that the brace can be laid over its margin, and so that the two boxes are measured from its top. */
+  .brace__pair {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 28px;
+  }
+
+  /* The waist touches the page's own left edge; the two ends stop short of the text. */
+  .brace__mark {
+    position: absolute;
+    top: 0;
+    left: calc(-1 * var(--brace-margin));
+    pointer-events: none;
+  }
+
+  .brace__curve {
+    stroke: var(--text-muted);
+  }
+
+  .brace__trace {
+    stroke: var(--accent);
+    transition: stroke-dasharray 300ms ease-out;
+  }
+
+  /*
+   * A material on its way down the brace. It is invisible at rest, so with
+   * motion reduced, where the animation never runs, nothing is left sitting
+   * on the line.
+   */
+  .brace__mote {
+    opacity: 0;
+    stroke: var(--text);
+    stroke-width: 4px;
+    animation: focus-brace-descend 900ms ease-in forwards;
+  }
+
+  /* The largest type on the page goes to the smallest commitment. */
+  .brace__lead {
+    font: var(--lead);
+  }
+
+  /* A box drawn in ink, as on a printed form, and ticked by pen: the accent is kept for the key and the trace. */
+  .brace .focus-tick {
+    --tick-size: 24px;
+  }
+
+  .brace .focus-tick__box {
+    border-color: var(--ink);
+    border-radius: 3px;
+  }
+
+  .brace .focus-tick__input:checked + .focus-tick__box {
+    border-color: var(--ink);
+    background: none;
+    color: var(--ink);
+  }
+
+  .brace .focus-worked {
+    margin-top: 10px;
+  }
+
+  .brace__lead + .brace__note,
+  .brace__lead + .brace__why {
+    margin-top: 6px;
+  }
+
+  /* Small print: a reassurance, a caption, a list with nothing in it. */
+  .brace__note {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* Named under .brace so that it outranks the flat key above. */
+  .brace .brace__start {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    text-align: left;
+  }
+
+  .brace__start-label {
+    font: 600 21px/26px var(--font-ui);
+  }
+
+  /* Tabular figures, so a ticking countdown does not shift from side to side. */
+  .brace__start-hint {
+    font: 400 14px/20px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The large key, and under it "Not yet" while the question is asked. */
+  .brace__answers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* An offered key keeps the large key's left edge, so the two answers are read down one line. */
+  .brace .focus-offer {
+    align-items: flex-start;
+    padding: 8px 18px;
+    text-align: left;
+  }
+
+  .brace .focus-offer__hint {
+    font: 400 13px/18px var(--font-ui);
+  }
+
+  /*
+   * The ways on from a win, in two columns: the two ways to leave, then "Keep going" under the
+   * first of them with its hint in the cell beside it. Every key is the same size.
+   */
+  .brace__ways-on {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .brace__ways-on > .focus-key {
+    padding-inline: 10px;
+  }
+}

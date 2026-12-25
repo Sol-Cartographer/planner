@@ -1,0 +1,49 @@
+/* What stands under the card: the small keys, the next fixed thing, and the last line of the page. */
+
+.focus {
+  .focus-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .focus-actions > .focus-key {
+    flex: 1;
+    padding: 0 6px;
+  }
+
+  /* How long until the next fixed thing today: the day's edge, without a clock to watch. */
+  .focus-anchor {
+    color: var(--text-muted);
+    font: 400 13px/1.4 var(--font-ui);
+    text-align: center;
+  }
+
+  /* 44 px to press, most of which it gives back to the lines above and below. */
+  button.focus-anchor {
+    min-height: 44px;
+    margin-block: -10px;
+  }
+
+  button.focus-anchor:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .focus-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--muted);
+    font: 500 11px/1.25 var(--font-mono);
+    letter-spacing: 0.1em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .focus-foot .focus-link {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+}

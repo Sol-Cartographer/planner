@@ -1,4 +1,4 @@
-import type { OfferedAction } from './calm/model.ts';
+import type { OfferedAction } from './calm/keys.ts';
 import { isDayOver } from './dayformat.ts';
 import type { FocusSession, SessionState } from './session.ts';
 

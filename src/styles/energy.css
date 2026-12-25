@@ -1,0 +1,44 @@
+/* The three energy keys. */
+
+.focus {
+  .focus-energy {
+    display: flex;
+    gap: 8px;
+  }
+
+  .focus-energy__key {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  /* In a pane as narrow as a docked sidebar the three keys give up some of their air, so the row still fits. */
+  @container (max-width: 319px) {
+    .focus-energy {
+      gap: 4px;
+    }
+
+    .focus-energy__key {
+      gap: 4px;
+      padding: 0 5px;
+    }
+  }
+
+  /* Unlit until its key is the one latched down. */
+  .focus-energy__lamp {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+
+  .focus-energy__key[aria-pressed='true'] .focus-energy__lamp {
+    background: var(--accent);
+    box-shadow: 0 0 7px var(--accent);
+  }
+
+  .focus-energy__cards {
+    color: var(--muted-on-key);
+    font: 500 12px/1 var(--font-mono);
+  }
+}

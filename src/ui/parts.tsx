@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
-import type { CalmModel, OfferedAction, SmallKey } from './calm/model.ts';
+import type { OfferedAction, SmallKey } from './calm/keys.ts';
+import type { CalmModel } from './calm/model.ts';
 import type { FocusSession, Mode, Sheet } from './session.ts';
 
 /**

@@ -1,0 +1,116 @@
+/* What can be pressed in Sill: in the sill itself, on the bar at its foot, and in the row under it. */
+
+.focus {
+  /* What can be pressed in the sill: the quiet links, the expected rating, or stuck and capture opened in place. */
+  .sill__tools {
+    display: flex;
+    grid-area: 2 / 1;
+    flex-direction: column;
+    gap: 12px;
+    padding: var(--sill-gap) var(--sill-gutter) 14px;
+    background: var(--body);
+  }
+
+  .sill__quiet {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 6px;
+    margin-left: -6px;
+  }
+
+  .sill__quiet > .focus-link {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .sill__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* The way out of capture without saving, set like the quiet links whose place it takes. */
+  .sill .focus-capture__close {
+    font-size: 14px;
+  }
+
+  .sill .focus-stuck__option {
+    border-radius: 8px;
+  }
+
+  /* --- Primary action ----------------------------------------------------- */
+
+  .sill__primary {
+    padding: 16px var(--sill-gutter) 0;
+  }
+
+  .sill__stage > .sill__primary {
+    grid-area: 3 / 1;
+  }
+
+  .sill .sill__start {
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    text-align: left;
+  }
+
+  /* An ink ring standing clear of the bar, so focus cannot be mistaken for the accent fill. */
+  .sill .sill__start:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
+
+  .sill__start-words {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .sill__start-label {
+    font: 600 18px/1.15 var(--font-ui);
+  }
+
+  .sill__start-hint {
+    font: 400 13px/1.3 var(--font-ui);
+    text-wrap: balance;
+  }
+
+  .sill__arrow {
+    flex: none;
+  }
+
+  /* "Not yet", in a row of its own under the primary bar and as wide as it. */
+  .sill__not-yet {
+    grid-area: 4 / 1;
+    padding: 8px var(--sill-gutter) 0;
+  }
+
+  .sill__not-yet > .focus-key {
+    width: 100%;
+    min-height: 52px;
+    border-radius: 10px;
+  }
+
+  /* --- Secondary actions -------------------------------------------------- */
+
+  .sill__controls {
+    padding: 18px var(--sill-gutter) 0;
+  }
+
+  /* Equal columns for however many keys can act just now: one, two or three. */
+  .sill .focus-actions {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .sill .focus-actions > .focus-key {
+    min-height: 48px;
+    font-weight: 500;
+  }
+}

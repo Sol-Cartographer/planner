@@ -1,8 +1,9 @@
 import type { RunCard } from '../../core/types.ts';
 import { ExpectedScale } from '../parts.tsx';
 import { Anchor, Facts, WaysPast } from './lines.tsx';
+import type { AskedView } from './keys.ts';
 import { clockForm, emptyMessage, isOnlyALook } from './model.ts';
-import type { AskedView, CalmModel } from './model.ts';
+import type { CalmModel } from './model.ts';
 import { ListLink, Step } from './Step.tsx';
 import { WinPanel } from './Win.tsx';
 

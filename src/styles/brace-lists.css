@@ -1,0 +1,165 @@
+/* The rest of Brace's page: the island, the two folded sections and the foot. */
+
+.focus {
+  /* --- The island ------------------------------------------------------------ */
+
+  .brace__island {
+    margin-top: 32px;
+    padding: 24px 0;
+    border-top: 1px solid var(--hairline);
+  }
+
+  /*
+   * A miniature plate, like an engraving set into a page of text: small, on
+   * the page's left edge, and drawn in one fine line whatever size it is.
+   */
+  .brace .focus-island {
+    display: block;
+    width: min(100%, 280px);
+    margin: 0;
+    stroke-width: 1.25px;
+  }
+
+  .brace .focus-island * {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .brace__tally {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Folded sections -------------------------------------------------------- */
+
+  .brace__fold {
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* With the island switched off the folds follow the card, and keep the distance the island kept. */
+  :is(.brace__card, .brace__ways) + .brace__fold {
+    margin-top: 32px;
+  }
+
+  /* Flex also takes away the browser's own triangle; the sign at the far end says open or closed instead. */
+  .brace__fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    font: 600 15px/20px var(--font-ui);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Safari draws its triangle as a pseudo-element that ignores the rule above. */
+  .brace__fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .brace__fold > summary::after {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-weight: 400;
+    content: '+';
+  }
+
+  .brace__fold[open] > summary::after {
+    content: '−';
+  }
+
+  .brace__count {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .brace__fold-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 20px;
+  }
+
+  /* One card of today's run: its title over how long it is and when it is due. */
+  .brace__row {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding-block: 4px;
+  }
+
+  .brace__row[aria-current='true'] > :first-child {
+    font-weight: 600;
+  }
+
+  /* While the timer runs, a win waits or a question is asked, a later card is still a line to read, so it is not faded. */
+  button.brace__row:disabled {
+    opacity: 1;
+  }
+
+  button.brace__row:hover:not(:disabled) > :first-child {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .brace__detail {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* A line with something at each end: a time and what it is, or a task and the key that brings it back. */
+  .brace__line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+  }
+
+  .brace__line > .brace__open {
+    flex: 1;
+  }
+
+  /* The margin keeps one row's key from touching the next row's, where they would read as a single block. */
+  .brace__line > .focus-key {
+    flex: none;
+    margin-block: 3px;
+    padding: 0 14px;
+  }
+
+  .brace__time {
+    flex: none;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .brace__what {
+    flex: 1;
+  }
+
+  .brace__whole-day {
+    align-self: flex-start;
+    margin-left: -6px;
+  }
+
+  /* --- Foot ------------------------------------------------------------------- */
+
+  .brace__foot {
+    display: flex;
+    justify-content: flex-end;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .brace__foot > .focus-link {
+    margin-right: -6px;
+    text-decoration: none;
+  }
+
+  .brace__foot > .focus-link:hover {
+    text-decoration: underline;
+  }
+}

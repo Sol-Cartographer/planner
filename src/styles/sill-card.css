@@ -1,0 +1,211 @@
+/* A card in Sill: the shaded ledge over the lit sill. */
+
+.focus {
+  /* --- Shaded ledge: the task, kept small --------------------------------- */
+
+  .sill__ledge {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px var(--sill-gutter);
+    background: var(--well);
+  }
+
+  .sill__status {
+    min-height: 24px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 24px;
+  }
+
+  /*
+   * Undo keeps a 44 px target on a 24 px line by giving the rest back with
+   * its margins. It is lifted so that the part of the target that reaches
+   * over the title's row still belongs to Undo.
+   */
+  .sill .sill__undo {
+    position: relative;
+    z-index: 1;
+    margin-block: -10px;
+    margin-left: 4px;
+    font: inherit;
+  }
+
+  .sill__heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sill__title {
+    min-width: 0;
+    font: 500 16px/1.35 var(--font-ui);
+  }
+
+  .sill__open {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+  }
+
+  .sill__open > .focus-start-of {
+    --lines: 2;
+  }
+
+  .sill__open:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .sill__pencil {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    /* Half of what the 18 px drawing leaves of its 44 px target, so the pencil ends on the content edge. */
+    margin-right: -13px;
+    color: var(--muted);
+  }
+
+  .sill__pencil:hover {
+    color: var(--ink);
+  }
+
+  .sill__why {
+    color: var(--muted);
+    font: italic 400 14px/1.4 var(--font-serif);
+  }
+
+  .sill .sill__source {
+    align-self: flex-start;
+    margin-left: -6px;
+    font: 400 13px/1.2 var(--font-mono);
+  }
+
+  /* A pick-up note can be long; the ledge shows its start and the note holds the rest. */
+  .sill__left-off {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* --- Lit sill: the first step, set large -------------------------------- */
+
+  /*
+   * One column whose cells are all placed by name, because they overlap: the
+   * two colourings of the words share the first row, and in a wide pane the
+   * primary bar lies over the right-hand end of the first two.
+   */
+  .sill__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sill__light {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    gap: var(--sill-gap);
+    padding: 24px var(--sill-gutter) 14px;
+    border-top: 1px solid var(--rule);
+    background: var(--body);
+    color: var(--text);
+  }
+
+  /* With something to press under the words, the band's lower edge belongs to that row instead. */
+  .sill__stage[data-tools='true'] .sill__light {
+    padding-bottom: 0;
+  }
+
+  /* The small label and the countdown that replaces it stand on the same line, and share it when both are drawn. */
+  .sill__label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 18px;
+  }
+
+  .sill .focus-list-link {
+    margin-left: auto;
+    font-size: 13px;
+  }
+
+  .sill .focus-tick {
+    --tick-size: 25px;
+  }
+
+  /* An outline and a flat fill: nothing in this room is raised. */
+  .sill .focus-tick__box {
+    border-radius: 6px;
+  }
+
+  .sill .focus-step {
+    gap: 14px;
+  }
+
+  .sill__clock {
+    color: var(--text-muted);
+    font: 500 13px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sill__step {
+    font: 400 26px/1.3 var(--font-serif);
+    overflow-wrap: anywhere;
+  }
+
+  /* As tall as the row of quiet links it stands in for. */
+  .sill__assure {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /*
+   * The daylight. A second copy of the sill's words in the glass colours lies
+   * exactly over the first, and is clipped to the share of the timer that has
+   * passed, so every letter is whole in one colouring or the other and
+   * contrast holds on both sides of the edge. --sill-sweep comes from the
+   * component and moves every second.
+   */
+  .sill__light--glass {
+    --text: var(--glass-ink);
+    --text-muted: var(--glass-muted);
+    --rule: color-mix(in srgb, var(--glass-ink) 16%, transparent);
+    --sill-at: var(--sill-sweep);
+
+    position: relative;
+    z-index: 1;
+    background: var(--glass);
+    clip-path: inset(0 calc(100% - var(--sill-at)) 0 0);
+    pointer-events: none;
+    transition: clip-path 1s linear;
+    user-select: none;
+  }
+
+  /*
+   * The leading edge of the light: a full-width box with one accent border,
+   * slid left until that border stands where the clip ends. A percentage in
+   * translate is of the box's own width, which is the band's.
+   */
+  .sill__light--glass::after {
+    position: absolute;
+    inset: 0;
+    border-right: 2px solid var(--accent);
+    content: '';
+    translate: calc(var(--sill-at) - 100%) 0;
+    transition: translate 1s linear;
+  }
+
+  /* With reduced motion the light does not glide; it moves once for each whole minute gone. */
+  @media (prefers-reduced-motion: reduce) {
+    .sill__light--glass {
+      --sill-at: var(--sill-sweep-minute);
+    }
+  }
+}

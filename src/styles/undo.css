@@ -1,0 +1,72 @@
+/* What was just taken away, and what went wrong. */
+
+.focus {
+  /*
+   * A strip of its own at the foot of the pane. The page and any sheet end above it, so it never lies
+   * over a key.
+   */
+  &:has(> .focus-undo:not(:empty)) {
+    --undo-strip: 52px;
+  }
+
+  > .focus__scroll {
+    height: calc(100% - var(--undo-strip, 0px));
+  }
+
+  .focus-undo:not(:empty) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: var(--undo-strip);
+    padding: 0 16px;
+    border-top: 1px solid var(--rule);
+    background: var(--body);
+    color: var(--ink);
+    font: 400 14px/1.3 var(--font-ui);
+  }
+
+  /* Two lines fit in the strip, so that a long name does not cut off what became of it. */
+  .focus-undo__what {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+
+  .focus-undo > .focus-link {
+    flex: none;
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  > .focus-problem {
+    bottom: calc(16px + var(--undo-strip, 0px));
+  }
+
+  /*
+   * While a sheet is open a problem has a strip as well: laid over the sheet it would hide the very words
+   * that were given back. It holds four lines, which the longest takes in a docked sidebar.
+   */
+  &:has(> .focus-sheet):has(> .focus-problem) {
+    --problem-strip: 88px;
+  }
+
+  &:has(> .focus-sheet) > .focus-problem {
+    right: 0;
+    bottom: var(--undo-strip, 0px);
+    left: 0;
+    display: flex;
+    align-items: center;
+    height: var(--problem-strip);
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 14px;
+    line-height: 19px;
+  }
+}

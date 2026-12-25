@@ -1,0 +1,83 @@
+/* Brace in panes that are not tall, very narrow or wide. Then the marks that travel down the brace. */
+
+.focus {
+  /* --- Panes that are not tall: the card and what is known about it in the first screen --- */
+
+  @container (max-height: 560px) {
+    .brace {
+      --lead: 500 24px/29px var(--font-serif);
+    }
+
+    .brace__card {
+      margin-top: 8px;
+    }
+
+    .brace__pair {
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .brace .brace__start {
+      min-height: 64px;
+      padding: 8px 14px;
+    }
+
+    .brace__start-hint {
+      font-size: 13px;
+    }
+
+    .brace__quiet {
+      min-height: 44px;
+    }
+
+    .brace__context {
+      margin-top: 0;
+    }
+  }
+
+  /* --- Very narrow panes: Capture keeps its place beside three words ------------- */
+
+  @container (max-width: 319px) {
+    .brace__top {
+      gap: 6px;
+      padding-bottom: 4px;
+    }
+
+    .brace__name > .focus-link {
+      min-width: 0;
+      padding: 0 5px;
+    }
+
+    .brace__top > .focus-key {
+      padding: 0 12px;
+    }
+  }
+
+  /* --- Wide panes: the same single column, with more air ---------------------- */
+
+  @container (min-width: 700px) {
+    .brace {
+      --brace-margin: 36px;
+      --lead: 500 34px/41px var(--font-serif);
+
+      padding-inline: 56px;
+    }
+  }
+}
+
+/* The brace's line is 100 units long (its pathLength), so an offset of -100 carries a mark from the top to the foot. */
+@keyframes focus-brace-descend {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}

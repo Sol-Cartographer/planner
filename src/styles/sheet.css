@@ -1,0 +1,83 @@
+/* The bottom sheet. */
+
+.focus {
+  .focus-sheet {
+    position: absolute;
+    inset: 0 0 calc(var(--undo-strip, 0px) + var(--problem-strip, 0px));
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .focus-sheet__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.5);
+  }
+
+  .focus-sheet__panel {
+    --text: var(--ink);
+    --text-muted: var(--muted);
+
+    --sheet-pad: 18px;
+    --sheet-head-skirt: 10px;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(100%, 620px);
+    max-height: 88%;
+    margin: 0 auto;
+    padding: var(--sheet-pad) var(--sheet-pad) 24px;
+    overflow-y: auto;
+    border-radius: 26px 26px 0 0;
+    background: linear-gradient(180deg, var(--body-top), var(--body));
+    box-shadow:
+      inset 0 1px 0 var(--body-rim),
+      0 -18px 40px rgb(0 0 0 / 0.45);
+    color: var(--ink);
+    animation: focus-rise 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* It takes the keyboard when it rises, and is no key itself. */
+  .focus-sheet__panel:focus {
+    outline: none;
+  }
+
+  /*
+   * The title and Close stay in place while a long sheet scrolls under them.
+   * The head covers the panel's own top and side padding, so nothing shows
+   * round it, and carries the colour of the panel's top edge. A sticky offset
+   * is measured from inside the panel's padding, hence the negative `top`.
+   */
+  .focus-sheet__head {
+    position: sticky;
+    top: calc(-1 * var(--sheet-pad));
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    /* The head reaches a little below its words, into the gap under it, so content does not slide out from right beneath them. */
+    margin: calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-head-skirt));
+    padding: var(--sheet-pad) var(--sheet-pad) var(--sheet-head-skirt);
+    background: var(--body-top);
+  }
+
+  .focus-sheet__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font: 600 20px/1.25 var(--font-ui);
+    letter-spacing: -0.01em;
+  }
+}
+
+@keyframes focus-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}

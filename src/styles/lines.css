@@ -1,0 +1,80 @@
+/* The quiet lines about the card: what is known about it, and what is planned for now. */
+
+.focus {
+  /* --- What is known about the card --------------------------------------- */
+
+  /* One line of small text and one key, which takes presses over 44 px as the lines above do. */
+  .focus-facts {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-self: flex-start;
+    color: var(--text-muted);
+    font: 400 13px/1.4 var(--font-ui);
+  }
+
+  .focus-facts::after {
+    position: absolute;
+    inset: -14px 0;
+    content: '';
+  }
+
+  .focus-facts > span {
+    white-space: pre;
+  }
+
+  .focus-facts__asked {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .focus-facts:hover {
+    color: var(--text);
+  }
+
+  /* In a docked sidebar the spaced capitals would take a second line each, and three facts too. */
+  @container (max-width: 319px) {
+    .focus-face__status {
+      gap: 8px;
+      letter-spacing: 0;
+    }
+
+    .focus-face__step-head {
+      gap: 6px;
+    }
+
+    .focus-face__step-head > .focus-legend {
+      letter-spacing: 0.02em;
+    }
+
+    .focus-facts {
+      font-size: 12px;
+    }
+  }
+
+  /* --- Planned for now ---------------------------------------------------- */
+
+  .focus-planned {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block: -8px;
+    color: var(--muted);
+    font: 400 13px/1.4 var(--font-ui);
+  }
+
+  /* The name is the point of the line, so in a narrow pane a long one gets a second line before it is cut. */
+  .focus-planned__what {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .focus-planned > .focus-link {
+    flex: none;
+    margin-right: -6px;
+    color: var(--ink);
+  }
+}

@@ -1,20 +1,43 @@
 /*
- * Focus styles, in reading order: the shared language first, then the three
- * Calm layouts, then Full mode and the Look sheet. Every rule is nested under
- * .focus, so nothing here can reach the rest of Obsidian.
+ * Focus styles, in the order they are applied: what every screen shares, then each design, then
+ * Full, the Day and the sheets, and last what cuts across them all. Where two rules are equally
+ * strong the later one wins, so the order matters. Every rule is nested under .focus, so nothing
+ * here can reach the rest of Obsidian.
  */
 @import './base.css';
-@import './parts.css';
+@import './head.css';
+@import './energy.css';
+@import './face.css';
+@import './lines.css';
+@import './questions.css';
+@import './foot.css';
+@import './tidy.css';
+@import './undo.css';
+@import './sheet.css';
+
 @import './instrument.css';
 @import './lantern.css';
 @import './cove.css';
 @import './folio.css';
+
 @import './brace.css';
+@import './brace-card.css';
+@import './brace-context.css';
+@import './brace-lists.css';
+@import './brace-panes.css';
+
 @import './sill.css';
+@import './sill-card.css';
+@import './sill-keys.css';
+@import './sill-won.css';
+@import './sill-shore.css';
+@import './sill-panes.css';
+
 @import './full.css';
 @import './minis.css';
 @import './edit.css';
 @import './day.css';
 @import './look.css';
+
 @import './options.css';
 @import './narrow.css';

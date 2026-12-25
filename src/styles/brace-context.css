@@ -1,0 +1,168 @@
+/* What stands round the brace: the question's task above it, and beneath it the quiet row, the task and the fields. */
+
+.focus {
+  /* --- Above the brace while "Did you get to it?" is asked ------------------- */
+
+  .brace__asked {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* --- Beneath the brace ---------------------------------------------------- */
+
+  .brace__quiet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /*
+   * Plain words along the row, whose first and last meet the edges of the text. The designer underlines
+   * only Undo and the way back to a note.
+   */
+  .brace__quiet:has(> .focus-link) {
+    margin-inline: -6px;
+  }
+
+  .brace__quiet > .focus-link {
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brace__quiet > .focus-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Pulled out by the link's own side padding, so its words meet the edge of the text. */
+  .brace__source {
+    margin-left: -6px;
+  }
+
+  .brace__leave-off {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  /* Wraps, because on a phone the two side by side leave the field too narrow for its own placeholder. */
+  .brace__field {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Sharing a line, the field takes nearly all the spare width; alone on a line, each of the two fills it. */
+  .brace__field > .focus-input {
+    flex: 999 1 220px;
+    min-width: 0;
+  }
+
+  .brace__field > .focus-key {
+    flex: 1 0 auto;
+  }
+
+  .brace__context {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 8px;
+  }
+
+  /* The second column is the pencil's 44 px slot. It is a grid so that the slot is kept when the pencil is not drawn. */
+  .brace__heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-self: stretch;
+  }
+
+  .brace__title {
+    font: 600 19px/25px var(--font-ui);
+  }
+
+  /* A title that opens its note. One line sits level with the pencil; a longer one wraps freely below it. */
+  .brace__open {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .brace__open > .focus-start-of {
+    --lines: 2;
+  }
+
+  .brace__open:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* The icon stands at the right edge of the text; its target reaches left from there. */
+  .brace__pencil {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 44px;
+    color: var(--text-muted);
+  }
+
+  .brace__pencil:hover {
+    color: var(--text);
+  }
+
+  .brace__why {
+    color: var(--text-muted);
+  }
+
+  /* The link keeps its 44 px target but gives most of the height back, so it reads as one more line of the passage. */
+  .brace__source {
+    margin-block: -8px;
+  }
+
+  .brace .focus-facts {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* --- Feelings and fields --------------------------------------------------- */
+
+  .brace .focus-scale {
+    margin-top: 16px;
+  }
+
+  /* The question above a feeling scale is the only shared legend on this page; it is set like the page's own labels. */
+  .brace .focus-legend {
+    font: 400 14px/20px var(--font-ui);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .brace .focus-scale__choice {
+    min-height: 48px;
+    border-radius: 8px;
+  }
+
+  /* Chosen is ink and key, never the accent: how bad something felt must not look like an alarm. */
+  .brace .focus-scale__choice[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--key);
+    color: var(--ink);
+  }
+
+  .brace .focus-input {
+    min-height: 48px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  /* --- The two keys under the card ------------------------------------------- */
+
+  .brace__ways {
+    margin-top: 20px;
+  }
+}

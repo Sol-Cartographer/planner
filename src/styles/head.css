@@ -1,0 +1,90 @@
+/* The top of a screen: the name, and the Calm / Day / Full switch. */
+
+.focus {
+  /*
+   * In Calm the scroller is measured both ways, so that a design can close up in a pane that is not
+   * tall: `@container (max-height: 560px)` in each of them. What must be found without scrolling stays
+   * in the first screen of a pane 480 px high.
+   */
+  &[data-mode='calm'] > .focus__scroll {
+    container-type: size;
+  }
+
+  /* --- Brand ---------------------------------------------------------- */
+
+  .focus-brand {
+    display: inline-flex;
+    /* The name is never the thing that gives way in a narrow header: it keeps its width and stays on one line. */
+    flex: none;
+    align-items: center;
+    gap: 9px;
+    white-space: nowrap;
+    color: var(--text);
+    font: 600 13px/1 var(--font-mono);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .focus-brand__lamp {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow:
+      0 0 0 2px rgb(0 0 0 / 0.14),
+      0 0 8px var(--accent);
+  }
+
+  /* --- Calm / Day / Full switch ----------------------------------------- */
+
+  .focus-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--well);
+    box-shadow:
+      inset 0 2px 4px var(--well-shade),
+      0 1px 0 var(--body-rim);
+  }
+
+  .focus-switch__side {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 11px;
+    color: var(--muted);
+    font: 600 11px/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* The switch is 40 px tall and takes presses over 44. */
+  .focus-switch__side::after {
+    position: absolute;
+    inset: min(0px, (100% - 44px) / 2) 0;
+    content: '';
+  }
+
+  .focus-switch__side[aria-pressed='true'] {
+    background: linear-gradient(180deg, var(--key-top), var(--key));
+    box-shadow:
+      inset 0 1px 0 var(--key-rim),
+      0 2px 0 var(--key-wall),
+      0 3px 6px var(--cast);
+    color: var(--ink);
+  }
+
+  /* Three sides beside the name in a docked sidebar: the letters stand closer, and each side is still wide enough for a thumb. */
+  @container (max-width: 359px) {
+    .focus-switch__side {
+      justify-content: center;
+      min-width: 44px;
+      padding: 0 6px;
+      letter-spacing: 0.06em;
+    }
+  }
+}
