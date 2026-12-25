@@ -23,14 +23,14 @@ Do not read the whole of `src/` to get oriented. Open the file you are changing 
 | Folder | What is in it |
 |---|---|
 | `src/core` | the rules, as pure functions with no Obsidian and no screen |
-| `src/store` | where data is kept: the interface, the vault, an in-memory one |
+| `src/store` | where data is kept: the interface, the notes over any set of files, an in-memory one |
 | `src/ai` | the optional assistant: one interface, one file per provider |
 | `src/calendar` | reading a calendar the person has published as an `.ics` address |
 | `src/ui` | the screens, the session that drives them, themes, shapes, fonts |
 | `src/ui/calm` | one file per home-screen design |
 | `src/styles` | one stylesheet per design, plus the shared ones |
 | `src/obsidian`, `src/main.ts` | the only code that knows about Obsidian |
-| `tests` | mirrors `src`, one test file per source file |
+| `tests` | mirrors `src`, one or more test files per source file, split by subject |
 | `preview` | the same screens in a browser on sample data |
 | `tools` | scripts a person runs |
 | `docs` | the four documents above |
@@ -56,13 +56,21 @@ tools/install.sh "<vault path>"
   person would. Say plainly what was not verified.
 - **Rules before screens.** Behaviour goes in `src/core` or the session, with a test. Screens
   only draw and call.
-- **Code for a careful reader.** Small named functions, one job per file, comments that say why,
-  named constants, no dead code, no TODOs.
+- **Written for a person to review** (owner, 24 Dec 2026). Someone who has never seen this repo should
+  be able to read a file in one go, follow it, and change it.
+  - Plain names, plain control flow, small functions, one job per file, files under about 300 lines.
+  - A comment says why, in a line or two, and only where the code cannot. Nothing is retold: not the
+    code, not a decision already in `docs/`. Most helpers need none.
+  - No layer, type or option with a single use that only adds a name; no guard against what cannot
+    happen; no dead code, no TODOs.
+  - A test is one sentence about behaviour and proves one thing. Where only the input varies, a table.
+  - Before calling it done, read the whole diff as a stranger who has to approve it, and cut.
 - **One source of truth.** A fact is written once: the plugin's name in `manifest.json`, a theme's
   colours in `src/ui/themes.ts`, a decision in `docs/decisions.md`.
-- **Commit** in plain sentences saying what changed and why. Bump the version in `manifest.json`
-  and `package.json` together, add a `CHANGELOG.md` entry, and publish a release whose tag is the
-  bare version with `main.js`, `manifest.json` and `styles.css` attached.
+- **Commit** one change at a time, small enough to review, in plain sentences saying what changed
+  and why. Bump the version in `manifest.json` and `package.json` together, add a `CHANGELOG.md`
+  entry, and publish a release whose tag is the bare version with `main.js`, `manifest.json` and
+  `styles.css` attached.
 
 ## Architect and workers
 
