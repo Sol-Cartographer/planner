@@ -18,12 +18,15 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-/* The theme's ground goes on behind the clock and the home bar. Everything else keeps clear of them. */
+/*
+ * The theme's ground goes on behind the clock and the home bar. Everything else keeps clear of them. Clipped and not hidden:
+ * what is hidden can still be scrolled to, and the whole page would go up as something in it is brought into view.
+ */
 .app {
   box-sizing: border-box;
   height: 100%;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .app > .focus {
