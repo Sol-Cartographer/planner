@@ -129,6 +129,17 @@ describe('the clock', () => {
     assert.equal(redraws.count, 1);
   });
 
+  it('asks the connected calendars again as time goes by', async () => {
+    const { session, clock, plugin } = await openSession({ outside: { appointments: [], allDay: [] } });
+    await settle();
+    const moved = { appointments: [{ day: TODAY, time: '15:00', title: 'Choir', minutes: 60 }], allDay: [] };
+    plugin.calendars = async () => ({ outside: moved, unread: 0 });
+    clock.advance(60);
+    await session.beat();
+    await settle();
+    assert.deepEqual(session.getState().outside, moved);
+  });
+
   it('opens the planner afresh on a new day', async () => {
     const { session, clock } = await openSession({ tasks: [URGENT] });
     session.day.show('2026-12-19');
@@ -290,7 +301,7 @@ describe('a note that was changed outside Focus', () => {
   it('is there after all when a file that was only replaced is said to be gone', async () => {
     const { session } = await openSession({ tasks: [URGENT] });
     session.start();
-    await session.noteGone('urgent');
+    await session.noteChanged('urgent');
     assert.equal(session.getState().phase, 'running');
   });
 });

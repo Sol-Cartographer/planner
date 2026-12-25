@@ -179,7 +179,7 @@ describe('a note that is gone', () => {
   ];
   const ways: [string, Act][] = [
     ['when the person does something with it', (session) => session.expect(8)],
-    ['when the app tells of it', (session) => session.noteGone('quick')],
+    ['when the app tells of it', (session) => session.noteChanged('quick')],
   ];
   for (const [phase, prepare] of phases) {
     for (const [when, act] of ways) {
@@ -206,7 +206,7 @@ describe('a note that is gone', () => {
     clock.advance(FIRST_TIMER_SECONDS + 60 * 60);
     session.tick();
     await store.trashTask('quick');
-    await session.noteGone('quick');
+    await session.noteChanged('quick');
     await settle();
     assert.equal(session.getState().phase, 'card');
     assert.equal(session.getState().asked, null);
@@ -218,7 +218,7 @@ describe('a note that is gone', () => {
     session.start();
     await settle();
     await store.trashTask('quick');
-    await Promise.all([session.didIt(), session.noteGone('quick')]);
+    await Promise.all([session.didIt(), session.noteChanged('quick')]);
     assert.equal(session.getState().phase, 'card');
     assert.equal(session.card?.task.id, 'urgent');
     assert.equal(session.getState().progress.timber, 1);
@@ -228,7 +228,7 @@ describe('a note that is gone', () => {
     const { session, store } = await openSession({ tasks: [QUICK, URGENT] });
     session.start();
     await store.trashTask('urgent');
-    await session.noteGone('urgent');
+    await session.noteChanged('urgent');
     assert.deepEqual(runIds(session), ['quick']);
     assert.equal(session.getState().phase, 'running');
   });
@@ -238,7 +238,7 @@ describe('a note that is gone', () => {
     await win(session);
     await session.keep(null, '');
     await store.trashTask('quick');
-    await session.noteGone('quick');
+    await session.noteChanged('quick');
     assert.deepEqual(runIds(session), ['quick', 'urgent']);
     assert.equal(session.getState().status, 'Kept for later');
   });
@@ -247,7 +247,7 @@ describe('a note that is gone', () => {
     const { session, store } = await openSession({ tasks: [QUICK, URGENT, LATER] });
     await session.notToday();
     await store.trashTask('later');
-    await session.noteGone('later');
+    await session.noteChanged('later');
     assert.equal(session.getState().status, 'Back tomorrow');
     assert.equal(session.getState().canUndo, true);
   });

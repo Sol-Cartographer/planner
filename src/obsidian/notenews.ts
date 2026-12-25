@@ -11,8 +11,8 @@ export interface FileReport {
 /** Each thing once. Renames are to be told first, or a card would leave because its old note is gone. */
 export interface NoteNews {
   renamed: Array<{ from: string; to: string }>;
+  /** The tasks whose note was made, changed or deleted. */
   changed: string[];
-  gone: string[];
   /** The plan or the appointments changed. */
   plan: boolean;
 }
@@ -23,19 +23,16 @@ const PLAN_NOTES: ReadonlySet<string | null> = new Set(['plan.md', 'appointments
 export function newsIn(reports: readonly FileReport[]): NoteNews {
   const renamed: NoteNews['renamed'] = [];
   const changed = new Set<string>();
-  const gone = new Set<string>();
   for (const { before, after } of followed(reports)) {
     const from = idAt(before);
     const to = idAt(after);
+    const id = to ?? from;
     if (from !== null && to !== null && from !== to) renamed.push({ from, to });
-    else if (to !== null) changed.add(to);
-    else if (from !== null) gone.add(from);
+    else if (id !== null) changed.add(id);
   }
   return {
     renamed,
     changed: [...changed],
-    // One that was replaced, or that sync moved to the other shelf, is gone and there at once.
-    gone: [...gone].filter((id) => !changed.has(id)),
     plan: reports.some(({ before, after }) => PLAN_NOTES.has(before) || PLAN_NOTES.has(after)),
   };
 }

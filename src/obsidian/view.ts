@@ -87,10 +87,9 @@ export class FocusView extends ItemView {
   }
 
   private async tellSession(): Promise<void> {
-    const { renamed, changed, gone, plan } = newsIn(this.reports.splice(0));
+    const { renamed, changed, plan } = newsIn(this.reports.splice(0));
     for (const { from, to } of renamed) await this.session?.noteRenamed(from, to);
     for (const id of changed) await this.session?.noteChanged(id);
-    for (const id of gone) await this.session?.noteGone(id);
     if (plan) await this.session?.planChanged();
   }
 }

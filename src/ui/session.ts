@@ -21,9 +21,11 @@ export type { Asked, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, Su
 
 /**
  * Everything the screens do, in one place: they read `state` and call these methods. Each kind of
- * action has a file of its own, one on top of the other: `sessioncore`, `timeractions`,
- * `cardactions`, `sheetactions`, `tidyactions`; and beside them `session.day` and `session.minis`.
- * Here are opening, keeping up with the clock, and keeping up with notes that change outside Focus.
+ * action has a file of its own. `sessioncore`, `timeractions`, `cardactions`, `sheetactions` and
+ * `tidyactions` stand one on top of the other, because each uses what is below it: leaving a card gives
+ * up its timer, and letting go of a task in a sheet moves the cards. `session.day` and `session.minis`
+ * need only the core, so they stand beside them. Here are opening, keeping up with the clock, and
+ * keeping up with notes that change outside Focus.
  */
 export class FocusSession extends TidyActions {
   /**
@@ -98,7 +100,10 @@ export class FocusSession extends TidyActions {
     const now = this.host.now();
     if (toDay(now) !== this.state.today) return this.open();
     const minute = minuteAt(now);
-    if (minute !== this.state.minute) this.set({ minute });
+    if (minute === this.state.minute) return;
+    this.set({ minute });
+    // They are fetched again only once what is held of them is old.
+    if (this.calendarConnected) void this.readCalendars();
   }
 
   /** Stops the countdown. The saved timer stays, so the next opening picks it up. */
@@ -160,12 +165,11 @@ export class FocusSession extends TidyActions {
     return this.host.calendarConnected();
   }
 
-  /** Takes the person to where a calendar is connected. */
   connectCalendar(): void {
     this.host.connectCalendar();
   }
 
-  /** For a task's note that was changed or made outside Focus. */
+  /** For a task's note that was made, changed or deleted outside Focus. It is read again, so that which of these it was need not be told. */
   async noteChanged(id: string): Promise<void> {
     const held = this.taskById(id);
     const said = await this.readNote(id).catch(() => null);
@@ -177,11 +181,6 @@ export class FocusSession extends TidyActions {
     if (phase !== 'card' || left.length === run.length) return;
     const wasOnScreen = this.card?.task.id === id;
     this.set({ run: left, ...(wasOnScreen && left[position] && { status: STATUS.next }) });
-  }
-
-  /** For a note that is said to be gone. It is looked for first, since a file that is only replaced goes for a moment too. */
-  noteGone(id: string): Promise<void> {
-    return this.noteChanged(id);
   }
 
   /** The note was renamed: its task keeps its card, its running timer and its blocks. */
