@@ -14,6 +14,9 @@ import { NOON, settle } from '../ui/sessions.ts';
 
 const { start } = await import('../../src/app/start.tsx');
 
+/** Longer than it takes until what is typed is saved. */
+const A_MOMENT_MS = 1000;
+
 const shown: TestElement[] = [];
 
 /** The app as it is on the screen of this phone. */
@@ -29,7 +32,7 @@ async function show(phone: PretendPhone) {
 
 // The app keeps up with the clock for as long as it is there, and the test run would never end.
 beforeEach(() => {
-  mock.timers.enable({ apis: ['setInterval'] });
+  mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
   Object.assign(globalThis, { matchMedia: () => new EventTarget() });
 });
 
@@ -39,15 +42,21 @@ afterEach(() => {
 });
 
 describe('the page of the app', () => {
-  it('saves what is typed when it is hidden, because the phone may end it from there', async () => {
-    const phone = new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' }));
-    const { page, press, type } = await show(phone);
-    await press('Edit this card');
-    await type('focus-edit-title', 'Call Ana');
-    page.hide();
-    await settle();
-    assert.match(phone.files.texts.get('tasks/Call mum.md') ?? '', /^title: Call Ana$/m);
-  });
+  const saves: [string, (page: TestPage) => void][] = [
+    ['it is hidden, because the phone may end it from there', (page) => page.hide()],
+    ['the person pauses, because the phone may end it at any time', () => mock.timers.tick(A_MOMENT_MS)],
+  ];
+  for (const [when, act] of saves) {
+    it(`saves what is typed when ${when}`, async () => {
+      const phone = new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' }));
+      const { page, press, type } = await show(phone);
+      await press('Edit this card');
+      await type('focus-edit-title', 'Call Ana');
+      act(page);
+      await settle();
+      assert.match(phone.files.texts.get('tasks/Call mum.md') ?? '', /^title: Call Ana$/m);
+    });
+  }
 
   /** Opens the settings, which are one press further than the Look sheet. */
   async function openSettings(phone: PretendPhone, showsCalendar: boolean, calendarAllowed: Allowed) {

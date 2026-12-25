@@ -55,7 +55,8 @@ export interface PhoneCalls {
   'files.read': (input: { path: string }) => string | null;
   /**
    * Writes `now` in one step with making sure that the file still says `was`: the text as `files.read` gives it, or null
-   * for no file. Makes the folders it needs. Fails when the file is there and cannot be read.
+   * for no file. When the app ends in the middle of it, the file says one of the two and is never empty. Makes the folders
+   * it needs. Fails when the file is there and cannot be read.
    */
   'files.swap': (input: { path: string; was: string | null; now: string }) => Swap;
   /** False, and nothing done, when there is no such file or the new place is taken. */

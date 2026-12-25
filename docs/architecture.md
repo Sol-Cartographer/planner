@@ -61,7 +61,8 @@ a log per month under `log/`, with a heading per day; and `Tasks.base`, the tabl
 once a person has asked for it. Settings, including the assistant's key and the answer to the tidy
 question, are in the plugin's own data file inside the vault. Two things are not in the vault but on the device: a half
 typed thought (`src/ui/draft.ts`), and what is being written into a note, for as long as that takes (`src/store/halfwritten.ts`).
-The iPhone app keeps the thought with its own settings, which are in no folder of notes.
+The iPhone app keeps the thought with its own settings, which are in no folder of notes, and needs no copy of what is being
+written: the phone puts a note in place in one step.
 
 ## A connected calendar
 
