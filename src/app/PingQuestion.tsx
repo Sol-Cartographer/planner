@@ -11,7 +11,7 @@ export function PingQuestion({ app }: { app: PhoneApp }) {
     <div class="app-ask" role="status">
       {app.asksAboutPings && (
         <section aria-labelledby={id}>
-          <p id={id}>May Focus ring when a timer ends or a planned time comes?</p>
+          <p id={id}>May Focus ring for timers, planned times and a word a day?</p>
           <button type="button" class="focus-link" onClick={() => void app.allowPings()}>
             Yes
           </button>

@@ -80,15 +80,15 @@ export class PhoneApp {
     this.changed();
   }
 
-  /** False when no day would be left between the two times. Then both stay, and drawing again puts the old one back in its field. */
-  setTime(which: 'dayStart' | 'hardStop', time: string): boolean {
+  /** False for no time, or when no day would be left between the first two. Then all stay, and drawing again puts the old one back in its field. */
+  setTime(which: 'dayStart' | 'hardStop' | 'dailyWordAt', time: string): boolean {
     const wanted = { ...this.settings, [which]: time };
     const from = minuteOfDay(wanted.dayStart);
     const until = minuteOfDay(wanted.hardStop);
-    const isDay = from !== null && until !== null && from < until;
-    if (isDay) this.changeSettings({ [which]: time });
+    const isFine = from !== null && until !== null && from < until && minuteOfDay(wanted.dailyWordAt) !== null;
+    if (isFine) this.changeSettings({ [which]: time });
     else this.draw();
-    return isDay;
+    return isFine;
   }
 
   async askPhone(): Promise<void> {

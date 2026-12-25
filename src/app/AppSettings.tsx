@@ -38,7 +38,8 @@ function PingsSection({ app }: { app: PhoneApp }) {
     <Section title="Pings" chosen={pings === 'yes' ? 'On' : 'Off'} open>
       <p class="focus-small">
         Your phone can ring when a timer ends, when it is time for something you planned, {HEADS_UP_MINUTES} minutes before your own
-        appointments and at their time, and at your hard stop, the end of your day. It does so while Focus is closed, too.
+        appointments and at their time, for a word a day, and at your hard stop, the end of your day. It does so while Focus is
+        closed, too.
       </p>
       <p class="focus-small" role="status">
         {SAID_OF_PINGS[pings]}
@@ -52,7 +53,23 @@ function PingsSection({ app }: { app: PhoneApp }) {
           {TO_PHONE_SETTINGS}
         </button>
       )}
+      {pings === 'yes' && <DailyWord app={app} />}
     </Section>
+  );
+}
+
+function DailyWord({ app }: { app: PhoneApp }) {
+  const { dailyWord, dailyWordAt } = app.settings;
+  return (
+    <>
+      <Toggle
+        label="A word a day"
+        note="One small step, on days when nothing else rings. After three days it keeps quiet until you look in."
+        on={dailyWord}
+        onChange={(on) => app.changeSettings({ dailyWord: on })}
+      />
+      {dailyWord && <TimeField id="focus-daily-word" label="It comes at" time={dailyWordAt} onChange={(time) => app.setTime('dailyWordAt', time)} />}
+    </>
   );
 }
 

@@ -5,6 +5,7 @@
 
 import { appointmentReminders, blockReminders, hardStopReminders, timeIsUp } from './alerts.ts';
 import type { Reminder } from './alerts.ts';
+import { dailyWords } from './dailyword.ts';
 import { minuteAt, toDay } from './dates.ts';
 import { MINUTES_PER_DAY, timeOf, upToMark } from './dayplan.ts';
 import { plainWords } from './logline.ts';
@@ -19,7 +20,7 @@ export interface Ping {
   time: string;
   title: string;
   body: string;
-  /** The task whose planned time begins. Such a ping has keys (Start, Later, Not today); any other has null, and none. */
+  /** The task whose planned time begins, or that is offered. Such a ping has keys (Start, Later, Not today); any other has null, and none. */
   taskId: string | null;
 }
 
@@ -36,6 +37,8 @@ export interface PingInput {
   blocks: readonly Block[];
   tasks: readonly Task[];
   hardStop: string;
+  /** When the word a day comes; blank for never. */
+  dailyWordAt: string;
   /** The timer that is running, if one is. */
   timer: SavedTimer | null;
 }
@@ -70,16 +73,23 @@ function moment({ day, time }: Pick<Ping, 'day' | 'time'>): string {
  * Every ping of the plan still to come, the soonest first. The hard stop has one for today only: said
  * every evening to someone who has not looked in for a week, it would be counting the days.
  */
-export function pingsAhead({ today, minute, appointments, blocks, tasks, hardStop, timer }: PingInput): Ping[] {
+export function pingsAhead({ today, minute, appointments, blocks, tasks, hardStop, dailyWordAt, timer }: PingInput): Ping[] {
   const now = moment({ day: today, time: timeOf(minute) });
   const timerEnd = timer && moment(timerPing(timer, tasks));
   // Someone already at work on a task is not told that it is time for it.
   const isAtWorkOn = (ping: Ping) => timerEnd !== null && ping.taskId === timer?.task && moment(ping) <= timerEnd;
 
-  return [
+  const planned = [
     ...appointments.flatMap((appointment) => toPings(appointmentReminders(appointment), appointment.day)),
     ...blocks.flatMap((block) => toPings(blockReminders(block, tasks), block.day, block.taskId)),
+  ];
+  // A day on which something planned rings has its cue already.
+  const words = dailyWords(dailyWordAt, tasks, today).filter(({ day }) => planned.every((ping) => ping.day !== day));
+
+  return [
+    ...planned,
     ...toPings(hardStopReminders(hardStop, today), today),
+    ...words.flatMap((word) => toPings([word], word.day, word.taskId)),
   ]
     .filter((ping) => moment(ping) > now && !isAtWorkOn(ping))
     .sort((a, b) => moment(a).localeCompare(moment(b)))

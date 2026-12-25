@@ -101,6 +101,11 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   simply on the list as before.
 - **The day's edge is one quiet line** (time until the next fixed thing), not a clock to watch. The hard stop is not
   named before there is a task or an appointment, because someone new has not heard of one.
+- **The iPhone app sends a word a day, and stops by itself.** Whoever forgets things forgets the planner, too, but what
+  rings for ever is soon swiped away unread. So it is laid for the next three days, and anew at each opening. It offers the
+  card that Focus would open with that day, unless something planned rings then, which is cue enough. The third says that it
+  is the last, so that the quiet after it is no reproach. It names no count, no gap and no date. The person can set its time,
+  or switch it off.
 
 ## How it is built
 

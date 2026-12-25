@@ -25,11 +25,11 @@ afterEach(() => {
   for (const app of apps.splice(0)) app.session.close();
 });
 
-/** An app that has not read the notes yet, on a phone that lets it ring. */
+/** An app that has not read the notes yet, on a phone that lets it ring. The word a day is off, because few tests are about it. */
 export async function makeApp({ notes = {}, settings = {}, prepare }: AppOptions = {}) {
   const phone = new PretendPhone(new MemoryFiles(notes));
   phone.pingsAllowed = 'yes';
-  phone.settings = JSON.stringify(settings);
+  phone.settings = JSON.stringify({ dailyWord: false, ...settings });
   prepare?.(phone);
 
   let now = NOON.getTime();

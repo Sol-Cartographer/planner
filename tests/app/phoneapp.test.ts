@@ -24,7 +24,8 @@ describe('a phone that does not say what was saved or allowed', () => {
 
   it('opens the planner all the same, and keeps its pings', async () => {
     const { phone, state } = await openApp({ notes: PLANNED, prepare: (one) => (one.before = saysNothing) });
-    assert.deepEqual([state().run.length, phone.pings.map(({ time }) => time)], [1, ['14:00', '17:30']]);
+    const today = phone.pings.filter(({ day }) => day === TODAY);
+    assert.deepEqual([state().run.length, today.map(({ time }) => time)], [1, ['14:00', '17:30']]);
   });
 
   it('counts as saying what it said before', async () => {
@@ -43,16 +44,18 @@ describe('the settings', () => {
     assert.equal(settingsFrom(phone.settings).dayStart, '07:30');
   });
 
-  for (const [time, why] of [
-    ['', 'is none'],
-    ['25:00', 'is none'],
-    ['08:00', 'leaves no day'],
-    ['07:00', 'ends the day before it begins'],
+  for (const [which, time, why] of [
+    ['hardStop', '', 'is none'],
+    ['hardStop', '25:00', 'is none'],
+    ['hardStop', '08:00', 'leaves no day'],
+    ['hardStop', '07:00', 'ends the day before it begins'],
+    ['dailyWordAt', '', 'is none'],
   ] as const) {
-    it(`keep both times when “${time}” ${why}`, async () => {
+    it(`keep every time when “${time}” ${why}: ${which}`, async () => {
       const { app } = await openApp({ settings: { dayStart: '08:00', hardStop: '16:00' } });
-      assert.equal(app.setTime('hardStop', time), false);
-      assert.deepEqual([app.settings.dayStart, app.settings.hardStop], ['08:00', '16:00']);
+      const before = app.settings;
+      assert.equal(app.setTime(which, time), false);
+      assert.equal(app.settings, before);
     });
   }
 
@@ -96,9 +99,10 @@ describe('a half typed thought', () => {
 });
 
 describe('the question about pings', () => {
-  const askable = (notes: Record<string, string>) => openApp({ notes, prepare: (phone) => (phone.pingsAllowed = 'notAsked') });
+  const askable = (notes: Record<string, string>) =>
+    openApp({ notes, settings: { dailyWord: true }, prepare: (phone) => (phone.pingsAllowed = 'notAsked') });
 
-  it('comes when something is planned, and not for the hard stop alone', async () => {
+  it('comes when something is planned, and not for the hard stop and the word a day alone', async () => {
     const [{ app: planned }, { app: unplanned }] = [await askable(PLANNED), await askable(TAX)];
     assert.deepEqual([planned.asksAboutPings, unplanned.asksAboutPings], [true, false]);
   });

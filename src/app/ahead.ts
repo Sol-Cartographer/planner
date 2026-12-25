@@ -31,7 +31,7 @@ interface Plan extends PingInput {
 const NO_BLOCKS: readonly Block[] = [];
 
 export class Ahead {
-  /** Whether something that was planned would ring. The hard stop does not count, because it lies ahead on any day. */
+  /** Whether something that was planned would ring. The hard stop and the word a day do not count, because they lie ahead on any day. */
   hasPings = false;
   private readonly app: PhoneApp;
   private readonly timer: Handover<TimerShown | null>;
@@ -63,7 +63,7 @@ export class Ahead {
     // A timer changes the state every second, and none of that matters here.
     if (this.seen && isSamePlan(this.seen, plan)) return;
     this.seen = plan;
-    this.hasPings = pingsAhead({ ...plan, hardStop: '' }).length > 0;
+    this.hasPings = pingsAhead({ ...plan, hardStop: '', dailyWordAt: '' }).length > 0;
 
     // While a note cannot be read, the phone may hold what is missing here, even a timer that runs, so nothing there is touched.
     // Only a timer that was begun here is shown all the same, and taken off when it is over.
@@ -88,6 +88,7 @@ export class Ahead {
       blocks: look.parts.day ? blocks : NO_BLOCKS,
       timer: session.running,
       hardStop: namedHardStop(state, settings.hardStop),
+      dailyWordAt: settings.dailyWord ? settings.dailyWordAt : '',
       mayRing: phoneSays.pings === 'yes',
       isWhole,
     };

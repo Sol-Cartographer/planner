@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import { render } from 'preact';
 
+import { settingsFrom } from '../../src/app/appsettings.ts';
 import type { Allowed } from '../../src/app/phone.ts';
 import { PretendPhone } from '../../src/app/pretendphone.ts';
 import type { LayoutId } from '../../src/settings.ts';
@@ -72,26 +73,40 @@ describe('the page of the app', () => {
   });
 
   /** Opens the settings, which are one press further than the Look sheet. */
-  async function openSettings(phone: PretendPhone, showsCalendar: boolean, calendarAllowed: Allowed) {
-    Object.assign(phone, { calendarAllowed, settings: JSON.stringify({ showsCalendar }) });
-    const { press } = await show(phone);
-    for (const words of ['Look', 'More settings']) await press(words);
-    return press;
+  async function openSettings(phone: PretendPhone) {
+    const hands = await show(phone);
+    for (const words of ['Look', 'More settings']) await hands.press(words);
+    return hands;
   }
 
+  const withCalendar = (showsCalendar: boolean, calendarAllowed: Allowed) =>
+    Object.assign(new PretendPhone(), { calendarAllowed, settings: JSON.stringify({ showsCalendar }) });
+
   it('has the person choose their calendars in its settings', async () => {
-    const phone = new PretendPhone();
-    const press = await openSettings(phone, true, 'yes');
+    const phone = withCalendar(true, 'yes');
+    const { press } = await openSettings(phone);
     await press('Choose calendars');
     assert.ok(phone.asked.includes('calendar.choose'));
   });
 
   for (const [why, showsCalendar, allowed] of [['is not shown', false, 'yes'], ['may not be read', true, 'no']] as const) {
     it(`offers no choice of calendars while the calendar ${why}`, async () => {
-      const press = await openSettings(new PretendPhone(), showsCalendar, allowed);
+      const { press } = await openSettings(withCalendar(showsCalendar, allowed));
       await assert.rejects(press('Choose calendars'), /There is no/);
     });
   }
+
+  it('has the person set the time of the word a day in its settings', async () => {
+    const phone = Object.assign(new PretendPhone(), { pingsAllowed: 'yes' });
+    const { type } = await openSettings(phone);
+    await type('focus-daily-word', '08:30');
+    assert.equal(settingsFrom(phone.settings).dailyWordAt, '08:30');
+  });
+
+  it('asks for no such time before it may ring', async () => {
+    const { field } = await openSettings(new PretendPhone());
+    assert.throws(() => field('focus-daily-word'), /There is no/);
+  });
 });
 
 describe('where there is no Obsidian', () => {

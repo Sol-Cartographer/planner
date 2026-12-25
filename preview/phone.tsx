@@ -24,6 +24,7 @@ import { shiftTo } from './clock.ts';
 import { sampleCalendar, sampleSeed } from './samples.ts';
 
 const HALF_AN_HOUR_MS = 30 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const SMALL_SCREEN_HEIGHT = 700;
 
 const TAP: ReadonlyArray<{ key: PingKey; label: string }> = [{ key: 'open', label: 'Tap it' }];
@@ -123,6 +124,9 @@ function Beside() {
       </button>
       <button type="button" onClick={() => letPass(HALF_AN_HOUR_MS)}>
         Let half an hour pass
+      </button>
+      <button type="button" onClick={() => letPass(ONE_DAY_MS)}>
+        Let a day pass
       </button>
       <button type="button" onClick={() => phone.catchThought('Call the vet')}>
         Say “Call the vet” to it

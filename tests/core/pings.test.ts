@@ -16,9 +16,10 @@ const TAX = makeTask({ id: 'tax', title: 'Tax return', step: 'Find last year’s
 const TAX_BLOCK: Block = { day: TODAY, time: '14:00', minutes: 45, taskId: 'tax' };
 const DENTIST: Appointment = { day: TODAY, time: '15:00', title: 'Dentist', minutes: null };
 
-/** A morning with nothing planned, no hard stop and no timer. */
+/** A morning with nothing planned, no hard stop, no word a day and no timer. */
 function pings(changes: Partial<PingInput> = {}) {
-  return pingsAhead({ today: TODAY, minute: TEN, appointments: [], blocks: [], tasks: [TAX], hardStop: '', timer: null, ...changes });
+  const nothing: PingInput = { today: TODAY, minute: TEN, appointments: [], blocks: [], tasks: [TAX], hardStop: '', dailyWordAt: '', timer: null };
+  return pingsAhead({ ...nothing, ...changes });
 }
 
 function times(changes: Partial<PingInput>): string[] {
@@ -85,6 +86,24 @@ describe('pingsAhead', () => {
   it('says the hard stop today, and on no other day', () => {
     assert.deepEqual(times({ hardStop: '17:30' }), [`${TODAY} 17:30`]);
   });
+
+  it('gives the word a day the keys of the task it offers', () => {
+    assert.deepEqual(
+      pings({ dailyWordAt: '09:30' }).map(({ day, time, taskId }) => [day, time, taskId]),
+      [[TOMORROW, '09:30', 'tax'], [addDays(TODAY, 2), '09:30', 'tax'], [addDays(TODAY, 3), '09:30', null]],
+    );
+  });
+
+  for (const [what, changes, isLeftOut] of [
+    ['an appointment', { appointments: [{ ...DENTIST, day: TOMORROW }] }, true],
+    ['a planned time', { blocks: [{ ...TAX_BLOCK, day: TOMORROW }] }, true],
+    ['time for a task that is gone, which does not ring', { blocks: [{ ...TAX_BLOCK, day: TOMORROW, taskId: 'gone' }] }, false],
+  ] as const) {
+    it(`${isLeftOut ? 'has no' : 'has the'} word a day on a day with ${what}`, () => {
+      const words = pings({ dailyWordAt: '09:30', ...changes }).filter(({ time }) => time === '09:30');
+      assert.equal(words.some(({ day }) => day === TOMORROW), !isLeftOut);
+    });
+  }
 
   it('leaves the end of a timer to the timer', () => {
     assert.deepEqual(pings({ timer: timerFrom(10, 0, 5) }), []);

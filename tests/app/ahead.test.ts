@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { PretendPhone } from '../../src/app/pretendphone.ts';
+import { addDays } from '../../src/core/dates.ts';
+import type { Ping } from '../../src/core/pings.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { newNote } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -82,6 +84,51 @@ describe('what lies ahead', () => {
     await app.allowPings();
     await settle();
     assert.equal(phone.pings.length, 4);
+  });
+});
+
+describe('the word a day', () => {
+  const openWithWord = () => openApp({ notes: ONE_TASK, settings: { dailyWord: true } });
+  const daysOfPingsAt = (time: string, phone: PretendPhone) => phone.pings.filter((ping) => ping.time === time).map(({ day }) => day);
+  const inDays = (...counts: number[]) => counts.map((count) => addDays(TODAY, count));
+
+  it('begins again tomorrow whenever the person looks in', async () => {
+    const { phone, pass } = await openWithWord();
+    assert.deepEqual(daysOfPingsAt('10:00', phone), inDays(1, 2, 3));
+    phone.leave();
+    pass(24 * 60);
+    phone.comeBack();
+    await settle();
+    assert.deepEqual(daysOfPingsAt('10:00', phone), inDays(2, 3, 4));
+  });
+
+  it('stops by itself when nobody does', async () => {
+    const { phone, pass } = await openWithWord();
+    phone.leave();
+    pass(10 * 24 * 60);
+    const said = phone.rung.map(({ title }) => title);
+    assert.deepEqual(said, ['Hard stop', 'One small step', 'One small step', 'Everything is where you left it']);
+  });
+
+  it('comes again an hour after Later, unless the person looks in before', async () => {
+    const { phone, pass, now } = await openWithWord();
+    phone.leave();
+    pass(22 * 60);
+    phone.press(phone.rung.at(-1) as Ping, 'later', now());
+    assert.deepEqual(daysOfPingsAt('11:00', phone), [TOMORROW]);
+    phone.comeBack();
+    await settle();
+    assert.deepEqual(daysOfPingsAt('11:00', phone), []);
+  });
+
+  it('comes at the time that is set, and no more once it is switched off', async () => {
+    const { app, phone } = await openWithWord();
+    app.setTime('dailyWordAt', '08:30');
+    await settle();
+    assert.deepEqual(daysOfPingsAt('08:30', phone), inDays(1, 2, 3));
+    app.changeSettings({ dailyWord: false });
+    await settle();
+    assert.deepEqual(daysOfPingsAt('08:30', phone), []);
   });
 });
 
