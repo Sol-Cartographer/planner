@@ -58,14 +58,19 @@ actor Pings {
     centre.takeBack([Self.timer])
   }
 
-  /// The presses that the page is not done with, the oldest first.
-  func pressed() throws -> [Press] { try presses.load() ?? [] }
+  /// The presses that the page is not done with, the oldest first. A list that cannot be read is put aside, and a new one begins.
+  func pressed() throws -> [Press] {
+    do { return try presses.load() ?? [] } catch {
+      try FileManager.default.moveItem(at: presses.file, to: presses.file.appendingPathExtension(UUID().uuidString))
+      return []
+    }
+  }
 
   /// Keeps a press for the page. At Later the same ping comes again by itself, because the page may not run for a long time.
   func press(_ ping: Ping, _ key: PingKey) async {
     let moment = clock.now()
     let press = Press(ping: ping, key: key, at: WallClock.text(moment))
-    try? presses.save(((try? pressed()) ?? []) + [press])
+    try? presses.save(pressed() + [press])
 
     guard key == .later, let (day, time) = clock.again(after: moment) else { return }
     var again = ping

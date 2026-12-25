@@ -138,6 +138,13 @@ struct PingTests {
     #expect(afterwards == [PingKey.open, .notToday].map { Press(ping: ping, key: $0, at: "2099-01-05T13:31:20.000Z") })
   }
 
+  @Test func `a list of presses that cannot be read is put aside, and not written over`() async throws {
+    try room.write("presses.json", "no list")
+    await pings.press(ping, .open)
+    #expect(try await pings.pressed().map(\.key) == [.open])
+    #expect(try FileManager.default.contentsOfDirectory(atPath: room.url.path).compactMap(room.text).contains("no list"))
+  }
+
   @Test func `the page forgets as many of the oldest as it is done with`() async throws {
     for key in [PingKey.open, .notToday, .start] { await pings.press(ping, key) }
     try await pings.done(2, Deadline())
