@@ -18,6 +18,7 @@ import type { Settings } from './settings.ts';
 import type { Files } from './store/files.ts';
 import { NoteStore, taskIdAt } from './store/notes.ts';
 import { UnderWay } from './store/underway.ts';
+import { forgetUnsaved } from './ui/saving.ts';
 import type { FocusSession, Host, Mode } from './ui/session.ts';
 
 /** How often the open tabs are told of the time, and what has come due is looked for. */
@@ -123,6 +124,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     const beginsAnew = this.hasTasks(before) && !this.hasTasks(this.folder);
     // It stays until it is pressed, because it is said only once.
     if (beginsAnew) new Notice(`Focus begins anew in “${this.folder}”. Your notes are still in “${before}”.`, 0);
+    forgetUnsaved();
     this.openAfresh();
   }
 

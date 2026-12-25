@@ -140,8 +140,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   note. There is no Undo for finishing on the screens; the Undo there belongs to "Not today",
   which never finishes anything.
 - **Another folder in settings moves nothing.** When there are no tasks in it while the old one has some, one notice
-  says that Focus begins anew there and where the notes still are, also when the setting came from another device. A
-  folder that is renamed or moved in Obsidian is simply followed.
+  says that Focus begins anew there and where the notes still are, also when the setting came from another device. Words
+  that could not be saved do not come along, because a task of the same name is another one there. A folder that is
+  renamed or moved in Obsidian is simply followed.
 - **A move never overwrites and never renames.** When both folders hold a note of the same name,
   the one under `tasks/` is the task and both are left where they are.
 - **Notes that were there before the tidy are moved only after one question, answered yes:** what

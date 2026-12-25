@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
+import { keepUnsaved, takeUnsaved } from '../../src/ui/saving.ts';
 import { Notice, Setting } from './obsidian.ts';
 import { loadPlugin, settled } from './plugin.ts';
 
@@ -73,7 +74,22 @@ describe('another folder', () => {
       await choose(opened, 'Planner');
       assert.deepEqual(Notice.told, []);
     });
+
+    it(`${how} gets no words that could not be saved in the old one`, async () => {
+      const opened = await atSettings();
+      keepUnsaved(opened.session(), 'card Call mum', { title: 'Call Ana' });
+      await choose(opened, 'Planner');
+      assert.equal(takeUnsaved('card Call mum'), undefined);
+    });
   }
+
+  it('that is only the old one renamed still has the words that could not be saved', async () => {
+    const { app, session } = await atSettings();
+    keepUnsaved(session(), 'card Call mum', { title: 'Call Ana' });
+    app.vault.renameFolder('Focus', 'Life');
+    await settled();
+    assert.deepEqual(takeUnsaved('card Call mum'), { title: 'Call Ana' });
+  });
 
   it('is no news when there were no tasks in the old one either', async () => {
     const { plugin } = await loadPlugin({ 'Focus/island.md': '' });
