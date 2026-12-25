@@ -1,4 +1,3 @@
-import { toDay } from '../core/dates.ts';
 import { newTask } from '../core/tasks.ts';
 import { holdsId, otherShelf, withoutShadowed } from '../core/tidy.ts';
 import type { Shelf, Shelves } from '../core/tidy.ts';
@@ -20,7 +19,6 @@ import {
   removeAppointmentLine,
   removeTrayLine,
   timerToFrontmatter,
-  trayLine,
   withLinesAtEnd,
 } from './vaultnotes.ts';
 
@@ -54,29 +52,21 @@ export function taskIdAt(path: string): string | null {
 /**
  * Focus's data as plain Markdown notes that a person can read, edit and link to, wherever files are kept.
  *
- *   tasks/<title>.md    one note per open task, fields in frontmatter
- *   archive/<title>.md  the same note once the task is finished
- *   tray.md             captured thoughts, one bullet each
- *   appointments.md     `- 2026-12-15 09:30-10:15 Team call`; the end may be left out
- *   plan.md             time set aside for tasks: `- 2026-12-24 14:00-14:45 [[Tax upload]]`
- *   island.md           timber, stone and today's energy
- *   timer.md            the timer running now; there only while one runs
- *   next.md             what is next, in plain words, for a Home Screen widget to show
- *   log/<month>.md      what happened: a heading per day, one bullet each
- *
  * A task's `done` property says whether it is finished; the folder its note is in only follows that,
  * so tasks are always read from both.
  */
 export class NoteStore implements Store {
   private readonly files: Files;
+  private readonly today: () => Day;
 
-  constructor(files: Files) {
+  constructor(files: Files, today: () => Day) {
     this.files = files;
+    this.today = today;
   }
 
   /** A note on the tasks shelf that cannot be read just now is still shown, by its name, so that the task does not vanish. */
   async loadTasks(): Promise<Task[]> {
-    const today = toDay(new Date());
+    const today = this.today();
     const read = async ([id, path]: [string, string]): Promise<Task[]> => {
       try {
         const text = await this.files.read(path);
@@ -96,7 +86,7 @@ export class NoteStore implements Store {
   async changeTask(id: string, change: (task: Task) => Task): Promise<Task | null> {
     const path = await this.pathOf(id);
     if (path === null) return null;
-    const today = toDay(new Date());
+    const today = this.today();
     const text = await this.files.change(path, (note) => (note === null ? null : withTaskChanged(note, id, today, change)));
     // The note can have been moved to the other shelf just before, so look again before calling it gone.
     return text === null ? this.changeTask(id, change) : readTask(id, text, today);
@@ -133,10 +123,6 @@ export class NoteStore implements Store {
 
   async loadTray(): Promise<string[]> {
     return parseTray(await this.readOrEmpty('tray.md'));
-  }
-
-  async addToTray(thought: string): Promise<void> {
-    if (thought.trim() !== '') await this.changeText('tray.md', (text) => withLinesAtEnd(text, [trayLine(thought)]));
   }
 
   async removeFromTray(thought: string): Promise<void> {

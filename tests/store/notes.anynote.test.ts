@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { after, before, describe, it, mock } from 'node:test';
+import { describe, it } from 'node:test';
 
 import { removeMiniTask, renameMiniTask, tickMiniTask } from '../../src/core/minitasks.ts';
 import type { Task } from '../../src/core/types.ts';
 import { MemoryFiles } from '../../src/store/memoryfiles.ts';
-import { NoteStore } from '../../src/store/notes.ts';
 import { TODAY } from '../helpers.ts';
 import { seededRandom } from '../random.ts';
+import { noteStore } from './notefiles.ts';
 
 /**
  * Notes put together from lines a person might have typed, each taken through one change. The value
@@ -138,16 +138,13 @@ function withValues(note: Note, values: Record<string, string> = {}): Note {
 
 async function changedThroughStore(note: Note, change: (task: Task) => Task): Promise<string | undefined> {
   const files = new MemoryFiles({ 'tasks/Call mum.md': textOf(note) });
-  const store = new NoteStore(files);
+  const store = noteStore(files);
   const [asItWas] = await store.loadTasks();
   assert.deepEqual(await store.changeTask('Call mum', change), change(asItWas!));
   return files.texts.get('tasks/Call mum.md');
 }
 
 describe('changing any note', () => {
-  before(() => mock.timers.enable({ apis: ['Date'], now: new Date(`${TODAY}T12:00:00`) }));
-  after(() => mock.timers.reset());
-
   it('touches only the value of the property that changed, and adds the ones that are missing', async () => {
     for (let count = 0; count < RANDOM_NOTES; count += 1) {
       const note = randomNote();

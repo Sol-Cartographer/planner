@@ -3,16 +3,15 @@ import { describe, it } from 'node:test';
 
 import { newSavedTimer } from '../../src/core/timer.ts';
 import { MemoryFiles } from '../../src/store/memoryfiles.ts';
-import { NoteStore } from '../../src/store/notes.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { filesFor } from './notefiles.ts';
+import { filesFor, noteStore } from './notefiles.ts';
 
 const dentist = { day: TODAY, time: '09:30', title: 'Dentist', minutes: 45 };
 const tax = { day: TODAY, time: '14:00', minutes: 45, taskId: 'Tax upload' };
 
 function storeOver(texts: Record<string, string> = {}) {
   const files = new MemoryFiles(texts);
-  return { files, store: new NoteStore(files) };
+  return { files, store: noteStore(files) };
 }
 
 describe('the notes besides tasks', () => {
@@ -21,7 +20,6 @@ describe('the notes besides tasks', () => {
     await store.changeProgress((progress) => ({ ...progress, timber: 1 }));
     await store.saveTimer(newSavedTimer('Pay', 'start', new Date('2026-12-15T12:00:00Z'), 300, null));
     await store.changeBlocks(TODAY, TODAY, () => [tax]);
-    await store.addToTray('milk');
     await store.addAppointment(dentist);
     await store.appendLog(TODAY, '09:01 opened');
 
@@ -31,20 +29,19 @@ describe('the notes besides tasks', () => {
     );
     assert.match(files.texts.get('timer.md')!, /^---\nsession: .+\ntask: Pay\nkind: start\nstarted: 2026-12-15T12:00:00\.000Z\n[^]+\nreward-reason:\n---\n\nFocus keeps the running timer here/);
     assert.match(files.texts.get('plan.md')!, /^Focus keeps the time set aside for tasks here, .+\n\n- 2026-12-15 14:00-14:45 \[\[Tax upload\]\]\n$/);
-    assert.equal(files.texts.get('tray.md'), '- milk\n');
     assert.equal(files.texts.get('appointments.md'), `- ${TODAY} 09:30-10:15 Dentist\n`);
     assert.equal(files.texts.get('log/2026-12.md'), `## ${TODAY}\n\n- 09:01 opened\n`);
   });
 
   it('keep what the person wrote in them', async () => {
-    const theirs = { 'tray.md': '# Tray\n\n* milk', 'appointments.md': '# Mine\nBring cake.\n', 'plan.md': 'My week\n', 'log/2026-12.md': 'A hard month.\n' };
+    const theirs = { 'tray.md': '# Tray\n\n* milk\n* bread', 'appointments.md': '# Mine\nBring cake.\n', 'plan.md': 'My week\n', 'log/2026-12.md': 'A hard month.\n' };
     const { files, store } = storeOver(theirs);
-    await store.addToTray('bread');
+    await store.removeFromTray('milk');
     await store.addAppointment(dentist);
     await store.changeBlocks(TODAY, TODAY, () => [tax]);
     await store.appendLog(TODAY, '09:01 opened');
     assert.deepEqual(Object.fromEntries(files.texts), {
-      'tray.md': '# Tray\n\n* milk\n- bread\n',
+      'tray.md': '# Tray\n\n* bread',
       'appointments.md': `# Mine\nBring cake.\n- ${TODAY} 09:30-10:15 Dentist\n`,
       'plan.md': `My week\n- ${TODAY} 14:00-14:45 [[Tax upload]]\n`,
       'log/2026-12.md': `A hard month.\n\n## ${TODAY}\n\n- 09:01 opened\n`,
@@ -90,7 +87,7 @@ describe('writing nothing', () => {
     files.before = (step, path) => {
       if (step === 'write') written.push(path);
     };
-    const store = new NoteStore(files);
+    const store = noteStore(files);
     await store.changeTask('Pay', (task) => ({ ...task }));
     await store.removeFromTray('bread');
     await store.removeAppointment({ ...dentist, time: '10:00' });
@@ -105,7 +102,6 @@ describe('writing nothing', () => {
   it('makes no note either', async () => {
     const { files, store } = storeOver();
     await store.changeTask('Pay', (task) => ({ ...task, urgency: 8 }));
-    await store.addToTray(' ');
     await store.removeFromTray('bread');
     await store.removeAppointment(dentist);
     await store.changeBlocks(TODAY, TODAY, () => []);

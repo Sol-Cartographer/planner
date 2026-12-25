@@ -25,11 +25,6 @@ const END_OF_DAY = timeOf(MINUTES_PER_DAY);
 const ENERGIES: readonly Energy[] = ['low', 'normal', 'strong'];
 const TIMER_KINDS: readonly TimerKind[] = ['start', 'keep-going'];
 
-/** One thought as a line of the tray. Line breaks are flattened so a thought stays one line. */
-export function trayLine(thought: string): string {
-  return `- ${thought.replace(/\s+/g, ' ').trim()}`;
-}
-
 /** The thoughts in the tray note: every bullet line, in order. */
 export function parseTray(text: string): string[] {
   return text.split('\n').flatMap((line) => {

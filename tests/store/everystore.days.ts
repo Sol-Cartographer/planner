@@ -28,17 +28,8 @@ export function testDaysOfEveryStore(makeStore: (seed?: MemorySeed) => Store): v
   });
 
   describe('the tray', () => {
-    it('keeps thoughts in the order they came, each on one line', async () => {
-      const store = makeStore({ tray: ['first'] });
-      await store.addToTray(' second ');
-      await store.addToTray('third\nand  more');
-      assert.deepEqual(await store.loadTray(), ['first', 'second', 'third and more']);
-    });
-
-    it('does not keep a blank thought', async () => {
-      const store = makeStore();
-      await store.addToTray('   ');
-      assert.deepEqual(await store.loadTray(), []);
+    it('gives the thoughts in the order they came', async () => {
+      assert.deepEqual(await makeStore({ tray: ['first', 'second'] }).loadTray(), ['first', 'second']);
     });
 
     it('lets one copy of a thought go, the oldest', async () => {

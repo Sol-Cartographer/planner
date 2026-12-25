@@ -14,16 +14,11 @@ import {
   removeAppointmentLine,
   removeTrayLine,
   timerToFrontmatter,
-  trayLine,
   withLinesAtEnd,
 } from '../../src/store/vaultnotes.ts';
 import { TODAY } from '../helpers.ts';
 
 describe('the tray note', () => {
-  it('writes a thought as one bullet, flattening line breaks', () => {
-    assert.equal(trayLine('  renew the gym\nor cancel it  '), '- renew the gym or cancel it');
-  });
-
   it('reads every bullet in order and ignores everything else', () => {
     const text = '# Tray\n\n- first\n* second\nnot a bullet\n-   third  \n- \n';
     assert.deepEqual(parseTray(text), ['first', 'second', 'third']);

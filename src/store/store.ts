@@ -41,7 +41,6 @@ export interface Store {
 
   /** Captured thoughts that have not been turned into tasks yet, oldest first. */
   loadTray(): Promise<string[]>;
-  addToTray(thought: string): Promise<void>;
   removeFromTray(thought: string): Promise<void>;
 
   /** The appointments on these days, both included. */

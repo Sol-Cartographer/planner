@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { MemoryFiles, Step } from '../../src/store/memoryfiles.ts';
-import { NoteStore } from '../../src/store/notes.ts';
+import type { NoteStore } from '../../src/store/notes.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { filesFor } from './notefiles.ts';
+import { filesFor, noteStore } from './notefiles.ts';
 
 const pay = makeTask({ id: 'Pay', title: 'Pay the rent', due: '2026-12-24' });
 const filed = makeTask({ id: 'Call Sam', done: TODAY });
@@ -15,7 +15,7 @@ function failingAt(failing: Step, at: string): { files: MemoryFiles; store: Note
   files.before = (step, path) => {
     if (step === failing && path === at) throw new Error(`cannot ${step}`);
   };
-  return { files, store: new NoteStore(files) };
+  return { files, store: noteStore(files) };
 }
 
 const rate = (task: typeof pay) => ({ ...task, urgency: 8 });

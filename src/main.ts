@@ -45,7 +45,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   override async onload(): Promise<void> {
     this.config = withDefaults((await this.loadData()) as Partial<Settings> | null);
     this.files = new VaultFiles(this.app, () => this.config.folder);
-    this.store = new NoteStore(this.files);
+    this.store = new NoteStore(this.files, () => toDay(new Date()));
     const host = createHost(this.app, this.store, this.files, {
       settings: () => this.config,
       manifest: this.manifest,
