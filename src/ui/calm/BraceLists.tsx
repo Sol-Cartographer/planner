@@ -2,8 +2,10 @@ import type { ComponentChildren } from 'preact';
 
 import { isOpen } from '../../core/rank.ts';
 import { factsSaid } from '../format.ts';
+import { Line } from '../lists.tsx';
 import { onTheClock } from '../ontheclock.ts';
 import { PUT_AWAY_SHOWN, byReturnDay } from '../returning.ts';
+import { RUN_CARD_WORDS, runCardOffer } from '../runcards.ts';
 import type { CalmModel } from './model.ts';
 
 /** Two folded sections: today, and what is put away. */
@@ -40,24 +42,20 @@ function Today({ model }: { model: CalmModel }) {
         <p class="brace__note">Nothing is in today’s run.</p>
       ) : (
         <ul>
-          {state.run.map((entry, index) => (
-            <li>
-              {index > state.position ? (
-                // Jumping to another card drops a running timer or an unanswered win, so it waits until this card is at rest.
-                <button type="button" class="brace__row" disabled={state.phase !== 'card'} onClick={() => session.show(index)}>
-                  <span>{entry.task.title}</span>
-                  <span class="brace__detail">{factsSaid(entry.task, state.look.parts).join(' · ')}</span>
-                </button>
-              ) : (
-                <div class="brace__row" aria-current={index === state.position}>
-                  <span>{entry.task.title}</span>
-                  <span class="brace__detail">
-                    {index < state.position ? 'Done for today' : ['Now', ...factsSaid(entry.task, state.look.parts)].join(' · ')}
-                  </span>
-                </div>
-              )}
-            </li>
-          ))}
+          {state.run.map(({ task }, index) => {
+            const isNow = index === state.position;
+            const canComeUp = !isNow && runCardOffer(state, index) === 'open';
+            const facts = factsSaid(task, state.look.parts);
+            const detail = index < state.position ? [RUN_CARD_WORDS.done] : isNow ? ['Now', ...facts] : facts;
+            return (
+              <li aria-current={isNow}>
+                <Line class="brace__row" onPress={canComeUp ? () => session.show(index) : null}>
+                  <span>{task.title}</span>
+                  <span class="brace__detail">{detail.join(' · ')}</span>
+                </Line>
+              </li>
+            );
+          })}
         </ul>
       )}
 

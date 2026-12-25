@@ -67,10 +67,6 @@
   }
 
   .sill__foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
     padding: 0 var(--sill-gutter);
   }
 
@@ -90,14 +86,6 @@
 
   .sill__foot > .sill__away-toggle {
     margin-left: -6px;
-  }
-
-  /* Look keeps to the right when it stands alone, and keeps a 44 px target however narrow the font sets its word. */
-  .sill__foot > .sill__look {
-    justify-content: flex-end;
-    min-width: 44px;
-    margin-right: -6px;
-    margin-left: auto;
   }
 
   .sill__drawer {

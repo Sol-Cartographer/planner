@@ -169,14 +169,6 @@
     font: 500 17px/1.35 var(--font-ui);
   }
 
-  /* A pick-up note can be long; the card shows its start and the note holds the rest. */
-  .focus-face__step > .focus-small {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
   /* The quiet ways past a card that is not for now. */
   .focus-face__more {
     display: flex;
@@ -222,6 +214,11 @@
 
     .focus-face__step {
       padding-top: 10px;
+    }
+
+    /* While the timer runs there is room for one of the two, or the large key would leave the first screen. */
+    .focus-left-off + .focus-small {
+      display: none;
     }
   }
 }

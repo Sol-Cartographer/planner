@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 
 import type { RunCard } from '../../core/types.ts';
-import type { FocusSession, SessionState } from '../session.ts';
+import type { FocusSession, Phase, SessionState } from '../session.ts';
 import { keyMeaning, takesPress } from './keys.ts';
 import type { KeyMeaning, PrimaryKind } from './keys.ts';
 
@@ -49,11 +49,23 @@ export function useSettled(kind: PrimaryKind | null): (press: () => void) => () 
   };
 }
 
-/** "I did it" ticks the mini task on the card, which then shows the next one. This remembers which it was. */
-export function useWorkedMini(state: SessionState, card: RunCard | null): MiniOnCard | null {
-  const last = useRef<(MiniOnCard & { id: string }) | null>(null);
-  const onCard = card && card.miniIndex !== null ? { id: card.task.id, words: card.step, index: card.miniIndex } : null;
-  if (onCard && state.phase !== 'won') last.current = onCard;
-  // A timer found just ended is won before it was ever drawn; it has ticked nothing, so the card still says what it was about.
-  return last.current?.id === card?.task.id ? last.current : onCard;
+/** What a card is about: one of its mini tasks, or null for a step that is none. */
+export interface About {
+  id: string;
+  mini: MiniOnCard | null;
+}
+
+/** What the card was about right before its win. "I did it" ticks the mini task on it, and it then shows the next one. */
+export function aboutBeforeWin(last: About | null, phase: Phase, card: RunCard | null): About | null {
+  if (!card) return null;
+  const { id } = card.task;
+  if (phase === 'won' && last?.id === id) return last;
+  // A timer found just ended is won before it was ever drawn. It has ticked nothing, so the card still says what it was about.
+  return { id, mini: card.miniIndex === null ? null : { words: card.step, index: card.miniIndex } };
+}
+
+export function useWorkedMini({ phase }: SessionState, card: RunCard | null): MiniOnCard | null {
+  const about = useRef<About | null>(null);
+  about.current = aboutBeforeWin(about.current, phase, card);
+  return about.current?.mini ?? null;
 }

@@ -1,4 +1,4 @@
-/* The quiet lines about the card: what is known about it, and what is planned for now. */
+/* The quiet lines about the card: what is known about it, where it was left off, and what is planned for now. */
 
 .focus {
   /* --- What is known about the card --------------------------------------- */
@@ -50,6 +50,16 @@
     .focus-facts {
       font-size: 12px;
     }
+  }
+
+  /* --- Where it was left off ------------------------------------------------ */
+
+  /* It can be long. The card shows its start, and the note holds the rest. */
+  .focus-left-off {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   /* --- Planned for now ---------------------------------------------------- */

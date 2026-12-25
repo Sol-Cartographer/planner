@@ -34,11 +34,11 @@ const HORIZON_STARS: ReadonlyArray<readonly [number, number]> = [
 
 /**
  * The last strip of the screen: the island as a row of silhouettes on a
- * horizon line, with the timber and stone that built it. Under it, the way
- * into Look and a drawer holding everything that is put away.
+ * horizon line, with the timber and stone that built it. Under it, a drawer
+ * holding everything that is put away.
  */
 export function SillShore({ model }: { model: CalmModel }) {
-  const { state, session, island, putAway } = model;
+  const { state, island, putAway } = model;
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
   const hasPutAway = putAway > 0;
@@ -72,18 +72,14 @@ export function SillShore({ model }: { model: CalmModel }) {
         </div>
       )}
 
-      <div class="sill__foot">
-        {/* With nothing put away there is no drawer to open, so only Look is offered. */}
-        {hasPutAway && (
+      {hasPutAway && (
+        <div class="sill__foot">
           <button type="button" class="focus-link sill__away-toggle" aria-expanded={open} aria-controls={DRAWER_ID} onClick={() => setOpen(!open)}>
             <span>{putAway} put away</span>
             <Chevron />
           </button>
-        )}
-        <button type="button" class="focus-link sill__look" onClick={() => session.openSheet('look')}>
-          Look
-        </button>
-      </div>
+        </div>
+      )}
 
       {open && hasPutAway && (
         <div id={DRAWER_ID} ref={drawer} class="sill__drawer">

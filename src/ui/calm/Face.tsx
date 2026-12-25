@@ -1,7 +1,9 @@
+import type { ComponentChildren } from 'preact';
+
 import type { RunCard } from '../../core/types.ts';
 import { ExpectedScale } from '../parts.tsx';
 import type { AskedView } from './keys.ts';
-import { Anchor, Facts, WaysPast } from './lines.tsx';
+import { Anchor, Facts, LeftOff, WaysPast } from './lines.tsx';
 import { clockForm, emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { ListLink, Step } from './Step.tsx';
@@ -87,7 +89,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
         <p>
           <Step key={card.task.id} model={model} card={card} />
         </p>
-        {card.task.pickUp && !running && <p class="focus-small">Last time: {card.task.pickUp}</p>}
+        <LeftOff model={model} />
         {running && <p class="focus-small">Stopping when it reaches zero counts as a win.</p>}
       </div>
 
@@ -144,26 +146,18 @@ export function noteName(path: string): string {
   return (path.split('/').pop() ?? path).replace(/\.md$/, '');
 }
 
-/** The quiet last line of the Calm screen: what is put away (tap to see it all) and the way into Look. */
-export function Footer({ model }: { model: CalmModel }) {
+/** The quiet end of a design's page. `children` are links of its own. */
+export function Footer({ model, children }: { model: CalmModel; children?: ComponentChildren }) {
   return (
     <>
       <Anchor model={model} />
-      <FooterLinks model={model} />
+      <p class="focus-foot">
+        <button type="button" class="focus-link" onClick={() => model.session.setMode('full')}>
+          {model.putAway} put away · see all
+        </button>
+        {children}
+      </p>
     </>
-  );
-}
-
-function FooterLinks({ model }: { model: CalmModel }) {
-  return (
-    <p class="focus-foot">
-      <button type="button" class="focus-link" onClick={() => model.session.setMode('full')}>
-        {model.putAway} put away · see all
-      </button>
-      <button type="button" class="focus-link" onClick={() => model.session.openSheet('look')}>
-        Look
-      </button>
-    </p>
   );
 }
 

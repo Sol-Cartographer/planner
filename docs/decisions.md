@@ -15,7 +15,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   Where capture opens in a sheet, the sheet's own Save is that key and the key beneath keeps its
   ordinary words; it never promises a save it cannot perform.
 - **A key is drawn only when it can do something.** No dead "I'm stuck" or "Another" beside an
-  empty screen, no second Capture under the first. The key of a panel that is open closes it.
+  empty screen, no second Capture under the first, and a later card is only a line while the timer runs. The key of
+  a panel that is open closes it.
+- **Start starts, on the Day as well.** Whoever got as far as pressing it is not asked to press it again.
 - **Choosing a later card brings it forward; it never skips the others.** A card passed over is
   still waiting, not done.
 - **Undo is offered only while the line that announced "Not today" is still on screen.** Once the
@@ -34,6 +36,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   hidden, because a phone may end the app from there without a word.
 - **Asking for help never costs the reward.** A start given up through "I'm stuck", "Another" or "Not yet" is paid at
   the next start on that task that day. Whoever asked for help and then did the work was the one who got nothing.
+- **Where the person left off stays in sight while the timer runs**, because that is when it is needed.
 - **"I did it" ticks the mini task on the card**, because that is what the key says. A timer that ran out
   ticks nothing: it does not know.
 - **For a second after the large key took on another meaning, a press on it does nothing**, and it does not look dead.

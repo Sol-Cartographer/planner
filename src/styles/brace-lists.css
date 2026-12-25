@@ -92,16 +92,11 @@
     padding-block: 4px;
   }
 
-  .brace__row[aria-current='true'] > :first-child {
+  [aria-current='true'] > .brace__row > :first-child {
     font-weight: 600;
   }
 
-  /* While the timer runs, a win waits or a question is asked, a later card is still a line to read, so it is not faded. */
-  button.brace__row:disabled {
-    opacity: 1;
-  }
-
-  button.brace__row:hover:not(:disabled) > :first-child {
+  button.brace__row:hover > :first-child {
     text-decoration: underline;
     text-underline-offset: 4px;
   }

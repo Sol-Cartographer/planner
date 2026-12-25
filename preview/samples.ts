@@ -95,6 +95,9 @@ function sampleTasks(today: Day): Task[] {
           { text: 'Ask about the broken window', done: false, remarks: ['  The one in the kitchen'] },
           { text: 'Send it', done: false },
         ],
+        starts: 1,
+        lastStarted: addDays(today, -1),
+        pickUp: 'Second paragraph. Mention May, and ask for a new lease.',
       },
     ),
     sample({

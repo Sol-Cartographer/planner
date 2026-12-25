@@ -6,7 +6,7 @@ import { ExpectedScale, FeelingScale, OfferedKey } from '../parts.tsx';
 import { Braced } from './BraceMark.tsx';
 import { noteName } from './Face.tsx';
 import type { AskedView } from './keys.ts';
-import { Facts, WaysPast } from './lines.tsx';
+import { Facts, LeftOff, WaysPast } from './lines.tsx';
 import { emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { ListLink, Step } from './Step.tsx';
@@ -58,13 +58,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
         </p>
       )}
 
-      {/* Kept while the timer runs: it is where to begin, and taking it away would move the step and the key. */}
-      {card && open && card.task.pickUp && (
-        <div class="brace__left-off">
-          <span class="brace__label">You left off here</span>
-          <p>{card.task.pickUp}</p>
-        </div>
-      )}
+      {open && <LeftOff model={model} />}
 
       <Braced
         model={model}

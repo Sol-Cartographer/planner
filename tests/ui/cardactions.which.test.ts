@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { Block } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { LATER, OPENED_TODAY, QUICK, STRONG_DAY, URGENT, noteOf, openSession, runIds } from './sessions.ts';
+import { LATER, OPENED_TODAY, QUICK, STRONG_DAY, URGENT, noteOf, openSession, runIds, settle } from './sessions.ts';
 
 const block = (taskId: string, time: string): Block => ({ day: TODAY, time, minutes: 30, taskId });
 
@@ -194,5 +194,33 @@ describe('showing the card of any task', () => {
     session.showCard('nobody');
     assert.equal(session.getState().mode, 'day');
     assert.deepEqual(runIds(session), ['urgent']);
+  });
+});
+
+describe('Start on the Day', () => {
+  it('brings the card up and starts its timer', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+    session.setMode('day');
+    session.startCard('later');
+    const { mode, phase } = session.getState();
+    assert.deepEqual({ mode, phase, card: session.card?.task.id }, { mode: 'calm', phase: 'running', card: 'later' });
+    await settle();
+    assert.equal((await store.loadTimer())?.task, 'later');
+  });
+
+  it('leads back to the timer that runs, whichever task is asked for', async () => {
+    const { session, clock } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+    session.start();
+    clock.advance(60);
+    session.tick();
+    session.startCard('quick');
+    session.startCard('later');
+    assert.deepEqual([session.card?.task.id, session.getState().timer?.left], ['quick', 240]);
+  });
+
+  it('starts nothing for a task that is not known', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    session.startCard('nobody');
+    assert.equal(session.getState().phase, 'card');
   });
 });

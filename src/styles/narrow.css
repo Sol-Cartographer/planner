@@ -56,6 +56,11 @@
       --lines: 2;
     }
 
+    /* It comes once the timer runs. Until then Start has to be in sight. */
+    [data-running='false'] .focus-left-off {
+      display: none;
+    }
+
     :is(.instrument, .lantern, .cove) {
       .focus-face {
         gap: 5px;

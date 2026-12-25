@@ -2,9 +2,9 @@ import type { OfferedAction } from './calm/keys.ts';
 import { isDayOver } from './dayformat.ts';
 import type { FocusSession, SessionState } from './session.ts';
 
-/** The one thing Focus offers to do with the day, or in its place what has just been done there. */
+/** What has just been done with the day, and the one thing Focus offers to do with it. */
 export function DayOffer({ state, session }: { state: SessionState; session: FocusSession }) {
-  const offer = state.dayLine ? null : offerFor(state, session);
+  const offer = offerFor(state, session);
   return (
     <>
       <p class="day__line" role="status">

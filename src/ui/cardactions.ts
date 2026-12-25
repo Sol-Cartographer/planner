@@ -194,6 +194,12 @@ export abstract class CardActions extends TimerActions {
     else this.putOnScreen(task, this.plannedNow?.id === id ? STATUS.planned : STATUS.next);
   }
 
+  /** Start on the Day: the card comes up and its timer begins. A timer or question that is open is only led back to. */
+  startCard(id: string): void {
+    this.showCard(id);
+    if (this.card?.task.id === id) this.start();
+  }
+
   /** Shows the task that has time set aside now. */
   bringUp(): void {
     if (this.plannedNow) this.showCard(this.plannedNow.id);

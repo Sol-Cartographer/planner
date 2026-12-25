@@ -398,13 +398,8 @@
     border-radius: 6px;
   }
 
-  .folio__later:active:not(:disabled) {
+  button.folio__later:active {
     background: var(--well);
-  }
-
-  /* While the timer runs or a win waits, a later card is still a line to read, so it is not faded. */
-  .folio__later:disabled {
-    opacity: 1;
   }
 
   .folio__time {

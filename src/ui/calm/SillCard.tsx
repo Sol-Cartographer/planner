@@ -2,7 +2,7 @@ import type { RunCard } from '../../core/types.ts';
 import { CaptureInPlace, ExpectedScale, FeelingScale, OfferedKey, StuckOptions } from '../parts.tsx';
 import { noteName } from './Face.tsx';
 import type { AskedView } from './keys.ts';
-import { WaysPast } from './lines.tsx';
+import { LeftOff, WaysPast } from './lines.tsx';
 import { emptyMessage } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { SillLight } from './SillLight.tsx';
@@ -82,8 +82,7 @@ function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
           From {noteName(task.source)}
         </button>
       )}
-      {/* Stays while the timer runs: the moment of picking a task back up is when this line is needed. */}
-      {task.pickUp && <p class="focus-small sill__left-off">Where you left off: {task.pickUp}</p>}
+      <LeftOff model={model} />
     </section>
   );
 }

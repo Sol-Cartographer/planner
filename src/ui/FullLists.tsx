@@ -120,9 +120,13 @@ function TrayModule({ state, session }: { state: SessionState; session: FocusSes
           </li>
         ))}
       </ul>
-      <button type="button" class="focus-key" disabled={state.sorting} onClick={() => void session.sortTray()}>
-        {state.sorting ? 'Sorting…' : 'Sort the tray'}
-      </button>
+      {state.sorting ? (
+        <p class="focus-small">Sorting…</p>
+      ) : (
+        <button type="button" class="focus-key" onClick={() => void session.sortTray()}>
+          Sort the tray
+        </button>
+      )}
     </Module>
   );
 }

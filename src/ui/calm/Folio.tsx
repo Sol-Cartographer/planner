@@ -3,6 +3,7 @@ import { useRef } from 'preact/hooks';
 
 import { isOpen } from '../../core/rank.ts';
 import type { Task } from '../../core/types.ts';
+import { Line } from '../lists.tsx';
 import { onTheClock } from '../ontheclock.ts';
 import { EnergyPicker, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
@@ -101,10 +102,10 @@ export function Folio({ model }: { model: CalmModel }) {
             <ul class="folio__lines">
               {later.map((card, offset) => (
                 <li>
-                  <button type="button" class="folio__later" disabled={!atRest} onClick={() => showLater(firstLater + offset)}>
+                  <Line class="folio__later" onPress={atRest ? () => showLater(firstLater + offset) : null}>
                     <span>{card.task.title}</span>
                     <span class="focus-small">{card.step}</span>
-                  </button>
+                  </Line>
                 </li>
               ))}
             </ul>
@@ -149,7 +150,11 @@ export function Folio({ model }: { model: CalmModel }) {
         )}
       </div>
 
-      <Footer model={model} />
+      <Footer model={model}>
+        <button type="button" class="focus-link" onClick={() => session.openSheet('look')}>
+          Look
+        </button>
+      </Footer>
     </div>
   );
 }

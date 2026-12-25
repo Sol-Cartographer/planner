@@ -36,9 +36,11 @@ export function Brace({ model }: { model: CalmModel }) {
           </div>
           <Anchor model={model} />
         </div>
-        <button type="button" class="focus-key" onClick={() => session.openSheet('capture')}>
-          Capture
-        </button>
+        {model.smallKeys.includes('capture') && (
+          <button type="button" class="focus-key" onClick={() => session.openSheet('capture')}>
+            Capture
+          </button>
+        )}
       </header>
 
       <PlannedNow model={model} />

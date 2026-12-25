@@ -86,14 +86,6 @@
     font: 400 13px/1.2 var(--font-mono);
   }
 
-  /* A pick-up note can be long; the ledge shows its start and the note holds the rest. */
-  .sill__left-off {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
   /* --- Lit sill: the first step, set large -------------------------------- */
 
   /*

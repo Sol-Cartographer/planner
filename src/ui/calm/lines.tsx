@@ -23,6 +23,12 @@ export function Facts({ model }: { model: CalmModel }) {
   );
 }
 
+/** Where the person stopped the last time. It stays while the timer runs, because picking a task up again is when it is needed. */
+export function LeftOff({ model: { card } }: { model: CalmModel }) {
+  if (!card?.task.pickUp) return null;
+  return <p class="focus-small focus-left-off">Where you left off: {card.task.pickUp}</p>;
+}
+
 /** The ways past a card that is not for now: it is done already, it can wait, or it gets a time of its own. */
 export function WaysPast({ model }: { model: CalmModel }) {
   const { session, card } = model;

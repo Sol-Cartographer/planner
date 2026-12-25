@@ -74,7 +74,7 @@ function Planned(props: RowProps<RowKind<'block'>>) {
 function StartKey({ row: { task }, state, session }: RowProps<RowKind<'block'>>) {
   if (!session.canShowCard(task.id)) return null;
   return (
-    <button type="button" class="focus-key focus-key--accent" onClick={() => session.showCard(task.id)}>
+    <button type="button" class="focus-key focus-key--accent" onClick={() => session.startCard(task.id)}>
       {state.phase === 'card' ? 'Start' : RUN_CARD_WORDS.backToIt}
     </button>
   );
