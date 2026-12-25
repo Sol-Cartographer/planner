@@ -1,4 +1,4 @@
-import { Notice, Platform, requestUrl } from 'obsidian';
+import { Notice, Platform, getLinkpath, requestUrl } from 'obsidian';
 import type { App, PluginManifest } from 'obsidian';
 
 import { createProvider } from '../ai/index.ts';
@@ -14,8 +14,8 @@ import type { Host } from '../ui/session.ts';
 import { obsidianSurroundings } from './surroundings.ts';
 import type { VaultFiles } from './vaultfiles.ts';
 
-/** How long an in-app notice stays up. */
 const NOTICE_MS = 8000;
+const SOURCE_GONE = 'The note this came from is not there any more.';
 
 /**
  * A JSON POST through Obsidian, which is not subject to the browser's
@@ -65,6 +65,15 @@ async function openTaskNote(app: App, store: NoteStore, files: VaultFiles, id: s
   if (path !== null) await openFile(app, files.fullPath(path));
 }
 
+/** Opens the note a task was sent from. When that note moves, Obsidian rewrites the link to it, and may leave only its name. */
+async function openSource(app: App, files: VaultFiles, link: string): Promise<void> {
+  // A relative link is counted from the task's own note, which is one folder down, in `tasks` and `archive` alike.
+  const from = files.fullPath('tasks/any.md');
+  const file = app.vault.getFileByPath(link) ?? app.metadataCache.getFirstLinkpathDest(getLinkpath(link), from);
+  if (file === null) new Notice(SOURCE_GONE, NOTICE_MS);
+  else await openFile(app, file.path);
+}
+
 /** The window of Obsidian's settings, which is no part of its public API. */
 interface SettingsWindow {
   open(): void;
@@ -90,11 +99,12 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
   const now = () => new Date();
   const feeds = new CalendarFeeds(async (address) => (await requestUrl(address)).text, now);
   const addresses = () => calendarAddresses(settings().calendars);
+  const openPage = () => openSettings(app, manifest);
   return {
     now,
     notify,
     openTask: (id) => void openTaskNote(app, store, files, id),
-    openNote: (path) => void app.workspace.openLinkText(path, '', 'tab'),
+    openNote: (link) => void openSource(app, files, link),
     saveLook: context.saveLook,
     assistant: (): AiProvider | null => createProvider(settings().ai, postJson),
     timerStarted: (seconds) => {
@@ -104,8 +114,8 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
     },
     outside: (from, to) => feeds.read(addresses(), from, to),
     calendarConnected: () => addresses().length > 0,
-    connectCalendar: () => openSettings(app, manifest),
-    openSettings: () => openSettings(app, manifest),
+    connectCalendar: openPage,
+    openSettings: openPage,
     surroundings: obsidianSurroundings,
     planHours: () => {
       const { dayStart, hardStop } = settings();

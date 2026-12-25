@@ -7,7 +7,8 @@ export interface CardCommand {
   name: string;
   /** Whether it can do something to the card as it is now. */
   can(session: FocusSession): boolean;
-  run(session: FocusSession): unknown;
+  /** `wasRunning` is whether a timer ran when it was pressed. By now an earlier press may have started one. */
+  run(session: FocusSession, wasRunning: boolean): unknown;
 }
 
 function isWaiting(session: FocusSession): boolean {
@@ -24,7 +25,7 @@ export const CARD_COMMANDS: readonly CardCommand[] = [
     id: 'start',
     name: 'Start, or I did it',
     can: (session) => isWaiting(session) || isRunning(session),
-    run: (session) => (isRunning(session) ? session.didIt() : session.start()),
+    run: (session, wasRunning) => (wasRunning ? session.didIt() : session.start()),
   },
   { id: 'already-done', name: 'Already done', can: isWaiting, run: (session) => session.alreadyDone() },
   { id: 'not-today', name: 'Not today', can: isWaiting, run: (session) => session.notToday() },
@@ -43,7 +44,7 @@ export const CARD_COMMANDS: readonly CardCommand[] = [
   {
     id: 'break-up',
     name: 'Break it up',
-    can: (session) => session.card !== null && session.getState().look.parts.minis,
+    can: (session) => (isWaiting(session) || isRunning(session)) && session.getState().look.parts.minis,
     run: (session) => session.card && session.openAbout('minis', session.card.task.id),
   },
 ];

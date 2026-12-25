@@ -1,10 +1,11 @@
 /** A small stand-in for Obsidian: its module (`obsidian.ts`), a vault, and tabs. */
 
 import { registerHooks } from 'node:module';
+import { posix } from 'node:path';
 
 import type { TFile } from 'obsidian';
 
-import { Events } from './obsidian.ts';
+import { Events, createDiv, createFragment } from './obsidian.ts';
 import type { ItemView, Plugin } from './obsidian.ts';
 
 // Outside Obsidian there is no module of that name, and Node does not read TSX, so the screens stay empty.
@@ -15,7 +16,7 @@ registerHooks({
     return next(specifier, context);
   },
 });
-Object.assign(globalThis, { window: globalThis, document: {} });
+Object.assign(globalThis, { window: globalThis, document: {}, createDiv, createFragment });
 
 /** The part of a vault that Focus uses, made to behave as Obsidian 1.16 does. It is no proof of what Obsidian does. */
 export class StandInVault extends Events {
@@ -71,6 +72,13 @@ export class StandInVault extends Events {
     this.files.set(to, file);
     file.path = to;
     this.trigger('rename', file, from);
+  }
+
+  /** Tells of the folder first and of each file in it after that, which is the harder order. Which one Obsidian keeps is not known. */
+  renameFolder(from: string, to: string): void {
+    this.trigger('rename', { path: to }, from);
+    const inside = [...this.texts.keys()].filter((path) => path.startsWith(`${from}/`));
+    for (const path of inside) void this.rename(this.fileAt(path) as TFile, to + path.slice(from.length));
   }
 
   async trash(file: TFile, system: boolean): Promise<void> {
@@ -139,6 +147,14 @@ export class StandInApp {
   setting?: { open(): void; openTabById(id: string): unknown };
   /** Settles when the person answers whether to update the links to a note that was moved. */
   linksAnswered: Promise<void> = Promise.resolve();
+  readonly metadataCache = {
+    /** The first note that has this path or this name. */
+    getFirstLinkpathDest: (link: string, from: string) => {
+      const path = link.startsWith('../') ? posix.join(posix.dirname(from), link) : link;
+      const found = this.vault.getMarkdownFiles().find((file) => `/${file.path}`.endsWith(`/${path}.md`));
+      return found ?? null;
+    },
+  };
   readonly fileManager = {
     renameFile: async (file: TFile, to: string) => {
       await this.vault.rename(file, to);

@@ -3,6 +3,7 @@ import type { App, Plugin } from 'obsidian';
 
 import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
 import type { ProviderId } from '../ai/provider.ts';
+import { minuteOfDay } from '../core/alerts.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Settings } from '../settings.ts';
 import { ABOUT_ADDRESSES, WHERE_THE_ADDRESS_IS, understood } from './calendarwords.ts';
@@ -15,10 +16,12 @@ const PROVIDERS: Record<ProviderId, string> = {
   local: 'A model on my own machine',
 };
 
-/** What the tab needs from the plugin: the settings and a way to save a change. */
+/** What the tab needs from the plugin: the settings and the ways to change them. */
 export interface SettingsOwner {
   config: Settings;
   updateSettings(change: (settings: Settings) => void): Promise<void>;
+  /** Goes on with the notes in this folder, or tells the person why not. */
+  chooseFolder(folder: string): Promise<void>;
   /** Has the open Focus tabs read the connected calendars afresh. */
   readCalendars(): void;
 }
@@ -26,9 +29,11 @@ export interface SettingsOwner {
 /** Focus's page in Obsidian's settings: the assistant, the notes and the hours of the day, the Shortcut run at Start, the calendars. */
 export class FocusSettingTab extends PluginSettingTab {
   private readonly owner: SettingsOwner;
+  /** Typed in the two fields that are saved only when the page is left, because half a path or half an address would be used as it stands. */
+  private typed: Partial<Pick<Settings, 'folder' | 'calendars'>> = {};
 
-  constructor(app: App, plugin: Plugin, owner: SettingsOwner) {
-    super(app, plugin);
+  constructor(app: App, owner: Plugin & SettingsOwner) {
+    super(app, owner);
     this.owner = owner;
   }
 
@@ -93,27 +98,20 @@ export class FocusSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Folder')
-      .setDesc('Where Focus keeps its notes: tasks, the tray, appointments, the island and the daily log.')
-      .addText((text) =>
-        text.setValue(settings.folder).onChange((value) => this.owner.updateSettings((s) => (s.folder = value.trim() || 'Focus'))),
-      );
-
-    new Setting(containerEl)
-      .setName('The day starts at')
-      .setDesc('The time before which nothing is planned, as HH:MM.')
+      .setDesc('Where Focus keeps its notes: tasks, the plan, appointments, the island and the log.')
       .addText((text) =>
         text
-          .setPlaceholder(DEFAULT_SETTINGS.dayStart)
-          .setValue(settings.dayStart)
-          .onChange((value) => this.owner.updateSettings((s) => (s.dayStart = value.trim()))),
+          .setPlaceholder(DEFAULT_SETTINGS.folder)
+          .setValue(this.typed.folder ?? settings.folder)
+          .onChange((value) => (this.typed.folder = value)),
       );
 
-    new Setting(containerEl)
-      .setName('Hard stop')
-      .setDesc('The time after which nothing is planned, as HH:MM. Appointments go in appointments.md, one per line: - 2026-12-15 09:30 Team call')
-      .addText((text) =>
-        text.setPlaceholder('17:30').setValue(settings.hardStop).onChange((value) => this.owner.updateSettings((s) => (s.hardStop = value.trim()))),
-      );
+    this.displayTime('dayStart', 'The day starts at', 'The time before which nothing is planned, as HH:MM.');
+    this.displayTime(
+      'hardStop',
+      'Hard stop',
+      'The time after which nothing is planned, as HH:MM. Appointments go in appointments.md, one per line: - 2026-12-15 09:30 Team call',
+    );
 
     new Setting(containerEl).setName('Timer').setHeading();
 
@@ -127,27 +125,49 @@ export class FocusSettingTab extends PluginSettingTab {
     this.displayCalendars();
   }
 
-  /** The calendars are read only now, because an address that is half typed would be asked for as it stands. */
   override hide(): void {
     super.hide();
+    void this.saveTyped();
+  }
+
+  private async saveTyped(): Promise<void> {
+    const { folder, calendars } = this.typed;
+    this.typed = {};
+    if (calendars !== undefined) await this.owner.updateSettings((s) => (s.calendars = calendars));
+    if (folder !== undefined) await this.owner.chooseFolder(folder.trim() || DEFAULT_SETTINGS.folder);
     this.owner.readCalendars();
+  }
+
+  /** A time of day. What cannot be read as one is not saved, and the line under the field says so. */
+  private displayTime(which: 'dayStart' | 'hardStop', name: string, about: string): void {
+    const isTime = (value: string) => minuteOfDay(value) !== null;
+    const answerTo = (value: string) => (isTime(value) ? '' : `Not a time yet. Write it as ${DEFAULT_SETTINGS[which]}.`);
+    const saved = this.owner.config[which];
+    const answer = answerLine(answerTo(saved));
+    new Setting(this.containerEl)
+      .setName(name)
+      .setDesc(withAnswer(about, answer))
+      .addText((text) =>
+        text
+          .setPlaceholder(DEFAULT_SETTINGS[which])
+          .setValue(saved)
+          .onChange((value) => {
+            answer.setText(answerTo(value));
+            if (isTime(value)) void this.owner.updateSettings((s) => (s[which] = value.trim()));
+          }),
+      );
   }
 
   private displayCalendars(): void {
     const { containerEl } = this;
-    const { calendars } = this.owner.config;
-    const answer = createDiv({ text: understood(calendars), attr: { role: 'status' } });
+    const calendars = this.typed.calendars ?? this.owner.config.calendars;
+    const answer = answerLine(understood(calendars));
 
     new Setting(containerEl).setName('Your calendar').setHeading();
 
     new Setting(containerEl)
       .setName('Addresses')
-      .setDesc(
-        createFragment((desc) => {
-          desc.appendText(ABOUT_ADDRESSES);
-          desc.append(answer);
-        }),
-      )
+      .setDesc(withAnswer(ABOUT_ADDRESSES, answer))
       .addTextArea((area) => {
         area.inputEl.rows = 4;
         // An address is long, and broken over several lines it would look like several.
@@ -157,10 +177,22 @@ export class FocusSettingTab extends PluginSettingTab {
           .setValue(calendars)
           .onChange((value) => {
             answer.setText(understood(value));
-            return this.owner.updateSettings((s) => (s.calendars = value));
+            this.typed.calendars = value;
           });
       });
 
     for (const { calendar, steps } of WHERE_THE_ADDRESS_IS) new Setting(containerEl).setName(`The address in ${calendar}`).setDesc(steps);
   }
+}
+
+/** The line under a field that answers what is typed there; a screen reader says it aloud. */
+function answerLine(text: string): HTMLElement {
+  return createDiv({ text, attr: { role: 'status' } });
+}
+
+function withAnswer(about: string, answer: HTMLElement): DocumentFragment {
+  return createFragment((desc) => {
+    desc.appendText(about);
+    desc.append(answer);
+  });
 }

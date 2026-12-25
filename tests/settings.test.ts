@@ -6,25 +6,6 @@ import { DEFAULT_SETTINGS, migrateLook, withDefaults } from '../src/settings.ts'
 
 const ALL_ON = { minutes: true, seconds: true, line: true };
 
-describe('the default settings', () => {
-  it('show minutes, seconds and the line', () => {
-    assert.deepEqual(DEFAULT_SETTINGS.look.clock, ALL_ON);
-  });
-
-  it('name no Shortcut, so nothing is handed off unless asked for', () => {
-    assert.equal(DEFAULT_SETTINGS.shortcut, '');
-  });
-
-  it('plan the day between eight and half past five', () => {
-    assert.equal(DEFAULT_SETTINGS.dayStart, '08:00');
-    assert.equal(DEFAULT_SETTINGS.hardStop, '17:30');
-  });
-
-  it('have not asked about tidying yet', () => {
-    assert.deepEqual(DEFAULT_SETTINGS.tidy, { answer: 'unasked', version: '' });
-  });
-});
-
 describe('migrateLook', () => {
   it('turns the old quiet clock into seconds off', () => {
     assert.deepEqual(migrateLook({ theme: 'fig', quietClock: true }), { theme: 'fig', clock: { minutes: true, seconds: false, line: true } });

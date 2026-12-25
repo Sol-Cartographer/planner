@@ -7,7 +7,7 @@ import type { App, PluginManifest } from 'obsidian';
 import type { FocusView } from '../../src/obsidian/view.ts';
 import type { Settings } from '../../src/settings.ts';
 import { settle } from '../ui/sessions.ts';
-import { Modal, Notice, network } from './obsidian.ts';
+import { Modal, Notice, Setting, network } from './obsidian.ts';
 import type { Plugin } from './obsidian.ts';
 import { StandInApp } from './standin.ts';
 
@@ -64,6 +64,18 @@ export async function loadPlugin(texts: Record<string, string> = {}, settings: P
     openAddress: async (parameters: Record<string, string>) => {
       told.addresses.get('focus')?.(parameters);
       await settled();
+    },
+    /** Focus's own page of settings. */
+    page: {
+      open: () => told.settingTabs[0]?.display(),
+      /** Letter by letter, as a person does. */
+      type: (field: string, text: string) => {
+        for (let length = 1; length <= text.length; length += 1) Setting.named.get(field)?.type(text.slice(0, length));
+      },
+      leave: async () => {
+        told.settingTabs[0]?.hide();
+        await settled();
+      },
     },
   };
 }

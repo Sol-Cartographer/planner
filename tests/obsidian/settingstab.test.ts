@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { describe, it, mock } from 'node:test';
+
+import { DEFAULT_SETTINGS } from '../../src/settings.ts';
+import { Notice, Setting } from './obsidian.ts';
+import { loadPlugin, settled } from './plugin.ts';
+
+const TWO_FOLDERS = { 'Focus/tasks/Call mum.md': '', 'Planner/tasks/Tax.md': '' };
+
+/** The plugin with its tab open, and its page of settings in front. */
+async function atSettings() {
+  const loaded = await loadPlugin(TWO_FOLDERS);
+  await loaded.run('Open');
+  loaded.page.open();
+  return { ...loaded, titles: () => loaded.session().getState().tasks.map(({ title }) => title) };
+}
+
+describe('the folder on the settings page', () => {
+  it('is taken when the page is left and never half typed, and the open tab shows what is in it', async () => {
+    const { page, plugin, titles } = await atSettings();
+    page.type('Folder', 'Planner');
+    assert.equal(plugin.config.folder, 'Focus');
+    await page.leave();
+    assert.equal(plugin.config.folder, 'Planner');
+    assert.deepEqual(titles(), ['Tax']);
+  });
+
+  it('stays as it was while a timer runs or its win is on screen, and the person is told', async () => {
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T12:00:00') });
+    const { page, plugin, run, session, titles } = await atSettings();
+    for (const phase of ['running', 'won']) {
+      mock.timers.tick(60_000);
+      await run('Start, or I did it');
+      assert.equal(session().getState().phase, phase);
+      page.type('Folder', 'Planner');
+      await page.leave();
+      assert.equal(plugin.config.folder, 'Focus');
+      assert.match(Notice.told.pop() ?? '', /The folder stays as it was/);
+    }
+    assert.deepEqual(titles(), ['Call mum']);
+  });
+
+  it('is still in its field when the page is drawn anew for another assistant', async () => {
+    const { page } = await atSettings();
+    page.type('Folder', 'Planner');
+    Setting.named.get('Provider')?.type('openai');
+    await settled();
+    assert.equal(Setting.named.get('Folder')?.typed, 'Planner');
+  });
+});
+
+it('leaving the settings page takes nothing back that another device changed while it was open', async () => {
+  const { page, plugin, told } = await atSettings();
+  told.data = { folder: 'Planner', calendars: 'https://example.com/mine.ics' };
+  await plugin.onExternalSettingsChange();
+  await page.leave();
+  assert.deepEqual([plugin.config.folder, plugin.config.calendars], ['Planner', 'https://example.com/mine.ics']);
+});
+
+describe('a time on the settings page', () => {
+  for (const [field, which] of [['The day starts at', 'dayStart'], ['Hard stop', 'hardStop']] as const) {
+    it(`is saved only when it can be read, and until then the line under the field says how to write it: ${field}`, async () => {
+      const { plugin } = await atSettings();
+      const row = Setting.named.get(field);
+      for (const typed of ['5pm', '17.30', '1730', '']) {
+        row?.type(typed);
+        assert.equal(plugin.config[which], DEFAULT_SETTINGS[which]);
+        assert.match(row?.desc ?? '', new RegExp(`Not a time yet. Write it as ${DEFAULT_SETTINGS[which]}`));
+      }
+      row?.type('09:15');
+      assert.equal(plugin.config[which], '09:15');
+      assert.doesNotMatch(row?.desc ?? '', /Not a time/);
+    });
+  }
+
+  it('is pointed out at once when an older version saved one that cannot be read', async () => {
+    const { page } = await loadPlugin({}, { hardStop: '5pm' });
+    page.open();
+    assert.match(Setting.named.get('Hard stop')?.desc ?? '', /Not a time yet/);
+  });
+});

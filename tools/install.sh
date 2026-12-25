@@ -28,7 +28,7 @@ if [ ! -d "$vault/.obsidian" ]; then
 fi
 
 # The plugin's name is said once, in manifest.json.
-id="$(node -p "JSON.parse(require('fs').readFileSync('$root/manifest.json', 'utf8')).id")"
+id="$(node -p 'require(process.argv[1]).id' "$root/manifest.json")"
 destination="$vault/.obsidian/plugins/$id"
 
 (cd "$root" && npm run build --silent)

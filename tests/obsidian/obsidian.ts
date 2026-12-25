@@ -129,6 +129,9 @@ export class ItemView extends Component {
 }
 
 export class PluginSettingTab {
+  readonly containerEl = { empty: () => undefined };
+
+  display(): void {}
   hide(): void {}
 }
 
@@ -144,17 +147,54 @@ export class Modal {
 
   close(): void {
     Modal.open = Modal.open.filter((other) => other !== this);
+    this.onClose();
   }
 
   setTitle(): void {}
   onOpen(): void {}
+  onClose(): void {}
+}
+
+/** An element, of which only the words count here. */
+export class Words {
+  private parts: Array<string | Words>;
+
+  constructor(text = '') {
+    this.parts = [text];
+  }
+
+  setText(text: string): void {
+    this.parts = [text];
+  }
+
+  appendText(text: string): void {
+    this.parts.push(text);
+  }
+
+  append(child: Words): void {
+    this.parts.push(child);
+  }
+
+  toString(): string {
+    return this.parts.join('');
+  }
+}
+
+export const createDiv = ({ text }: { text: string }): Words => new Words(text);
+
+export function createFragment(build: (fragment: Words) => void): Words {
+  const fragment = new Words();
+  build(fragment);
+  return fragment;
 }
 
 /** A row with a field and a button. */
 export class Setting {
   /** The row that was made last. */
   static last: Setting;
-  desc = '';
+  /** Of each name, the row that was made last. */
+  static readonly named = new Map<string, Setting>();
+  private about: string | Words = '';
   typed = '';
   type: (value: string) => void = () => undefined;
   press: () => unknown = () => undefined;
@@ -163,20 +203,42 @@ export class Setting {
     Setting.last = this;
   }
 
-  setDesc(desc: string): this {
-    this.desc = desc;
+  get desc(): string {
+    return String(this.about);
+  }
+
+  setDesc(desc: string | Words): this {
+    this.about = desc;
     return this;
   }
 
-  addText(build: (text: unknown) => void): this {
-    const text = {
-      inputEl: { addEventListener: () => undefined, focus: () => undefined },
-      setPlaceholder: () => text,
-      setValue: (value: string) => ((this.typed = value), text),
-      onChange: (hear: (value: string) => void) => ((this.type = hear), text),
-    };
-    build(text);
+  setName(name: string): this {
+    Setting.named.set(name, this);
     return this;
+  }
+
+  setHeading(): this {
+    return this;
+  }
+
+  addText(build: (field: unknown) => void): this {
+    const field = {
+      inputEl: { addEventListener: () => undefined, focus: () => undefined },
+      addOptions: () => field,
+      setPlaceholder: () => field,
+      setValue: (value: string) => ((this.typed = value), field),
+      onChange: (hear: (value: string) => void) => ((this.type = hear), field),
+    };
+    build(field);
+    return this;
+  }
+
+  addTextArea(build: (field: unknown) => void): this {
+    return this.addText(build);
+  }
+
+  addDropdown(build: (field: unknown) => void): this {
+    return this.addText(build);
   }
 
   addButton(build: (button: unknown) => void): this {
@@ -198,6 +260,8 @@ export class Notice {
 export const Platform = { isDesktopApp: false, isMobile: false };
 
 export const requireApiVersion = (): boolean => true;
+
+export const getLinkpath = (link: string): string => link.split('#')[0] ?? '';
 
 export const normalizePath = (path: string): string => path.replace(/[\\/]+/g, '/').replace(/^\/|\/$/g, '') || '/';
 

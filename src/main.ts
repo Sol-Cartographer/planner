@@ -11,7 +11,7 @@ import { CARD_COMMANDS } from './obsidian/cardcommands.ts';
 import { createHost, notify, openFile } from './obsidian/host.ts';
 import { FocusSettingTab } from './obsidian/settingstab.ts';
 import type { SettingsOwner } from './obsidian/settingstab.ts';
-import { TABLES_SINCE, TASK_TABLE, taskTable } from './obsidian/tasktable.ts';
+import { TABLES_SINCE, TASK_TABLE, taskTable, withFolder } from './obsidian/tasktable.ts';
 import { VaultFiles } from './obsidian/vaultfiles.ts';
 import { FocusView, VIEW_TYPE } from './obsidian/view.ts';
 import { withDefaults } from './settings.ts';
@@ -27,6 +27,7 @@ const ALREADY_TIDY = 'The Focus folder is already tidy.';
 const NO_CARD = 'No card is waiting just now, so there is nothing to plan.';
 const NOT_SAVED = 'That could not be saved just now. Your note is as it was.';
 const NO_TABLE = 'The table could not be made just now.';
+const FOLDER_STAYS = 'The folder stays as it was while a timer runs or its win is on screen. Choose the new one again after that.';
 
 /**
  * Focus for Obsidian.
@@ -41,6 +42,8 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   private files!: VaultFiles;
   private store!: NoteStore;
   private readonly alertsSent = new Set<string>();
+  /** From boxes that were closed before their thought was saved, for the next box to begin with. */
+  private readonly unsavedThoughts: string[] = [];
 
   override async onload(): Promise<void> {
     await this.readSettings();
@@ -55,7 +58,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
     this.registerView(VIEW_TYPE, (leaf) => new FocusView(leaf, { store: this.store, files: this.files, host, settings: () => this.config }));
     this.addRibbonIcon('target', 'Open Focus', () => void this.openTab());
-    this.addSettingTab(new FocusSettingTab(this.app, this, this));
+    this.addSettingTab(new FocusSettingTab(this.app, this));
     this.addCommands();
 
     this.registerObsidianProtocolHandler(FOCUS_ACTION, (parameters) => void this.openFromAddress(parameters));
@@ -63,19 +66,20 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     // A folder that is renamed or moved is still the same planner, and must not be left for a new, empty one.
     this.registerEvent(
       this.app.vault.on('rename', ({ path }, oldPath) => {
-        if (oldPath === normalizePath(this.config.folder)) void this.updateSettings((settings) => (settings.folder = path));
+        if (oldPath === this.folder) void this.followFolder(path);
       }),
     );
   }
 
   /** Obsidian calls this when another device changed the settings. The next change made here would otherwise write over them. */
   override async onExternalSettingsChange(): Promise<void> {
+    const { folder } = this;
     await this.readSettings();
     this.showSettings();
+    if (this.folder !== folder) this.openAfresh();
     this.readCalendars();
   }
 
-  /** Applies a change to the settings and saves it. */
   async updateSettings(change: (settings: Settings) => void): Promise<void> {
     change(this.config);
     await this.saveData(this.config);
@@ -84,6 +88,29 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
   private async readSettings(): Promise<void> {
     this.config = withDefaults((await this.loadData()) as Partial<Settings> | null);
+  }
+
+  /** Not while a timer runs or its win is on screen, because what these still write belongs in the folder they began in. */
+  async chooseFolder(folder: string): Promise<void> {
+    if (normalizePath(folder) === this.folder) return;
+    if (this.sessions().some(isBusy)) {
+      new Notice(FOLDER_STAYS);
+      return;
+    }
+    await this.updateSettings((settings) => (settings.folder = folder));
+    this.openAfresh();
+  }
+
+  /** The notes moved along with the folder, so nothing is read again. Only the table of tasks names the folder in its text. */
+  private async followFolder(path: string): Promise<void> {
+    const before = this.files.fullPath('tasks');
+    await this.updateSettings((settings) => (settings.folder = path));
+    const after = this.files.fullPath('tasks');
+    await this.files.change(TASK_TABLE, (table) => table && withFolder(table, before, after));
+  }
+
+  private get folder(): string {
+    return normalizePath(this.config.folder);
   }
 
   /** Every open tab follows the settings, the look among them. */
@@ -95,7 +122,11 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   }
 
   readCalendars(): void {
-    this.views().forEach((view) => void view.session?.readCalendars());
+    this.sessions().forEach((session) => void session.readCalendars());
+  }
+
+  private openAfresh(): void {
+    this.sessions().forEach((session) => void session.open());
   }
 
   private addCommands(): void {
@@ -110,8 +141,9 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
         return session !== null && can(session);
       };
       this.addCommandWhen(id, name, canNow, async () => {
+        const wasRunning = sessionIn(this.tabInUse())?.getState().phase === 'running';
         const session = await this.openIn('calm');
-        if (session) await run(session);
+        if (session) await run(session, wasRunning);
       });
     }
     this.addCommandWhen('plan', 'Plan this card', () => this.config.look.parts.day, () => this.planCard());
@@ -130,9 +162,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     this.addCommand({ id: 'look', name: 'Look', callback: () => void this.openTab().then((session) => session?.openSheet('look')) });
     this.addCommandWhen('table', 'Make a table of my tasks', () => requireApiVersion(TABLES_SINCE), () => this.makeTable());
     this.addCommand({ id: 'tidy', name: 'Tidy the Focus folder', callback: () => void this.offerTidy() });
-    // A session does not open afresh while a timer runs or its win is on screen.
-    const atRest = () => this.views().filter(({ session }) => session && !['running', 'won'].includes(session.getState().phase));
-    this.addCommandWhen('reload', 'Reload from notes', () => atRest().length > 0, () => atRest().forEach(({ session }) => void session?.open()));
+    this.addCommandWhen('reload', 'Reload from notes', () => this.sessions().some((session) => !isBusy(session)), () => this.openAfresh());
   }
 
   /** Adds a command that Obsidian offers only while it can do something. */
@@ -150,6 +180,10 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
   private views(): FocusView[] {
     return this.app.workspace.getLeavesOfType(VIEW_TYPE).flatMap((leaf) => (leaf.view instanceof FocusView ? [leaf.view] : []));
+  }
+
+  private sessions(): FocusSession[] {
+    return this.views().flatMap(({ session }) => session ?? []);
   }
 
   /** The Focus tab the person is in, or else the first that is open. */
@@ -194,7 +228,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
    */
   private async offerTidy(): Promise<void> {
     const session = await this.openTab();
-    if (!(await session?.offerTidy())) new Notice(ALREADY_TIDY);
+    if (session && !(await session.offerTidy())) new Notice(ALREADY_TIDY);
   }
 
   /** Makes the table of open tasks, unless there is one already, and opens it. */
@@ -207,8 +241,10 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     }
   }
 
-  private openCaptureBox(unsaved?: string): void {
-    new CaptureBox(this.app, (thought) => this.catchThought(thought), unsaved).open();
+  private openCaptureBox(unsaved = this.unsavedThoughts.pop() ?? ''): void {
+    const save = (thought: string) => this.catchThought(thought);
+    const handOn = (thought: string) => this.unsavedThoughts.push(thought);
+    new CaptureBox(this.app, save, handOn, unsaved).open();
   }
 
   /**
@@ -234,11 +270,12 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
    * aside for a task. A connected calendar sends its own.
    */
   private async checkAlerts(): Promise<void> {
-    this.views().forEach((view) => void view.session?.beat());
+    this.sessions().forEach((session) => void session.beat());
     const now = new Date();
     const day = toDay(now);
     const minute = minuteAt(now);
-    const appointments = await this.store.loadAppointments(day, day);
+    // Appointments that cannot be read must not keep back the reminders of the hard stop and the blocks.
+    const appointments = await this.store.loadAppointments(day, day).catch(() => []);
     this.sendAlerts(alertsDue(appointments, this.config.hardStop, day, minute, this.alertsSent));
 
     if (!this.config.look.parts.day) return;
@@ -253,6 +290,11 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       notify(alert.title, alert.body);
     }
   }
+}
+
+/** Whether a timer runs or its win is on screen. Such a session does not open afresh. */
+function isBusy(session: FocusSession): boolean {
+  return ['running', 'won'].includes(session.getState().phase);
 }
 
 /** The session of a Focus tab; null for one that Obsidian has not drawn yet. */
