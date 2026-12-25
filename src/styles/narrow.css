@@ -1,0 +1,166 @@
+/*
+ * Room in narrow panes. A docked sidebar is about 280 px wide, and with the text at its largest that leaves a
+ * design 215. Rows that hold two things fold, and the largest type gives way, so that nothing is cut off and no
+ * word is broken in two.
+ *
+ * The root always has the attribute named here. It is what lets these rules win over a design's own.
+ */
+
+.focus[data-layout] {
+  /* On a large phone Folio's two ways on stand side by side, and what "Keep going" means goes under it. */
+  @container (max-width: 479px) {
+    .folio .focus-key.focus-offer {
+      flex-wrap: wrap;
+      row-gap: 3px;
+    }
+  }
+
+  @container (max-width: 359px) {
+    .day__words,
+    .day__outside,
+    .day__finished,
+    .day__start,
+    .full__time-row,
+    .brace__line,
+    .sill__label {
+      flex-wrap: wrap;
+    }
+
+    /* A name keeps this much, and what stands beside it goes under it when there is less. */
+    .day__name,
+    .full__time + span,
+    .folio__time + span,
+    .brace__line > .brace__what,
+    .brace__line > .brace__open {
+      flex: 1 1 84px;
+      min-width: 0;
+    }
+
+    .full__kind,
+    .sill__clock,
+    .focus-foot > .focus-link:last-child {
+      flex: none;
+    }
+
+    .day__start > .focus-key {
+      flex: 1 0 auto;
+    }
+  }
+
+  @container (max-width: 279px) {
+    :is(.instrument, .lantern, .cove, .folio) :is(.focus-face__title, .focus-win__reward) {
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .instrument .focus-face__clock[data-form='digits'] {
+      font-size: 44px;
+    }
+
+    /* The name, and under it the switch as wide as the pane. */
+    .instrument__top,
+    .lantern__top,
+    .cove__top,
+    .day__top {
+      flex-wrap: wrap;
+      row-gap: 20px;
+      padding-top: 10px;
+    }
+
+    .focus-switch:not(.day__strip) {
+      flex: 1 0 100%;
+    }
+
+    .focus-switch:not(.day__strip) > .focus-switch__side {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .focus-face__step-head,
+    .folio__masthead {
+      flex-wrap: wrap;
+    }
+
+    /* Each key's word on a line of its own, with the lamp and the number of cards under it. */
+    .focus-energy__key {
+      flex-wrap: wrap;
+      gap: 2px 5px;
+      padding: 6px 2px;
+      font-size: 13px;
+    }
+
+    .focus-energy__lamp + span {
+      order: -1;
+      flex: 1 0 100%;
+    }
+
+    /* Two keys to a row, and the third under them. */
+    .focus-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-flow: row;
+    }
+
+    .focus-actions > .focus-key:nth-child(3),
+    .focus-actions > .focus-key:only-child {
+      grid-column: 1 / -1;
+    }
+
+    .instrument__start,
+    .cove__start {
+      padding-block: 12px;
+    }
+
+    .lantern__slab {
+      padding-inline: 16px;
+    }
+
+    /* What a key does stands under its word and not in a sliver beside it. */
+    .folio__primary {
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      padding-block: 14px;
+    }
+
+    .folio__primary > .focus-legend,
+    .folio .focus-offer__hint {
+      text-align: left;
+    }
+
+    .folio .focus-actions > .focus-key:nth-child(3) {
+      border-top: 1px solid var(--rule);
+      border-left: 0;
+    }
+
+    /* As many lines as it takes, where a wider pane cuts it after three. */
+    .sill .focus-anchor {
+      padding-block: 8px;
+      -webkit-line-clamp: none;
+    }
+
+    .sill__rail {
+      padding-bottom: 10px;
+    }
+
+    .brace {
+      --lead: 500 24px/29px var(--font-serif);
+    }
+
+    /* This tall, the header would stand over half of what scrolls under it. */
+    .brace__top {
+      position: static;
+    }
+
+    .brace__name {
+      flex-wrap: wrap;
+    }
+
+    .brace__name > .focus-brand {
+      flex-basis: 100%;
+    }
+
+    .brace__ways-on {
+      grid-template-columns: 1fr;
+    }
+  }
+}

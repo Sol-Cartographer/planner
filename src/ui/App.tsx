@@ -9,11 +9,15 @@ import { Sill } from './calm/Sill.tsx';
 import { drawsOwnSheets, useCalm } from './calm/model.ts';
 import type { CalmModel } from './calm/model.ts';
 import { appearance } from './appearance.ts';
+import { BlockSheet } from './BlockSheet.tsx';
+import { Day } from './Day.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { Full } from './Full.tsx';
+import { GapSheet } from './GapSheet.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
+import { PlanSheet } from './PlanSheet.tsx';
 import type { FocusSession, Mode } from './session.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 import { UndoLine } from './UndoLine.tsx';
@@ -37,13 +41,15 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
       style={style}
     >
       <div class="focus__scroll" ref={scroller}>
-        {/* Inside the scroller and above the design, in Calm and Full alike, so it moves with the page and covers nothing. */}
+        {/* Inside the scroller and above the page, in every mode, so it moves with the page and covers nothing. */}
         {tidyOffer && <TidyQuestion offer={tidyOffer} onYes={() => void session.tidy()} onLater={() => void session.tidyLater()} />}
         {session.saysTidied && <TidiedLine />}
         {!state.ready ? (
           <p class="focus-small focus-loading">Opening…</p>
         ) : state.mode === 'calm' ? (
           <Calm model={model} />
+        ) : state.mode === 'day' ? (
+          <Day session={session} hardStop={hardStop} />
         ) : (
           <Full session={session} hardStop={hardStop} />
         )}
@@ -62,6 +68,9 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
 
       {state.sheet === 'edit' && session.subject && <EditSheet key={session.subject.id} task={session.subject} session={session} />}
       {state.sheet === 'minis' && session.subject && <MinisSheet key={session.subject.id} task={session.subject} session={session} />}
+      {state.sheet === 'plan' && session.subject && <PlanSheet key={session.subject.id} task={session.subject} session={session} hardStop={hardStop} />}
+      {state.sheet === 'gap' && state.gap && <GapSheet gap={state.gap} session={session} />}
+      {state.sheet === 'block' && state.blockOpen && <BlockSheet block={state.blockOpen} session={session} />}
       <UndoLine session={session} />
 
       {state.sheet === 'look' && <LookSheet session={session} look={state.look} />}
@@ -70,10 +79,9 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
 }
 
 /**
- * A ref for the scroller that returns it to its top whenever the mode changes. Calm and Full
- * share the one scroller, so without this the new screen opens as far down as the old one was
- * left, with its own top (and the Calm/Full switch) above the screen. It runs before the paint,
- * so the new screen is never seen part-way down.
+ * A ref for the scroller that returns it to its top whenever the mode changes. All modes share the
+ * one scroller, and a new screen would open as far down as the last one was left. It runs before
+ * the paint, so the new screen is never seen part-way down.
  */
 function useScrollerAtTopOf(mode: Mode) {
   const scroller = useRef<HTMLDivElement>(null);

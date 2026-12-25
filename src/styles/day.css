@@ -1,0 +1,547 @@
+/*
+ * The day. What has a fixed time lies on the plate itself, and the time between lies in pockets let into it:
+ * a block stands raised in its pocket, because it can be moved, and free time is the bare floor.
+ */
+
+.focus {
+  .day {
+    --day-gap: 14px;
+    /* The column of times at the left, and the floor left bare around what stands in a pocket. */
+    --day-times: 48px;
+    --day-inset: 6px;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--day-gap);
+    width: min(calc(100% - 16px), 1080px);
+    margin: 8px auto 24px;
+    padding: clamp(10px, 3.6cqi, 28px);
+    border-radius: clamp(24px, 3cqi, 36px);
+    /* A title with no spaces in it breaks where it must, so it can never push the plate sideways. */
+    overflow-wrap: anywhere;
+    background: linear-gradient(180deg, var(--body-top), var(--body-low));
+    box-shadow:
+      inset 0 1px 0 var(--body-rim),
+      inset 0 -3px 0 rgb(0 0 0 / 0.1),
+      0 2px 0 var(--body-wall),
+      0 26px 44px -8px rgb(0 0 0 / 0.6);
+  }
+
+  /* No triangle in front of the words. Safari draws it as an element of its own. */
+  .day summary {
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+  }
+
+  /* The tidy question stands over the plate, in line with what is on it. */
+  &[data-mode='day'] .focus-tidy {
+    --tidy-width: 1096px;
+    --tidy-gutter: calc(8px + clamp(10px, 3.6cqi, 28px));
+
+    background: none;
+  }
+
+  /* --- The head ----------------------------------------------------------- */
+
+  .day__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-left: 4px;
+  }
+
+  /* Look hangs under the name without making the header taller, and its touch target reaches up over the name. */
+  .day__brand {
+    position: relative;
+    display: flex;
+  }
+
+  .day__look {
+    position: absolute;
+    bottom: -16px;
+    left: 12px;
+    align-items: flex-end;
+    min-width: 44px;
+    font: 500 11px/1.25 var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .day__title {
+    font: 600 22px/1.2 var(--font-display, var(--font-ui));
+    letter-spacing: -0.01em;
+  }
+
+  /* Always there, so that a screen reader hears the line arrive, and taking no room until it does. */
+  .day__line:empty {
+    margin-top: calc(-1 * var(--day-gap));
+  }
+
+  .day__offer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+  }
+
+  .day__offer > .focus-small {
+    flex: 1 1 130px;
+    text-wrap: balance;
+  }
+
+  /* --- The strip of days -------------------------------------------------- */
+
+  .day__strip {
+    --fade: 26px;
+
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-right: var(--fade);
+    scrollbar-width: none;
+
+    /* Says that the days go on. It keeps to the edge while they do, and at the end of the strip there is nothing under it. */
+    &::after {
+      position: sticky;
+      right: -3px;
+      flex: none;
+      width: var(--fade);
+      background: linear-gradient(to right, transparent, var(--well));
+      content: '';
+      pointer-events: none;
+    }
+  }
+
+  /* From here on the plate has its full width, and all fourteen fit. */
+  @container (min-width: 1096px) {
+    .day__strip::after {
+      content: none;
+    }
+  }
+
+  .day__strip > .focus-switch__side {
+    position: relative;
+    flex: 1 0 auto;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    letter-spacing: 0.08em;
+
+    &:has(:checked) {
+      background: linear-gradient(180deg, var(--key-top), var(--key));
+      box-shadow:
+        inset 0 1px 0 var(--key-rim),
+        0 2px 0 var(--key-wall),
+        0 3px 6px var(--cast);
+      color: var(--ink);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+  }
+
+  /* Over the whole day it stands for, and not seen. */
+  .day__strip input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .day__mark {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* --- The board ---------------------------------------------------------- */
+
+  .day__board {
+    display: grid;
+    gap: calc(2 * var(--day-gap));
+  }
+
+  .day__plan,
+  .day__aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--day-gap);
+    min-width: 0;
+  }
+
+  /* A row stops growing where a line of it is still read at a glance, and what adds to the day stands beside them. */
+  @container (min-width: 760px) {
+    .day__board {
+      grid-template-columns: minmax(0, 640px) clamp(250px, 31cqi, 340px);
+      justify-content: space-between;
+    }
+  }
+
+  .day__add {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    > p:empty {
+      margin-top: -10px;
+    }
+  }
+
+  .day__add-title {
+    font: 600 16px/1.25 var(--font-display, var(--font-ui));
+  }
+
+  .day__aside > .focus-link {
+    align-self: flex-start;
+    margin: -6px 0 0 -6px;
+  }
+
+  /* --- What is over, and where it is now ---------------------------------- */
+
+  /* Pressable over a whole line's height, which it gives back to the lines around it. */
+  .day__earlier > summary {
+    margin: -10px 0 -10px -6px;
+  }
+
+  .day__earlier > ul {
+    padding-top: 12px;
+  }
+
+  .day__now {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: -4px;
+    font: 600 13px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+
+    &::after {
+      flex: 1;
+      height: 1px;
+      background: var(--rule);
+      content: '';
+    }
+  }
+
+  /* --- Rows and pockets --------------------------------------------------- */
+
+  .day__row {
+    position: relative;
+    display: flex;
+    gap: var(--day-inset);
+    padding: calc(var(--day-inset) / 2) var(--day-inset) calc(var(--day-inset) / 2) 0;
+  }
+
+  /* Keeps the pockets, which lie behind everything, on this side of the plate. */
+  .day__ahead {
+    isolation: isolate;
+  }
+
+  /* Each row draws its own stretch of its pocket, a hair longer than itself so that no seam shows between two. */
+  .day__ahead > [data-fixed='false'] {
+    &::before {
+      position: absolute;
+      inset: 0 0 -1px var(--day-times);
+      z-index: -1;
+      background: var(--well);
+      content: '';
+    }
+
+    &:first-child,
+    [data-fixed='true'] + & {
+      padding-top: var(--day-inset);
+
+      &::before {
+        border-top-left-radius: 20px;
+        border-top-right-radius: 20px;
+        box-shadow: inset 0 4px 4px -2px var(--well-shade);
+      }
+    }
+
+    &:last-child,
+    &:has(+ [data-fixed='true']) {
+      padding-bottom: var(--day-inset);
+
+      &::before {
+        bottom: 0;
+        border-bottom: 1px solid var(--body-rim);
+        border-bottom-left-radius: 20px;
+        border-bottom-right-radius: 20px;
+      }
+    }
+  }
+
+  .day__ahead > [data-fixed='true'] + [data-fixed='true']::before {
+    position: absolute;
+    inset: 0 0 auto var(--day-times);
+    border-top: 1px solid var(--rule);
+    content: '';
+  }
+
+  /* --- What stands in a row ------------------------------------------------ */
+
+  .day__time {
+    flex: none;
+    width: var(--day-times);
+    padding-top: 14px;
+    color: var(--text-muted);
+    font: 500 12px/16px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day__time > strong {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .day__free,
+  .day__own,
+  .day__outside,
+  .day__finished,
+  .day__block {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 14px;
+  }
+
+  .day__free,
+  .day__own > summary,
+  .day__outside,
+  .day__finished,
+  .day__open {
+    padding: 12px 14px;
+  }
+
+  .day__free,
+  .day__outside,
+  .day__finished,
+  .day__words {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .day__free,
+  .day__outside {
+    color: var(--text-muted);
+  }
+
+  .day__name {
+    flex: 1;
+    min-width: 0;
+    font: 500 15px/20px var(--font-ui);
+  }
+
+  .day__length {
+    flex: none;
+    color: var(--text-muted);
+    font: 500 12px/20px var(--font-mono);
+  }
+
+  .day__glyph {
+    flex: none;
+    margin: 2px -2px 0 0;
+    color: var(--text-muted);
+  }
+
+  .day__own[open] .day__glyph {
+    rotate: 180deg;
+  }
+
+  .day__own > .focus-link {
+    margin: -8px 0 2px 8px;
+  }
+
+  .day__finished {
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  /* The one glyph that is pleased about something: a small stamp. */
+  .day__finished > .day__glyph {
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .day__open {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    min-height: 44px;
+    border-radius: inherit;
+  }
+
+  .day__block {
+    --edge: inset 0 1px 0 var(--key-rim);
+
+    margin-bottom: 4px;
+    /* Flat, as Full's cards are: a lit top took the muted words below 4.5:1 in three themes. */
+    background: var(--key);
+    box-shadow:
+      var(--edge),
+      0 4px 0 var(--key-wall),
+      0 12px 18px -4px var(--cast);
+
+    .day__name {
+      font: 600 16px/20px var(--font-display, var(--font-ui));
+    }
+
+    &[data-on='true'] {
+      --edge: inset 0 0 0 2px var(--accent);
+
+      .day__name {
+        font-size: 18px;
+        line-height: 23px;
+      }
+    }
+  }
+
+  .day__start {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 14px 12px;
+  }
+
+  .day__start > .focus-key {
+    flex: 1;
+    max-width: 260px;
+  }
+
+  /* What is over is set down: nothing in it is raised, and one line looks like the next. */
+  .day__earlier {
+    .day__block,
+    .day__finished {
+      margin: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .day__name {
+      font: 500 15px/20px var(--font-ui);
+    }
+  }
+
+  /* --- What the sheets and the form ask for ------------------------------- */
+
+  .day-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .day-choice__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* The link takes presses over a whole line's height and gives it back, so that the line stays as low as the others. */
+  .day-choice__head > .focus-link {
+    margin: -15px 0;
+  }
+
+  /* As many to a row as have room for their words. All fourteen days are then two rows of a week in a wide pane. */
+  .day-choice > .focus-choices {
+    grid-template-columns: repeat(auto-fit, minmax(var(--least), 1fr));
+    grid-auto-flow: row;
+  }
+
+  .day-time {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /*
+   * As wide as its clock needs, which is more with AM and PM, and never too narrow to be found while it is
+   * empty: an iPhone shows nothing in it then. The browser draws the clock button, and has to be told which
+   * kind of theme it is on.
+   */
+  .day-time > input {
+    flex: 1 0 auto;
+    width: auto;
+    min-width: 120px;
+    max-width: 200px;
+    border: 0;
+    font-family: var(--font-mono);
+    color-scheme: light;
+  }
+
+  &[data-dark='true'] .day-time > input {
+    color-scheme: dark;
+  }
+
+  /* --- The sheets --------------------------------------------------------- */
+
+  .day-block {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+  }
+
+  .day-starts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .day-starts > .focus-key {
+    flex: 1 1 74px;
+    min-height: 60px;
+    padding: 0 6px;
+    font: 600 20px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .day-task {
+    justify-content: space-between;
+    gap: 14px;
+    padding-block: 10px;
+    text-align: left;
+  }
+
+  .day-task__name {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .day-task__note,
+  .day-task__length {
+    color: var(--muted-on-key);
+    font: 500 12px/1.3 var(--font-ui);
+  }
+
+  .day-task__length {
+    flex: none;
+    font-family: var(--font-mono);
+  }
+}
