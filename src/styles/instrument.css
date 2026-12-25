@@ -106,6 +106,29 @@
     }
   }
 
+  /* Here the energy keys would push Start below the first screen, so they stand under it, after the small keys. */
+  @container ((280px <= width < 360px) and (max-height: 560px)) or ((min-width: 360px) and (max-height: 530px)) {
+    .instrument {
+      padding-top: 8px;
+    }
+
+    .instrument__energy,
+    .instrument > .focus-anchor,
+    .instrument > .focus-foot {
+      order: 1;
+    }
+
+    .instrument__display {
+      gap: 10px;
+      padding-block: 12px 10px;
+    }
+
+    .instrument__start {
+      min-height: 60px;
+      padding-block: 8px;
+    }
+  }
+
   /*
    * In a pane as narrow as a docked sidebar the energy keys, which sit in a well inside the body,
    * ran past the well's edge. The body gives up some of its side padding there and the keys some

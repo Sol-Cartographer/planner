@@ -47,6 +47,49 @@
     }
   }
 
+  /*
+   * A sidebar that is not tall either: what folds takes the height that the large key needs. So the gaps close, a long
+   * title shows two lines, and the letters under Start stand closer, so that they keep to one.
+   */
+  @container (280px <= width < 360px) and (max-height: 560px) {
+    .focus-start-of {
+      --lines: 2;
+    }
+
+    :is(.instrument, .lantern, .cove) {
+      .focus-face {
+        gap: 5px;
+      }
+
+      /* The title is a key set in a line of text, which leaves a gap under it. */
+      .focus-face__open {
+        vertical-align: top;
+      }
+
+      .focus-face__clock {
+        margin-top: 0;
+      }
+
+      /* These keep their distance, so that a finger on the tick box does not find them. */
+      .focus-face__more {
+        margin-top: -3px;
+      }
+    }
+
+    :is(.lantern, .cove) .focus-face__step {
+      padding-block: 8px;
+    }
+
+    .instrument__start,
+    .cove__start {
+      padding-inline: 10px;
+
+      > .focus-legend {
+        letter-spacing: 0.02em;
+      }
+    }
+  }
+
   @container (max-width: 279px) {
     :is(.instrument, .lantern, .cove, .folio) :is(.focus-face__title, .focus-win__reward) {
       font-size: 24px;

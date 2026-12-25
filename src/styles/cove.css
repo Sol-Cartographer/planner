@@ -151,6 +151,28 @@
     }
   }
 
+  /* Where the pane is narrow as well, the rest of the air goes, so that all of Start is in a first screen 480 px high. */
+  @container (280px <= width < 360px) and (max-height: 560px) {
+    .cove .focus-head {
+      min-height: 0;
+      margin-bottom: -4px;
+    }
+
+    .cove .focus-crossing {
+      height: 48px;
+    }
+
+    .cove__body {
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .cove__start {
+      min-height: 54px;
+      padding-block: 8px;
+    }
+  }
+
   .focus-crossing__sky {
     fill: var(--glass);
   }

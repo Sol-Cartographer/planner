@@ -147,6 +147,26 @@
     }
   }
 
+  /* The head and the slab give up the last of their air, so that the whole seal is in a first screen 480 px high. */
+  @container (min-width: 280px) and (max-height: 500px) {
+    .lantern .focus-head {
+      min-height: 0;
+    }
+
+    .lantern__slab {
+      padding-top: 12px;
+    }
+  }
+
+  /* Where the pane is narrow as well, the energy keys stand under the seal, as they do in Instrument. */
+  @container (280px <= width < 360px) and (max-height: 560px) {
+    .lantern__energy,
+    .lantern > .focus-anchor,
+    .lantern > .focus-foot {
+      order: 1;
+    }
+  }
+
   /* The burning rim. Hidden until the timer runs. */
   .focus-filament {
     position: absolute;
