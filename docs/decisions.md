@@ -172,15 +172,17 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   words, and the only ones Focus ever puts there.
 - **A write that is cut off leaves no empty note.** Obsidian empties a note before it writes it. So the device keeps what is
   being written until it is there, and at the next start a note that was left empty or as it was is written then.
-  If it says anything else by now, the note wins, and one that is gone stays gone.
+  If it says anything else by now, the note wins, and one that is gone stays gone. This helps when Obsidian quits in the
+  middle of a write, and not when it is killed: the copy is not on the disk yet then.
 - **`yaml` is bundled to read and change properties** (about 100 KB). Obsidian's own functions write the
   whole block anew and cannot run in tests; this way each byte that was not meant to change is checked.
 - **Blocks live in `plan.md`, one line each, and link to their task.** Unlike the log, the link is
   wanted: Obsidian then follows the note when it is renamed.
-- **A connected calendar is only read, and none of it is kept.** What it holds stays in memory: not
-  in a note, not in the log, not in an error message. Its address is a key to the calendar, so only
-  `https` addresses are used, a `webcal` one as `https`, and `http` only on this machine itself. Focus sends
-  no reminders for its events; that calendar already does.
+- **A connected calendar is only read, and Focus keeps none of it.** What it holds stays in memory: not
+  in a note, not in the log, not in an error message. But Obsidian keeps a picture of its last screen and
+  a cache in its own folder on the device, and an event can be found there. Its address is a key to the
+  calendar, so only `https` addresses are used, a `webcal` one as `https`, and `http` only on this machine
+  itself. Focus sends no reminders for its events; that calendar already does.
 - **Focus keeps one note, `next.md`, that says what is next**, so Obsidian's own Home Screen
   widget ("View a note") can show the card in hand without the app being opened. A plugin cannot
   make a widget of its own (owner said yes, 18 Dec 2026). The note is read stale, sometimes days
