@@ -29,9 +29,10 @@ export class PretendPhone implements Phone {
   /** The notes in the folder that is in use. */
   files: MemoryFiles;
   home = OWN_HOME;
-  /** What the person picks when they are asked for a folder and for a copy; null when they change their mind. */
+  /** What the person picks when they are asked for a folder, for a copy and for their calendars; null when they change their mind. */
   folderToPick: { name: string; files: MemoryFiles } | null = null;
   copyToPick: string | null = null;
+  calendarToPick: Outside | null = null;
 
   /** What the person says when the phone asks whether Focus may ring, or read the calendar. */
   says: Exclude<Allowed, 'notAsked'> = 'yes';
@@ -40,6 +41,7 @@ export class PretendPhone implements Phone {
 
   /** All that has rung and is still to be seen. */
   rung: Ping[] = [];
+  /** What stands in the calendars that count. */
   calendar: Outside = { appointments: [], allDay: [] };
   widget: WidgetEntry[] = [];
   timer: Input<'timer.show'>[0] | null = null;
@@ -165,8 +167,12 @@ export class PretendPhone implements Phone {
 
     'calendar.allowed': () => this.calendarAllowed,
     'calendar.ask': () => (this.calendarAllowed = this.answerTo(this.calendarAllowed)),
+    'calendar.choose': () => {
+      this.checkCalendar();
+      this.calendar = this.calendarToPick ?? this.calendar;
+    },
     'calendar.read': ({ from, to }) => {
-      if (this.calendarAllowed !== 'yes') throw new Error('Focus may not read the calendar.');
+      this.checkCalendar();
       const isAsked = ({ day }: { day: string }) => day >= from && day <= to;
       return { appointments: this.calendar.appointments.filter(isAsked), allDay: this.calendar.allDay.filter(isAsked) };
     },
@@ -204,6 +210,10 @@ export class PretendPhone implements Phone {
   /** A phone asks once. After that only its own settings can change the answer. */
   private answerTo(allowed: Allowed): Allowed {
     return allowed === 'notAsked' ? this.says : allowed;
+  }
+
+  private checkCalendar(): void {
+    if (this.calendarAllowed !== 'yes') throw new Error('Focus may not read the calendar.');
   }
 
   private moveTo(home: Home, files: MemoryFiles): Home {

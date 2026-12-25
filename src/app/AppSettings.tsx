@@ -74,7 +74,8 @@ function DaySection({ app }: { app: PhoneApp }) {
 
 function CalendarSection({ app }: { app: PhoneApp }) {
   const { showsCalendar } = app.settings;
-  const isRefused = app.phoneSays.calendar === 'no';
+  const { calendar } = app.phoneSays;
+  const isRefused = calendar === 'no';
   return (
     <Section title="My calendar" chosen={showsCalendar ? 'Shown' : 'Off'} open={isRefused}>
       <Toggle
@@ -86,6 +87,11 @@ function CalendarSection({ app }: { app: PhoneApp }) {
       <p class="focus-small" role="status">
         {isRefused ? 'Your phone does not let Focus read it. Your phone’s settings can change that.' : 'Focus only reads it, and keeps nothing of it.'}
       </p>
+      {showsCalendar && calendar === 'yes' && (
+        <button type="button" class="focus-key" onClick={() => void app.chooseCalendars()}>
+          Choose calendars
+        </button>
+      )}
       {isRefused && (
         <button type="button" class="focus-key" onClick={() => openPhoneSettings(app)}>
           {TO_PHONE_SETTINGS}

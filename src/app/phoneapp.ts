@@ -123,6 +123,12 @@ export class PhoneApp {
     await this.session.readCalendars();
   }
 
+  /** Has the person pick which of their calendars count. */
+  async chooseCalendars(): Promise<void> {
+    await this.phone.ask('calendar.choose');
+    await this.session.readCalendars();
+  }
+
   /** For the key on the Day screen. After a no, the settings say where that can be changed. */
   async connectCalendar(): Promise<void> {
     await this.showCalendar(true);

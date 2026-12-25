@@ -4,7 +4,7 @@
  * - The page posts `{ name, input }` to the message handler `focus` and gets the answer, all of it plain JSON. The input
  *   is null for a call that takes none, and an answer that is null comes as null.
  * - Every call is answered or fails within ten seconds, except those that wait for the person: `pings.ask`,
- *   `calendar.ask`, `folder.pick`, `copy.share` and `copy.pick`. One that fails has changed nothing.
+ *   `calendar.ask`, `calendar.choose`, `folder.pick`, `copy.share` and `copy.pick`. One that fails has changed nothing.
  * - Calls of the same name are carried out in the order they came.
  * - The page saves as it is hidden, so a call that has come in is finished after the app has left the screen, too.
  * - When iOS ends the page by itself, the shell loads it again.
@@ -85,9 +85,14 @@ export interface PhoneCalls {
   'calendar.allowed': () => Allowed;
   'calendar.ask': () => Allowed;
   /**
-   * What stands in the calendars on these days, both included, without those the person hid in the Calendar app and without
-   * what was cancelled. An event over midnight has a part on each day, and one of whole days is in `allDay` for each. Its
-   * `minutes` are null when it has no end, and one without a title is called Busy. Fails when the calendar may not be read.
+   * The person picks in Apple's own list which calendars count. Until then all of them do, and from then on only those.
+   * Answers once the list has gone. Fails when the calendar may not be read.
+   */
+  'calendar.choose': () => void;
+  /**
+   * What stands on these days, both included, in the calendars that count, without what was cancelled. An event over
+   * midnight has a part on each day, and one of whole days is in `allDay` for each. Its `minutes` are null when it has no
+   * end, and one without a title is called Busy. Fails when the calendar may not be read.
    */
   'calendar.read': (input: { from: Day; to: Day }) => Outside;
 

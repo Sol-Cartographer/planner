@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import { render } from 'preact';
 
+import type { Allowed } from '../../src/app/phone.ts';
 import { PretendPhone } from '../../src/app/pretendphone.ts';
 import { MemoryFiles } from '../../src/store/memoryfiles.ts';
 import { handsOn } from '../ui/drawn.ts';
@@ -45,4 +46,26 @@ describe('the page of the app', () => {
     await settle();
     assert.match(phone.files.texts.get('tasks/Call mum.md') ?? '', /^title: Call Ana$/m);
   });
+
+  /** Opens the settings, which are one press further than the Look sheet. */
+  async function openSettings(phone: PretendPhone, showsCalendar: boolean, calendarAllowed: Allowed) {
+    Object.assign(phone, { calendarAllowed, settings: JSON.stringify({ showsCalendar }) });
+    const { press } = await show(phone);
+    for (const words of ['Look', 'More settings']) await press(words);
+    return press;
+  }
+
+  it('has the person choose their calendars in its settings', async () => {
+    const phone = new PretendPhone();
+    const press = await openSettings(phone, true, 'yes');
+    await press('Choose calendars');
+    assert.ok(phone.asked.includes('calendar.choose'));
+  });
+
+  for (const [why, showsCalendar, allowed] of [['is not shown', false, 'yes'], ['may not be read', true, 'no']] as const) {
+    it(`offers no choice of calendars while the calendar ${why}`, async () => {
+      const press = await openSettings(new PretendPhone(), showsCalendar, allowed);
+      await assert.rejects(press('Choose calendars'), /There is no/);
+    });
+  }
 });

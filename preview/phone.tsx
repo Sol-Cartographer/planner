@@ -43,6 +43,8 @@ let leftAt: Date | null = null;
 const sampleNotes = notesOf(sampleSeed(now(), { timer: null, untidy: false }));
 const phone = new PretendPhone(new MemoryFiles(query.has('sample') ? sampleNotes : {}));
 phone.calendar = sampleCalendar(now());
+// Less than there is, so that the choice can be seen on the Day screen.
+phone.calendarToPick = { ...phone.calendar, allDay: [] };
 phone.folderToPick = { name: 'Focus', files: new MemoryFiles(sampleNotes) };
 const look = { ...(query.has('layout') && { layout: query.get('layout') }), ...(query.has('theme') && { theme: query.get('theme') }) };
 phone.settings = JSON.stringify({ look });

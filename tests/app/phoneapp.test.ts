@@ -172,6 +172,16 @@ describe('the phone’s calendar', () => {
     });
   }
 
+  it('shows only what is in the calendars that the person picks', async () => {
+    const opened = await withMeeting();
+    await opened.app.showCalendar(true);
+    await opened.app.chooseCalendars();
+    assert.deepEqual(titles(opened), ['Meeting']);
+    opened.phone.calendarToPick = { appointments: [{ ...MEETING, title: 'Choir' }], allDay: [] };
+    await opened.app.chooseCalendars();
+    assert.deepEqual(titles(opened), ['Choir']);
+  });
+
   it('counts as one that could not be read when it fails', async () => {
     const opened = await openApp({ settings: { showsCalendar: true } });
     assert.deepEqual([titles(opened), opened.state().unreadCalendars], [[], 1]);
