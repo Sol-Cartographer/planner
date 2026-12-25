@@ -44,3 +44,20 @@ extension Notes {
     self.init(root: room.url, trash: "Trash", watch: watch)
   }
 }
+
+/// A moment by the clock on a wall in Berlin: `2099-01-05 09:00:00`.
+func berlin(_ text: String) -> Date {
+  let reader = DateFormatter()
+  reader.locale = Locale(identifier: "en_US_POSIX")
+  reader.timeZone = TimeZone(identifier: "Europe/Berlin")
+  reader.dateFormat = "yyyy-MM-dd HH:mm:ss"
+  return reader.date(from: text)!
+}
+
+extension WallClock {
+  /// Berlin, where the clocks skip from 02:00 to 03:00 on 29 March 2099.
+  static func berlin(_ now: String = "2099-01-05 09:00:00") -> WallClock {
+    let moment = FocusKitTests.berlin(now)
+    return WallClock(zone: TimeZone(identifier: "Europe/Berlin")!, now: { moment })
+  }
+}
