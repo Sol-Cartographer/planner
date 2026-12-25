@@ -67,6 +67,12 @@ export abstract class CardActions extends TimerActions {
     });
   }
 
+  /** Puts what the win screen holds into the note and leaves the screen as it is, for when the app may not come back to it. */
+  async noteAnswers(felt: number | null, pickUp: string): Promise<void> {
+    if (!this.card || this.state.phase !== 'won') return;
+    await this.changeTask(this.card.task.id, (task) => withWinAnswers(task, felt, pickUp));
+  }
+
   /** Puts the task away until tomorrow. This is the one explicit "not now", so it is what counts towards dread. */
   notToday(): Promise<void> {
     return this.withCard(async ({ task: { id } }) => {

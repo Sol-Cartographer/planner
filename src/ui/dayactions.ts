@@ -108,6 +108,8 @@ export class DayActions {
       const isMoved = (await this.putIn(moved)) && (await this.takeOut(block));
       if (!isMoved) return false;
     }
+    // Its sheet can still be open, and goes on from where the block is now.
+    if (this.state.blockOpen === block) this.session.set({ blockOpen: moved });
     this.sayPlanned(moved);
     return true;
   }

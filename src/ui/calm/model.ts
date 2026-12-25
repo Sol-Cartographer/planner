@@ -11,6 +11,7 @@ import type { TimerKind } from '../../core/timer.ts';
 import type { RunCard, Structure } from '../../core/types.ts';
 import type { ClockLook } from '../../settings.ts';
 import { clockText, elapsedShare, runSizeText } from '../format.ts';
+import { useOnLeaving } from '../leaving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 import { useEscapeToCloseSheet, useFocusBackFromSheet, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
@@ -110,6 +111,7 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     setFelt(null);
     setPickUp('');
   }, [card?.task.id, state.phase]);
+  useOnLeaving(() => void session.noteAnswers(felt, pickUp));
 
   const worked = useWorkedMini(state, card);
   const runIds = new Set(state.run.map((c) => c.task.id));

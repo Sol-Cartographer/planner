@@ -98,6 +98,22 @@ describe('keeping a card for another time', () => {
   });
 });
 
+describe('a win screen the app may not come back to', () => {
+  it('has what it holds put into the note, and stays', async () => {
+    const { session, store } = await onWinScreen({ tasks: [URGENT, QUICK] });
+    await session.noteAnswers(4, 'Stopped at page two.');
+    const { done, felt, pickUp } = await noteOf(store, 'quick');
+    assert.deepEqual({ done, felt, pickUp }, { done: null, felt: 4, pickUp: 'Stopped at page two.' });
+    assert.deepEqual([session.getState().phase, session.card?.task.id], ['won', 'quick']);
+  });
+
+  it('is the only screen that holds any answers', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK] });
+    await session.noteAnswers(4, 'Stopped at page two.');
+    assert.equal((await noteOf(store, 'quick')).pickUp, '');
+  });
+});
+
 describe('“Not today”', () => {
   it('puts the task away until tomorrow, counts it once and takes its card out', async () => {
     const { session, store } = await openSession({ tasks: [URGENT, QUICK] });

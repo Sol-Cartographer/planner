@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 
 import { spanText } from '../core/anchor.ts';
 import { MAX_RATING, editTask } from '../core/tasks.ts';
@@ -14,7 +14,7 @@ import type { FocusSession, TaskEdit } from './session.ts';
 
 const RATINGS = Array.from({ length: MAX_RATING }, (_, place) => place + 1);
 
-/** Changes that could not be saved when the sheet closed, by task. The next time it is open they are in it again. */
+/** Changes that could not be saved, by task. The next time its sheet is open they are in it again. */
 const unsaved = new Map<string, Partial<TaskEdit>>();
 
 /**
@@ -26,27 +26,24 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
   const { parts } = session.getState().look;
   // Its note can change while the sheet is open, and only what differs from the task as it was shown is saved.
   const shown = useRef(task);
-  const isLetGo = useRef(false);
   const [edit, setEdit] = useState<TaskEdit>(() => ({ ...fieldsOf(task), ...unsaved.get(id) }));
   const change = (part: Partial<TaskEdit>) => setEdit((now) => ({ ...now, ...part }));
-  useLayoutEffect(() => void unsaved.delete(id), []);
 
-  const save = () => {
-    if (isLetGo.current) return;
+  const save = async () => {
+    unsaved.delete(id);
     const before = shown.current;
-    // From here on this is what was shown, so that saving again on the way out saves nothing twice.
+    // From here on this is what was shown, so that saving again saves nothing twice.
     shown.current = editTask(before, before, edit);
-    void session.edit(before, edit).then((isSaved) => {
-      if (!isSaved) unsaved.set(id, changedFields(before, edit));
-    });
+    if (await session.edit(before, edit)) return;
+    shown.current = before;
+    unsaved.set(id, changedFields(before, edit));
   };
   useOnLeaving(save);
 
+  // Saved first, so that the note says what was typed when it comes back from the trash.
   const letGo = async () => {
-    isLetGo.current = true;
+    await save();
     await session.letGo(id);
-    // Only when the note could not be moved is the sheet still here, and then what is in it counts again.
-    isLetGo.current = false;
   };
 
   return (

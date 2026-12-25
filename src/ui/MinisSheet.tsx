@@ -23,7 +23,13 @@ export function MinisSheet({ task, session }: { task: Task; session: FocusSessio
   const [adding, setAdding] = useState(unsaved.get(id)?.adding ?? '');
   const [line, setLine] = useState(unsaved.get(id)?.line ?? null);
   const isUp = useRef(true);
-  useLayoutEffect(() => void unsaved.delete(id), []);
+  // Stands before the last saving below, which then keeps what it could not save for the next time.
+  useLayoutEffect(() => {
+    unsaved.delete(id);
+    return () => {
+      isUp.current = false;
+    };
+  }, []);
   // The list can change in the note while a line is open, so the line is followed by its words.
   const place = line && findMiniTask(task, line.words, line.index);
 
@@ -56,7 +62,6 @@ export function MinisSheet({ task, session }: { task: Task; session: FocusSessio
   };
 
   useOnLeaving(() => {
-    isUp.current = false;
     saveLine();
     add();
   });

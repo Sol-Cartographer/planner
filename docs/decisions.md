@@ -28,6 +28,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **A task can be let go**, not only finished: its note goes to the trash, with an undo, no reward and
   no comment. Before, the only way to be rid of a card was to call it done.
 - **Whatever takes something away can be undone**: a mini task, a block, an appointment, a task let go.
+- **The sheets of a card and of a block, and the win screen, save by themselves** when they go and when the page is
+  hidden, because a phone may end the app from there without a word.
 - **Asking for help never costs the reward.** A start given up through "I'm stuck", "Another" or "Not yet" is paid at
   the next start on that task that day. Whoever asked for help and then did the work was the one who got nothing.
 - **"I did it" ticks the mini task on the card**, because that is what the key says. A timer that ran out

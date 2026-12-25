@@ -90,6 +90,7 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - A task's note is the person's page. Only the properties and lines an action is about are written
   (`frontmatter.ts`, `taskbody.ts`); everything else stays as typed, to the byte.
 - A list on screen can be older than its note, so a mini task is found by its words and not by its place alone.
+- What a sheet saves on leaving (`useOnLeaving`) it may save twice: as the page is hidden, and when the sheet goes.
 - `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in

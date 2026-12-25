@@ -160,6 +160,13 @@ describe('moving a block', () => {
     assert.equal(session.getState().dayLine, 'Planned for 09:00 tomorrow');
   });
 
+  it('leaves a sheet that is still open with the block as it is now', async () => {
+    const { session } = await openSession({ tasks: TASKS, blocks: [own] });
+    session.day.openBlock(own);
+    await session.day.moveBlock(own, { day: TODAY, time: '15:00', minutes: 45 });
+    assert.deepEqual(session.getState().blockOpen, block('urgent', '15:00', 45));
+  });
+
   it('makes nothing of one that is no longer in the plan, and shows the plan as it is', async () => {
     const { session, store } = await openSession({ tasks: TASKS, blocks: [own] });
     await store.changeBlocks(TODAY, TODAY, () => [block('later', '16:00')]);
