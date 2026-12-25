@@ -150,7 +150,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **The free text of a task's note belongs to the person, and Focus never writes it.** The line typed on the win
   screen ("Where do you pick this up?") has its own property, `pick-up`. Until 0.6.0 it was the body of the
   note, and typing it there replaced everything else in it. In a note without the property, a body of one line
-  is still taken for it.
+  is still taken for it, and the property is written only once a win screen changes that line.
 - **A thought leaves `tray.md` only once its task is there**, one thought at a time, so whatever goes wrong
   loses none and doubles one at most. When the assistant fails, the thoughts become tasks as written.
 - **`yaml` is bundled to read and change properties** (about 100 KB). Obsidian's own functions write the

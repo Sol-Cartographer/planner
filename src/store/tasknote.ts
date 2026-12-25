@@ -142,7 +142,9 @@ export function withTaskChanged(text: string, id: string, today: Day, change: (t
 
   // Beside the new `urgency` key a guessed length would pass for the person's own, so it goes now.
   const isStale = (key: string) => key === 'minutes' && hasGuessedMinutes(fields);
-  const wanted = now.filter(([key, value]) => value !== was[key] || !(key in fields) || isStale(key));
+  // A line that is read from the body would stand in the note twice.
+  const isMissing = (key: string) => !(key in fields) && (key !== 'pick-up' || was[key] === null);
+  const wanted = now.filter(([key, value]) => value !== was[key] || isMissing(key) || isStale(key));
   return withFields(withBody(text, newBody), Object.fromEntries(wanted));
 }
 

@@ -54,7 +54,7 @@ describe('withTaskChanged', () => {
   });
 
   it('adds the properties that are missing the first time it changes a note, after those that are there', () => {
-    const text = changed('---\ntags: [home]\ndue: 2026-12-24\n---\nText\n', (task) => ({ ...task, urgency: 8 }));
+    const text = changed('---\ntags: [home]\ndue: 2026-12-24\n---\nTwo\nlines\n', (task) => ({ ...task, urgency: 8 }));
     const properties = text.slice(0, text.lastIndexOf('---')).split('\n').map((line) => line.split(':')[0]);
     assert.deepEqual(properties.slice(1, 8), ['tags', 'due', 'title', 'why', 'step', 'pick-up', 'minutes']);
     assert.equal(readTask('Call mum', text, TODAY).urgency, 8);
@@ -124,9 +124,15 @@ describe('withTaskChanged', () => {
       assert.equal(readTask('Call mum', `${oldNote('pick-up:')}\nUse form B.\n`, TODAY).pickUp, '');
     });
 
-    it('keeps it with the first change, which adds the property', () => {
+    it('leaves it there while other things change, so that it never stands twice and the card follows what is written there', () => {
       const text = changed(`${oldNote()}\nPage two.\n`, (task) => ({ ...task, urgency: 8 }));
-      assert.equal(readTask('Call mum', text, TODAY).pickUp, 'Page two.');
+      assert.doesNotMatch(text, /pick-up/);
+      assert.equal(readTask('Call mum', text.replace('Page two.', 'Page nine.'), TODAY).pickUp, 'Page nine.');
+    });
+
+    it('writes the property once an action changes the line, and leaves the page as it is', () => {
+      const text = changed(`${oldNote()}\nPage two.\n`, (task) => ({ ...task, pickUp: 'Page three.' }));
+      assert.equal(readTask('Call mum', text, TODAY).pickUp, 'Page three.');
       assert.ok(text.endsWith('---\n\nPage two.\n'));
     });
   });
