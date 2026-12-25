@@ -1,14 +1,13 @@
 import { Notice, Plugin, normalizePath, requireApiVersion } from 'obsidian';
 import type { ObsidianProtocolData, WorkspaceLeaf } from 'obsidian';
 
-import { alertsDue, blockAlerts, blocksStarting } from './core/alerts.ts';
-import type { Alert } from './core/alerts.ts';
 import { titleFromText } from './core/capture.ts';
-import { minuteAt, toDay } from './core/dates.ts';
+import { toDay } from './core/dates.ts';
 import { FOCUS_ACTION, asksForDay, thoughtFromAddress } from './core/handoff.ts';
 import { CaptureBox } from './obsidian/capturebox.ts';
 import { CARD_COMMANDS } from './obsidian/cardcommands.ts';
-import { createHost, notify, openFile } from './obsidian/host.ts';
+import { createHost, openFile } from './obsidian/host.ts';
+import { Reminders } from './obsidian/reminders.ts';
 import { FocusSettingTab } from './obsidian/settingstab.ts';
 import type { SettingsOwner } from './obsidian/settingstab.ts';
 import { TABLES_SINCE, TASK_TABLE, taskTable, withFolder } from './obsidian/tasktable.ts';
@@ -20,8 +19,8 @@ import { NoteStore } from './store/notes.ts';
 import { UnderWay } from './store/underway.ts';
 import type { FocusSession, Host, Mode } from './ui/session.ts';
 
-/** How often to look for a reminder that has come due. */
-const ALERT_CHECK_MS = 30_000;
+/** How often the open tabs are told of the time, and what has come due is looked for. */
+const BEAT_MS = 30_000;
 
 /** True both when nothing was ever out of place and when opening the tab has just tidied quietly. */
 const ALREADY_TIDY = 'The Focus folder is already tidy.';
@@ -44,7 +43,6 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   private store!: NoteStore;
   private readonly underWay = new UnderWay();
   private host!: Host;
-  private readonly alertsSent = new Set<string>();
 
   override async onload(): Promise<void> {
     await this.readSettings();
@@ -63,7 +61,12 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     this.addCommands();
 
     this.registerObsidianProtocolHandler(FOCUS_ACTION, (parameters) => void this.openFromAddress(parameters));
-    this.registerInterval(window.setInterval(() => void this.checkAlerts(), ALERT_CHECK_MS));
+    const reminders = new Reminders(this.store, () => this.config);
+    const beat = () => {
+      this.sessions().forEach((session) => void session.beat());
+      void reminders.check();
+    };
+    this.registerInterval(window.setInterval(beat, BEAT_MS));
     // A folder that is renamed or moved is still the same planner, and must not be left for a new, empty one.
     this.registerEvent(
       this.app.vault.on('rename', ({ path }, oldPath) => {
@@ -273,33 +276,6 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       return true;
     } catch {
       return false;
-    }
-  }
-
-  /**
-   * Runs every half minute while Obsidian is open: keeps the clock of any open Focus tab, then sends
-   * any reminder that has just come due, for an appointment, the hard stop or a block of time set
-   * aside for a task. A connected calendar sends its own.
-   */
-  private async checkAlerts(): Promise<void> {
-    this.sessions().forEach((session) => void session.beat());
-    const now = new Date();
-    const day = toDay(now);
-    const minute = minuteAt(now);
-    // Appointments that cannot be read must not keep back the reminders of the hard stop and the blocks.
-    const appointments = await this.store.loadAppointments(day, day).catch(() => []);
-    this.sendAlerts(alertsDue(appointments, this.config.hardStop, day, minute, this.alertsSent));
-
-    if (!this.config.look.parts.day) return;
-    const starting = blocksStarting(await this.store.loadBlocks(day, day), day, minute);
-    // Reading every task note twice a minute would be waste, so they are read only when a block is starting.
-    if (starting.length > 0) this.sendAlerts(blockAlerts(starting, await this.store.loadTasks(), this.alertsSent));
-  }
-
-  private sendAlerts(alerts: readonly Alert[]): void {
-    for (const alert of alerts) {
-      this.alertsSent.add(alert.key);
-      notify(alert.title, alert.body);
     }
   }
 }
