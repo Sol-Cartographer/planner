@@ -2,6 +2,9 @@
 
 ## 0.6.0
 
+Update every device, and start Obsidian again on each, before you add mini tasks: an older version that is still
+running can write over them. Focus now needs Obsidian 1.8.7 or later.
+
 - **Mini tasks.** A task can hold a list of small ones. The card shows only the next one, with a box to
   tick; the whole list is one tap away. In the note they are ordinary checkboxes.
 - **How urgent, from 1 to 10**, with words beside each number, and **about how long** a task takes. Both can
@@ -24,6 +27,16 @@
   body of the note.
 - **A start is not lost for asking.** After "I'm stuck", "Another" or "Not yet", the next start on that task that
   day pays what the first would have.
+- **What you typed stays.** What is in a card's sheet or on the win screen is saved while you type, each time you pause,
+  and when you leave or quit Obsidian. A half typed thought waits in the field, on whatever screen you come back to,
+  until you catch it or take it out.
+- **An assistant never costs you a word.** A thought is saved before the assistant is asked, and after twenty seconds
+  without an answer it becomes a task as you typed it. Words that the new title leaves out stand in the note.
+- **A double tap no longer runs past the next screen.** For a second after the large key changes what it does, a
+  press on it does nothing.
+- **Everything put away can be reached** in Full, Sill and Brace, eight at a time, by the day it comes back.
+- Focus can be used by keyboard alone, and says aloud to a screen reader what happened to a card. Not yet tried
+  with a real screen reader.
 - Settings changed on one device are no longer written over by another that was open, and Focus follows its
   folder when you rename it.
 

@@ -56,7 +56,8 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   something for it, or let Focus plan the day and lay it out again when it went another way. A block
   that went by is never called missed.
 - **Your own calendar:** paste the private address of a Google, Apple or Outlook calendar in Focus's
-  settings, which say where to find it. Focus only reads it, and writes none of it down.
+  settings, which say where to find it. Focus only reads it, and puts none of it in your notes. Obsidian itself
+  keeps a picture of its last screen and a cache on the device, and an event can be in those.
 - **Full:** today's run, everything with a time, start-by dates, how dreaded tasks really felt, the
   island, and everything put away.
 - **Capture:** every thought is saved at once and becomes a task, and the card on screen does not move.
