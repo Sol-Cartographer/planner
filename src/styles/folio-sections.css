@@ -1,0 +1,108 @@
+/* Folio's page below the first spread, and its foot. */
+
+.focus {
+  /* --- The rest of the page: ruled sections ------------------------------- */
+
+  .folio__section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 0 22px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .folio__lines {
+    font: 400 17px/1.35 var(--font-ui);
+  }
+
+  .folio__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 16px;
+    padding: 10px 0;
+  }
+
+  /*
+   * A later card: its title over its step. The button is 8 px wider than the
+   * text on each side, so the pressed tint has room while the words stay on
+   * the page's left edge.
+   */
+  .folio__later {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: calc(100% + 16px);
+    min-height: 44px;
+    margin: 0 -8px;
+    padding: 8px;
+    border-radius: 6px;
+  }
+
+  button.folio__later:active {
+    background: var(--well);
+  }
+
+  .folio__time {
+    flex: none;
+    font: 500 14px/1 var(--font-mono);
+  }
+
+  .folio__kind {
+    margin-left: auto;
+  }
+
+  /*
+   * The way back to a note. The link keeps its 44 px touch target but gives
+   * the height back with negative margins, so the line is no taller than its
+   * neighbours; the left margin puts its text on the edge when it wraps.
+   */
+  .folio__line > .focus-link {
+    margin: -10px 0 -10px -6px;
+  }
+
+  /*
+   * The island as a line engraving. Its colours are the shared ones (ink,
+   * muted and accent), so only two things change: it sits under its heading
+   * instead of centring itself, and its lines keep one weight at any column
+   * width, as the page's rules do.
+   */
+  .folio .focus-island {
+    margin: 0;
+  }
+
+  .folio .focus-island * {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* --- Footer ------------------------------------------------------------- */
+
+  /*
+   * How long until the next fixed thing: a ruled line of its own on the left
+   * edge. Centred, it would run into the column rule on a wide page and sit
+   * on the footer's rule.
+   */
+  .folio .focus-anchor {
+    width: 100%;
+    margin-block: 0;
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+    text-align: left;
+  }
+
+  /* The last rule of the page, with one link on each edge like the masthead. */
+  .folio .focus-foot {
+    justify-content: space-between;
+    border-top: 1px solid var(--rule);
+  }
+
+  .folio .focus-foot > .focus-link:first-child {
+    margin-left: -6px;
+  }
+
+  .folio .focus-foot > .focus-link:last-child {
+    margin-right: -6px;
+    margin-left: auto;
+  }
+}

@@ -20,6 +20,9 @@
 @import './lantern.css';
 @import './cove.css';
 @import './folio.css';
+@import './folio-keys.css';
+@import './folio-sections.css';
+@import './folio-panes.css';
 
 @import './brace.css';
 @import './brace-card.css';
@@ -35,11 +38,23 @@
 @import './sill-panes.css';
 
 @import './full.css';
+@import './full-cards.css';
+@import './full-lists.css';
+@import './full-clock.css';
+@import './full-back.css';
+@import './full-tray.css';
+
 @import './minis.css';
 @import './fields.css';
 @import './edit.css';
+
 @import './day.css';
+@import './day-rows.css';
+@import './day-sheets.css';
+
 @import './look.css';
+@import './look-themes.css';
+@import './look-controls.css';
 
 @import './options.css';
 @import './narrow.css';

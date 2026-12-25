@@ -1,0 +1,85 @@
+/* The cards of today's run, in Full. */
+
+.focus {
+  .full__cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .full__card {
+    --text-muted: var(--muted);
+
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    margin-bottom: 4px;
+    padding: 16px;
+    border-radius: 18px;
+    /* Flat, not the keys' gradient: its lit top took the muted legend below 4.5:1 in three themes. */
+    background: var(--key);
+    box-shadow:
+      inset 0 1px 0 var(--key-rim),
+      0 4px 0 var(--key-wall),
+      0 12px 18px -4px var(--cast);
+    color: var(--ink);
+  }
+
+  .full__card[data-current='true'] {
+    box-shadow:
+      inset 0 0 0 2px var(--accent),
+      0 4px 0 var(--key-wall),
+      0 12px 18px -4px var(--cast);
+  }
+
+  /*
+   * A card already dealt with is set down, not faded: it lies flat in the well inside an outline,
+   * and its words keep their full strength. At 60% the legend and "Done for today" fell under 3:1.
+   */
+  .full__card[data-done='true'] {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  /* Said in words at the foot of the card, where a key would stand if there were anything to press. */
+  .full__card-done {
+    margin-top: auto;
+  }
+
+  .full__card-title {
+    font: 600 17px/1.25 var(--font-ui);
+  }
+
+  /* The title is a key as tall as any. It gives the height back above and below, so the card is no taller. */
+  .full__card-title > .full__open {
+    margin-block: -11px;
+  }
+
+  .full__card-title .full__strong {
+    font: inherit;
+  }
+
+  .full__card-step {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .full__card > .focus-key {
+    align-self: flex-start;
+    margin-top: auto;
+    /* A key on a key-coloured card needs its own, darker cap to stand out. */
+    background: linear-gradient(180deg, var(--body-top), var(--body));
+  }
+
+  .full__card > .focus-key--accent {
+    background: linear-gradient(180deg, var(--accent-top), var(--accent));
+  }
+
+  .full__flag {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+}

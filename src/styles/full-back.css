@@ -1,0 +1,68 @@
+/* Looking back, in Full: how dreaded tasks really felt, and the island. */
+
+.focus {
+  /* --- Expected against felt --------------------------------------------- */
+
+  .full__felt {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .full__felt-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .full__bar {
+    display: grid;
+    grid-template-columns: 76px 1fr 18px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .full__bar-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--rule);
+  }
+
+  .full__bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--text-muted);
+  }
+
+  /* The ring keeps the accent bar distinct from the grey one by more than hue. */
+  .full__bar-fill[data-accent='true'] {
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3);
+  }
+
+  .full__bar-value {
+    font: 600 12px/1 var(--font-mono);
+    text-align: right;
+  }
+
+  /* --- Island ------------------------------------------------------------ */
+
+  /* It grows with its module up to the size it was drawn for, then stays centred. */
+  .focus-island {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    margin: 0 auto;
+    stroke: var(--text);
+  }
+
+  .focus-island__quiet {
+    stroke: var(--text-muted);
+  }
+
+  .focus-island__glow {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+}

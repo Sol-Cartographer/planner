@@ -1,0 +1,105 @@
+/* Folio in panes that are very narrow, not tall, or wide. */
+
+.focus {
+  /* --- Very narrow panes: the energy row has wrapped ----------------------- */
+
+  @container (max-width: 359px) {
+    .folio__energy {
+      padding-top: var(--wrapped-energy-gap);
+    }
+
+    .folio__masthead,
+    .folio__masthead-end {
+      gap: 4px;
+    }
+
+    .folio__tally {
+      letter-spacing: 0.04em;
+    }
+
+    .folio__masthead-end > .focus-link {
+      min-width: 36px;
+      padding: 0 4px;
+    }
+
+    .folio__masthead-end > .focus-link:last-child {
+      margin-right: -4px;
+    }
+  }
+
+  /* --- Panes that are not tall: the whole card in the first screen ---------- */
+
+  @container (max-height: 560px) {
+    .folio__spread {
+      padding-top: 0;
+    }
+
+    .folio__card {
+      padding: 16px 0 12px;
+    }
+
+    .folio .focus-face__title {
+      font-size: 28px;
+    }
+
+    .folio .focus-face__why {
+      font-size: 15px;
+    }
+
+    .folio .focus-face__step > p:not(.focus-small) {
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .folio__primary {
+      min-height: 58px;
+    }
+  }
+
+  /* --- Wide panes: two columns under the masthead rule -------------------- */
+
+  @container (min-width: 760px) {
+    .folio {
+      /* The right-hand column, and the space on each side of the column rule. */
+      --side: 300px;
+      --gutter: 32px;
+
+      width: min(100%, 920px);
+    }
+
+    /* The sections keep the spread's columns, so one column rule runs the length of the page. */
+    .folio__body,
+    .folio__sections {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--side);
+      column-gap: calc(2 * var(--gutter) + 1px);
+    }
+
+    .folio__body::before,
+    .folio__sections::before {
+      position: absolute;
+      top: 0;
+      right: calc(var(--side) + var(--gutter));
+      bottom: 0;
+      width: 1px;
+      background: var(--rule);
+      content: '';
+    }
+
+    /* Starts level with the card's first line instead of stretching down the column. */
+    .folio__side {
+      align-self: start;
+      padding-top: 28px;
+    }
+
+    /* The column is too narrow for one row, so the legend sits over the words and needs air under the strip's rule. */
+    .folio__energy {
+      padding-top: var(--wrapped-energy-gap);
+    }
+
+    .folio .focus-face__title {
+      font-size: clamp(46px, 6cqi, 56px);
+    }
+  }
+}

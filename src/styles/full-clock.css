@@ -1,0 +1,32 @@
+/* What has a time today, in Full. */
+
+.focus {
+  .full__clock {
+    gap: 12px;
+  }
+
+  .full__time-row {
+    display: flex;
+    gap: 2px 14px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .full__time {
+    flex: none;
+    width: 52px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .full__kind {
+    margin-left: auto;
+  }
+
+  .full__whole-day {
+    position: relative;
+    align-self: flex-start;
+    margin: -10px 0 -8px -6px;
+  }
+}

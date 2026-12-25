@@ -1,0 +1,34 @@
+/* The tray, in Full. */
+
+.focus {
+  .full__tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* A thought and its two links. In a narrow pane the links drop under the thought, where they stay whole. */
+  .full__thought {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+    max-width: 100%;
+    padding: 0 6px 0 14px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--key-top), var(--key));
+    box-shadow:
+      inset 0 1px 0 var(--key-rim),
+      0 3px 0 var(--key-wall),
+      0 6px 8px -2px var(--cast);
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  /* Its padding stands in for the links' height when a long thought has the line to itself and they have dropped. */
+  .full__thought > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 10px 0;
+  }
+}

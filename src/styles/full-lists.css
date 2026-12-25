@@ -1,0 +1,65 @@
+/* The lists in Full: a task with what is known of it, and the key or the date at the end of its line. */
+
+.focus {
+  .full__list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .full__line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .full__open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .full__strong {
+    font: 600 15px/1.3 var(--font-ui);
+  }
+
+  /* A task's title and the note under it are one key, so what opens it is a whole line tall, not one line of type. */
+  .full__open {
+    justify-content: center;
+    min-height: 44px;
+    color: inherit;
+    text-align: left;
+  }
+
+  .full__open:hover > .full__strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .full__line > .focus-key {
+    flex: none;
+    margin-bottom: 0;
+  }
+
+  .full__chip {
+    flex: none;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, var(--key-top), var(--key));
+    box-shadow:
+      inset 0 1px 0 var(--key-rim),
+      0 2px 0 var(--key-wall);
+    color: var(--ink);
+    font: 600 12px/1 var(--font-mono);
+  }
+
+  .full__chip[data-late='true'] {
+    background: var(--accent);
+    box-shadow: 0 2px 0 var(--accent-wall);
+    color: var(--accent-ink);
+  }
+}
