@@ -45,10 +45,27 @@ struct PingTests {
     #expect(trigger.nextTriggerDate() == berlin(moment))
   }
 
-  @Test func `a ping goes by the clock on the wall also after a flight, and on a phone with another calendar`() async throws {
+  @Test func `a ping goes by the clock on the wall also after a flight`() async throws {
+    land(in: "Europe/Berlin")
+    defer { land(in: nil) }
+    try await Pings(centre: centre, drawer: room.url, clock: WallClock()).plan([ping], Deadline())
+    // The phone keeps it in a file until it is due.
+    let kept = try NSKeyedArchiver.archivedData(withRootObject: #require(centre.requests.first), requiringSecureCoding: true)
+    land(in: "Asia/Tokyo")
+    let request = try NSKeyedUnarchiver.unarchivedObject(ofClass: UNNotificationRequest.self, from: kept)
+    // 15:00 in Tokyo.
+    #expect((request?.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() == berlin("2099-01-05 07:00:00"))
+  }
+
+  /// Takes this program to another time zone, or home again.
+  private func land(in zone: String?) {
+    if let zone { setenv("TZ", zone, 1) } else { unsetenv("TZ") }
+    NSTimeZone.resetSystemTimeZone()
+  }
+
+  @Test func `a ping keeps its day on a phone that is set to another calendar`() async throws {
     try await plan(ping)
     let trigger = try #require(centre.requests.first?.trigger as? UNCalendarNotificationTrigger)
-    #expect(trigger.dateComponents.timeZone == nil)
     #expect(trigger.dateComponents.calendar?.identifier == .gregorian)
   }
 
