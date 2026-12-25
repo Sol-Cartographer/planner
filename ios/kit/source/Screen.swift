@@ -1,0 +1,22 @@
+import Foundation
+
+/// What only the app itself can do, because it takes UIKit or ActivityKit.
+@MainActor
+public protocol Screen: AnyObject, Sendable {
+  /// Nil when the person changed their mind, here and with a file. The file is a copy that the app may read.
+  func pickFolder() async -> URL?
+  func pickFile() async -> URL?
+  /// Answers once the share sheet has gone: whether the file went anywhere.
+  func share(_ file: URL) async -> Bool
+
+  /// On the Lock Screen, in place of any timer there. From `end` on it says “Time is up” by itself: the app may be closed.
+  func showTimer(_ title: String, step: String, from start: Date, until end: Date) async
+  func hideTimer() async
+
+  func feel(_ touch: Touch)
+  func openSettings()
+  /// The colour behind the page is written `#RRGGBB`.
+  func dress(_ ground: String, isDark: Bool)
+}
+
+public enum Touch: String, Decodable, Sendable { case tick, win }

@@ -43,3 +43,46 @@ final class PretendCalendars: Calendars, @unchecked Sendable {
     return happenings
   }
 }
+
+/// A screen with a person who does as they are told, and that writes down what it was asked.
+@MainActor
+final class PretendScreen: Screen {
+  var picks: URL?
+  var sends = true
+  private(set) var done: [String] = []
+
+  func pickFolder() async -> URL? { picks }
+  func pickFile() async -> URL? { picks }
+
+  func share(_ file: URL) async -> Bool {
+    done.append("share \(file.lastPathComponent): \((try? String(contentsOf: file, encoding: .utf8)) ?? "")")
+    return sends
+  }
+
+  func showTimer(_ title: String, step: String, from start: Date, until end: Date) async {
+    done.append("timer \(title), \(step), \(Int(end.timeIntervalSince(start))) s")
+  }
+
+  func hideTimer() async { done.append("no timer") }
+  func feel(_ touch: Touch) { done.append("feel \(touch)") }
+  func openSettings() { done.append("settings") }
+  func dress(_ ground: String, isDark: Bool) { done.append("dress \(ground) \(isDark ? "dark" : "light")") }
+}
+
+/// A page that only remembers the names of what it was told.
+@MainActor
+final class PretendPage {
+  var isThere = true
+  private(set) var heard: [String] = []
+
+  func run(_ script: String) async -> Bool {
+    guard isThere, let name = script.firstMatch(of: /"name":"(\w+)"/)?.1 else { return isThere }
+    heard.append(String(name))
+    return true
+  }
+
+  /// Lets everyone else on this thread have their turn.
+  func settle() async {
+    for _ in 0..<20 { await Task.yield() }
+  }
+}
