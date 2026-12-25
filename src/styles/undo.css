@@ -1,12 +1,22 @@
 /* What was just taken away, and what went wrong. */
 
+/* Declared as a length, because what Obsidian sets may be a bare 0, which cannot be added to anything. */
+@property --focus-status-bar {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .focus {
+  /* The room for Obsidian's status bar, which lies over the foot of the window. */
+  --focus-status-bar: var(--status-bar-scroll-padding, 0px);
+
   /*
-   * A strip of its own at the foot of the pane. The page and any sheet end above it, so it never lies
-   * over a key.
+   * A strip of its own at the foot of the pane, with its words above the status bar. The page and any sheet
+   * end above it, so it never lies over a key.
    */
   &:has(> .focus-undo:not(:empty)) {
-    --undo-strip: 52px;
+    --undo-strip: calc(52px + var(--focus-status-bar));
   }
 
   > .focus__scroll {
@@ -23,7 +33,7 @@
     justify-content: center;
     gap: 10px;
     height: var(--undo-strip);
-    padding: 0 16px;
+    padding: 0 16px var(--focus-status-bar);
     border-top: 1px solid var(--rule);
     background: var(--body);
     color: var(--ink);
