@@ -87,6 +87,20 @@ export function plannedText({ day, time }: Block, today: Day): string {
   return `Planned for ${when} ${time}`;
 }
 
+/** How a feeling is asked for and said: five plain words, kept as 2 to 10. */
+export const FEELINGS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 2, label: 'Barely' },
+  { value: 4, label: 'A bit' },
+  { value: 6, label: 'Medium' },
+  { value: 8, label: 'A lot' },
+  { value: 10, label: 'Awful' },
+];
+
+/** The word for a rating. One from the note can lie between two words, and takes the stronger. */
+export function feelingName(rating: number): string | undefined {
+  return FEELINGS.find(({ value }) => value >= rating)?.label;
+}
+
 /** `1 card today` or `3 cards today`. */
 export function runSizeText(size: number): string {
   return size === 1 ? '1 card today' : `${size} cards today`;

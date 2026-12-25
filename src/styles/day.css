@@ -445,6 +445,21 @@
     color-scheme: dark;
   }
 
+  /*
+   * The browser draws the picker's icon for a light or a dark page, and the
+   * glass is neither reliably: some light themes have dark glass and some
+   * dark themes light. Drawn here in the field's own text colour, it is
+   * readable on every glass. The prefixed line is for older Obsidian
+   * installers, whose Chromium does not know the plain one yet.
+   */
+  .focus-glass .day-time > input::-webkit-calendar-picker-indicator {
+    --clock-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 4.5V8l2.25 1.5'/%3E%3C/svg%3E");
+
+    background: currentColor;
+    -webkit-mask: var(--clock-face) center / contain no-repeat;
+    mask: var(--clock-face) center / contain no-repeat;
+  }
+
   /* --- The sheets --------------------------------------------------------- */
 
   .day-block {

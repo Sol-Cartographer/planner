@@ -9,6 +9,7 @@ import {
   elapsedShare,
   factsAsked,
   factsSaid,
+  feelingName,
   listLinkText,
   plannedText,
   progressText,
@@ -185,4 +186,16 @@ describe('tidyQuestion', () => {
       "1 finished task moves to archive, and 3 daily logs are joined into one note per month. Nothing is deleted: the emptied daily notes go to the vault's trash.",
     );
   });
+});
+
+describe('a feeling in a word', () => {
+  const words: [number, string][] = [
+    [2, 'Barely'],
+    [7, 'A lot'],
+    [8, 'A lot'],
+    [10, 'Awful'],
+  ];
+  for (const [rating, word] of words) {
+    it(`is “${word}” for ${rating}`, () => assert.equal(feelingName(rating), word));
+  }
 });

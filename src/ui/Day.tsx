@@ -34,7 +34,7 @@ export function Day({ session, hardStop }: { session: FocusSession; hardStop: st
         </section>
 
         <div class="day__aside">
-          <AddAppointment state={state} session={session} />
+          <AddAppointment day={dayShown} today={today} session={session} />
           <CalendarLine unread={state.unreadCalendars} session={session} />
         </div>
       </div>

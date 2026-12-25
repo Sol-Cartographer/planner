@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 
 import type { RunCard } from '../../core/types.ts';
-import { ExpectedScale } from '../parts.tsx';
+import { ExpectedScale, Pencil } from '../parts.tsx';
 import type { AskedView } from './keys.ts';
 import { Anchor, Facts, LeftOff, WaysPast } from './lines.tsx';
 import { clockForm, emptyMessage, isOnlyALook } from './model.ts';
@@ -59,13 +59,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
             <span class="focus-start-of">{card.task.title}</span>
           </button>
         </h1>
-        {!running && (
-          <button type="button" class="focus-face__pencil" aria-label="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-            </svg>
-          </button>
-        )}
+        <Pencil model={model} class="focus-face__pencil" />
       </div>
       {model.why && <p class="focus-face__why">{model.why}</p>}
       {card.task.source && (

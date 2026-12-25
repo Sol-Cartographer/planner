@@ -396,54 +396,6 @@
     margin: -10px 0 -8px -6px;
   }
 
-  .full__add-time {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-  }
-
-  /* What it is takes a whole line, so its placeholder is never cut off; the time and the key share the next. */
-  .full__add-time input[type='text'] {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  /*
-   * Obsidian gives every time field a border of its own. The width is the
-   * field's own, because a twelve-hour clock needs room for AM and PM that a
-   * twenty-four-hour one does not, and a fixed width cut it off.
-   */
-  .full__add-time input[type='time'] {
-    flex: none;
-    width: auto;
-    border: 0;
-    font-family: var(--font-mono);
-  }
-
-  /*
-   * The browser draws the picker's icon for a light or a dark page, and the
-   * glass is neither reliably: some light themes have dark glass and some
-   * dark themes light. Drawn here in the field's own text colour, it is
-   * readable on every glass. The prefixed line is for older Obsidian
-   * installers, whose Chromium does not know the plain one yet.
-   */
-  .full__add-time input[type='time']::-webkit-calendar-picker-indicator {
-    --clock-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.25'/%3E%3Cpath d='M8 4.5V8l2.25 1.5'/%3E%3C/svg%3E");
-
-    background: currentColor;
-    -webkit-mask: var(--clock-face) center / contain no-repeat;
-    mask: var(--clock-face) center / contain no-repeat;
-  }
-
-  /* It fills the line beside the time on a phone, and stops there: wider, it was a bar across the module. */
-  .full__add-time .focus-key {
-    flex: 1 0 auto;
-    max-width: 160px;
-    margin-bottom: 0;
-  }
-
   /* --- Expected against felt --------------------------------------------- */
 
   .full__felt {

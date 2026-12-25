@@ -29,11 +29,7 @@ export function TidyQuestion({ offer, onYes, onLater }: { offer: TidyOffer; onYe
   );
 }
 
-/**
- * What takes the question's place once a yes has been carried out: one line, in the same column
- * and the same colour as the question's sentence, with nothing to press. Every design and Full
- * show it here, because Full has no status line to say it on.
- */
+/** Said in the question's place once a yes has been carried out. */
 export function TidiedLine() {
   return (
     <div class="focus-tidy" role="status">

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { RunCard } from '../../core/types.ts';
 import { minutesText } from '../format.ts';
-import { ExpectedScale, FeelingScale, OfferedKey } from '../parts.tsx';
+import { ExpectedScale, FeelingScale, OfferedKey, Pencil } from '../parts.tsx';
 import { Braced } from './BraceMark.tsx';
 import { noteName } from './Face.tsx';
 import type { AskedView } from './keys.ts';
@@ -206,7 +206,7 @@ function keyWords(model: CalmModel): { label: string; hint: string } {
 
 /** The task the step belongs to, set beneath the brace so that the step is the first thing read. */
 function Context({ model, card }: { model: CalmModel; card: RunCard }) {
-  const { state, session } = model;
+  const { session } = model;
   return (
     <div class="brace__context">
       {/* The pencil's column stays when the pencil goes, so the title wraps the same way before and after Start. */}
@@ -216,13 +216,7 @@ function Context({ model, card }: { model: CalmModel; card: RunCard }) {
             <span class="focus-start-of">{card.task.title}</span>
           </button>
         </h1>
-        {state.phase === 'card' && (
-          <button type="button" class="brace__pencil" aria-label="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-            </svg>
-          </button>
-        )}
+        <Pencil model={model} class="brace__pencil" />
       </div>
       <Facts model={model} />
       {model.why && <p class="brace__why">{model.why}</p>}

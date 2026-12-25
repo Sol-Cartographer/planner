@@ -1,5 +1,6 @@
 import type { RunCard } from '../../core/types.ts';
-import { CaptureInPlace, ExpectedScale, FeelingScale, OfferedKey, StuckOptions } from '../parts.tsx';
+import { feelingName } from '../format.ts';
+import { CaptureInPlace, ExpectedScale, OfferedKey, Pencil, StuckOptions } from '../parts.tsx';
 import { noteName } from './Face.tsx';
 import type { AskedView } from './keys.ts';
 import { LeftOff, WaysPast } from './lines.tsx';
@@ -54,7 +55,7 @@ function Card({ model, card }: { model: CalmModel; card: RunCard }) {
 
 /** The shaded ledge: the task itself, kept small. Status, title, why, where it came from and where it was left. */
 function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
-  const { state, session, why } = model;
+  const { session, why } = model;
   const { task } = card;
 
   return (
@@ -67,13 +68,7 @@ function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
             <span class="focus-start-of">{task.title}</span>
           </button>
         </h1>
-        {state.phase !== 'running' && (
-          <button type="button" class="sill__pencil" aria-label="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-            </svg>
-          </button>
-        )}
+        <Pencil model={model} class="sill__pencil" />
       </div>
 
       {why && <p class="sill__why">{why}</p>}
@@ -199,12 +194,7 @@ function Won({ model, card }: { model: CalmModel; card: RunCard }) {
       {panel ?? (
         <>
           {state.look.parts.island && <TimberMark />}
-          {card.dreaded && task.expected !== null && (
-            // A record, not a control: `inert` keeps the chips out of reach, so `onChange` is never called.
-            <div class="sill__expected" inert>
-              <FeelingScale label="You expected" value={task.expected} onChange={() => undefined} />
-            </div>
-          )}
+          {card.dreaded && task.expected !== null && <p class="focus-small">You expected: {feelingName(task.expected)}</p>}
           <WinPanel model={model} />
         </>
       )}

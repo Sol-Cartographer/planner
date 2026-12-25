@@ -24,7 +24,7 @@ function StartByModule({ state, session }: { state: SessionState; session: Focus
   return (
     <Module title="Start by" note="Worked back from the due date and how long it takes.">
       {rows.length === 0 ? (
-        <p class="focus-small">Nothing has a due date yet. Press the pencil on a card to give it one.</p>
+        <p class="focus-small">Nothing has a due date yet.</p>
       ) : (
         <ul class="full__list">
           {rows.map((row) => (
@@ -78,7 +78,7 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
   const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: true, back: 'Back on' }, shown);
 
   return (
-    <Module title="Put away" note="Not in today's run. Each waits its turn.">
+    <Module title="Put away" note="Not in today’s run. Each waits its turn.">
       {groups.map((group) => (
         <div>
           <h3 class="focus-legend">{group.heading}</h3>

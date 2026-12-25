@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
 
 import { whenWords } from '../core/dates.ts';
+import type { Day } from '../core/types.ts';
 import { LengthChoice, TimeField } from './dayparts.tsx';
-import type { FocusSession, SessionState } from './session.ts';
+import type { FocusSession } from './session.ts';
 
-/** Puts something with a time on the day shown: what it is, when, and how long if they like. */
-export function AddAppointment({ state, session }: { state: SessionState; session: FocusSession }) {
-  const { dayShown: day, today } = state;
+/** Puts something with a time on a day: what it is, when, and how long if they like. */
+export function AddAppointment({ day, today, session }: { day: Day; today: Day; session: FocusSession }) {
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('');
   const [minutes, setMinutes] = useState<number | null>(null);

@@ -1,6 +1,5 @@
-import { useState } from 'preact/hooks';
-
 import type { RunCard } from '../core/types.ts';
+import { AddAppointment } from './AddAppointment.tsx';
 import { isOnlyALook, namedHardStop } from './calm/model.ts';
 import { minutesText, progressText } from './format.ts';
 import { Module, Title } from './fullparts.tsx';
@@ -25,7 +24,7 @@ function RunModule({ state, session }: { state: SessionState; session: FocusSess
   const { parts } = state.look;
   const sizedBy = parts.energy ? 'Sized by today’s energy. ' : '';
   return (
-    <Module title="Today's run" note={`${sizedBy}Nothing else is asked of today.`}>
+    <Module title="Today’s run" note={`${sizedBy}Nothing else is asked of today.`}>
       {state.run.length === 0 ? (
         <p class="focus-small">Nothing is waiting. Catch a thought and it becomes your first card.</p>
       ) : (
@@ -83,22 +82,8 @@ function RunCardOffered({ index, state, session }: { index: number; state: Sessi
   }
 }
 
-/**
- * Everything with a time today, and the form that adds to it. Both fields are required, so pressing
- * Add with one of them empty is answered by the browser pointing at it, not by silence. What it is
- * comes first and has a line to itself; beside the time field its placeholder was cut off.
- */
+/** Everything with a time today, and the form that adds to it. */
 function ClockModule({ state, session, hardStop }: { state: SessionState; session: FocusSession; hardStop: string }) {
-  const [time, setTime] = useState('');
-  const [title, setTitle] = useState('');
-  const add = async (event: Event) => {
-    event.preventDefault();
-    if (await session.day.addAppointment({ day: state.today, time, title, minutes: null })) {
-      setTime('');
-      setTitle('');
-    }
-  };
-
   const stop = namedHardStop(state, hardStop);
   const lines = [...onTheClock(session), ...(stop ? [{ time: stop, title: 'Hard stop', kind: '' }] : [])];
   lines.sort((a, b) => a.time.localeCompare(b.time));
@@ -118,29 +103,7 @@ function ClockModule({ state, session, hardStop }: { state: SessionState; sessio
           ))}
         </ul>
       )}
-      <form class="full__add-time" onSubmit={(event) => void add(event)}>
-        <input
-          class="focus-input"
-          type="text"
-          aria-label="What it is"
-          placeholder="Add something for today"
-          autocomplete="off"
-          required
-          value={title}
-          onInput={(event) => setTitle(event.currentTarget.value)}
-        />
-        <input
-          class="focus-input"
-          type="time"
-          aria-label="Time"
-          required
-          value={time}
-          onInput={(event) => setTime(event.currentTarget.value)}
-        />
-        <button type="submit" class="focus-key">
-          Add
-        </button>
-      </form>
+      <AddAppointment day={state.today} today={state.today} session={session} />
       <p class="focus-small">You get a reminder ten minutes before your own appointments, while Obsidian is open.</p>
       {state.look.parts.day && (
         <button type="button" class="focus-link full__whole-day" onClick={() => session.setMode('day')}>

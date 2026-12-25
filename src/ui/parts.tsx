@@ -5,6 +5,7 @@ import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
 import type { OfferedAction, SmallKey } from './calm/keys.ts';
 import type { CalmModel } from './calm/model.ts';
+import { FEELINGS } from './format.ts';
 import type { FocusSession, Sheet } from './session.ts';
 
 /**
@@ -19,15 +20,6 @@ const ENERGIES: ReadonlyArray<{ id: Energy; label: string; cards: number }> = [
 ];
 
 const STUCK_ORDER: readonly StuckReason[] = ['unclear', 'tooBig', 'scared', 'noEnergy'];
-
-/** How a feeling is asked for: five plain choices, stored as 2 to 10. */
-const FEELINGS: ReadonlyArray<{ value: number; label: string }> = [
-  { value: 2, label: 'Barely' },
-  { value: 4, label: 'A bit' },
-  { value: 6, label: 'Medium' },
-  { value: 8, label: 'A lot' },
-  { value: 10, label: 'Awful' },
-];
 
 /** Low, Normal or Strong. The choice sets how many cards today's run holds. */
 export function EnergyPicker({ energy, onChange }: { energy: Energy; onChange: (energy: Energy) => void }) {
@@ -168,6 +160,18 @@ export function ExpectedScale({ model }: { model: CalmModel }) {
   const task = state.tasks.find((t) => t.id === card.task.id) ?? card.task;
   if (task.expected !== null) return null;
   return <FeelingScale label="How bad do you expect it to feel?" value={null} onChange={(v) => void session.expect(v)} />;
+}
+
+/** The way to everything that can be changed about a card, while it waits. Each design has a class of its own for it. */
+export function Pencil({ model: { card, session, state }, class: name }: { model: CalmModel; class: string }) {
+  if (!card || state.phase !== 'card') return null;
+  return (
+    <button type="button" class={name} aria-label="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+      </svg>
+    </button>
+  );
 }
 
 /** Takes the keyboard into a sheet, and keeps it and a screen reader from the page behind while the sheet is up. */

@@ -65,19 +65,6 @@
     grid-column: 1 / -1;
   }
 
-  /* A record, not a control: its chips lose their outlines, and the one chosen is ringed, not filled. */
-  .sill__expected .focus-scale__choice {
-    min-height: 32px;
-    border-color: transparent;
-    color: var(--text-muted);
-  }
-
-  .sill__expected .focus-scale__choice[aria-pressed='true'] {
-    border-color: var(--text-muted);
-    background: none;
-    color: var(--text);
-  }
-
   .sill__won .focus-win__ways > .focus-key {
     border-radius: 10px;
   }

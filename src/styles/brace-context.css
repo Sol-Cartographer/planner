@@ -115,6 +115,11 @@
     color: var(--text);
   }
 
+  .brace__pencil > svg {
+    width: 16px;
+    height: 16px;
+  }
+
   .brace__why {
     color: var(--text-muted);
   }

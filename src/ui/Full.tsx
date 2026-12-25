@@ -7,17 +7,7 @@ import { FullToday } from './FullToday.tsx';
 import { Head } from './Head.tsx';
 import type { FocusSession } from './session.ts';
 
-/**
- * Full mode: the wider view. Today's run, real appointments, start-by dates,
- * how dreaded tasks really felt, the island and the tray.
- *
- * The modules sit in three groups, in the order they are read in one column:
- * today, looking back, and the lists. The stylesheet sets the groups side by
- * side as the pane widens; the order here is also the order the Tab key
- * follows, so it stays the reading order at every width. The last two share
- * a wrapper because at one width they flow together as a single pair of
- * columns.
- */
+/** Full mode: today, looking back, and the lists, in the order they are read and tabbed. */
 export function Full({ session, hardStop }: { session: FocusSession; hardStop: string }) {
   const state = useSession(session);
 
