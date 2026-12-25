@@ -1,3 +1,4 @@
+import { HEADS_UP_MINUTES } from '../core/alerts.ts';
 import type { RunCard } from '../core/types.ts';
 import { AddAppointment } from './AddAppointment.tsx';
 import { isOnlyALook, namedHardStop } from './calm/model.ts';
@@ -104,7 +105,9 @@ function ClockModule({ state, session, hardStop }: { state: SessionState; sessio
         </ul>
       )}
       <AddAppointment day={state.today} today={state.today} session={session} />
-      <p class="focus-small">You get a reminder ten minutes before your own appointments, while Obsidian is open.</p>
+      <p class="focus-small">
+        {session.aboutReminders ?? `You get a reminder ${HEADS_UP_MINUTES} minutes before your own appointments, while Obsidian is open.`}
+      </p>
       {state.look.parts.day && (
         <button type="button" class="focus-link full__whole-day" onClick={() => session.setMode('day')}>
           See the whole day

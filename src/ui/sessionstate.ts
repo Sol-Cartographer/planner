@@ -107,8 +107,8 @@ export interface Host {
   now(): Date;
   notify(title: string, body: string): void;
   openTask(id: string): void;
-  /** Opens any note by its vault path, used for the note a task was sent from. */
-  openNote(path: string): void;
+  /** Opens any note by its vault path, used for the note a task was sent from. Left out outside Obsidian, where none can be opened. */
+  openNote?(path: string): void;
   /** The half typed thought, which the device keeps and every tab shares. */
   readonly draft: Draft;
   saveLook(look: Look): void;
@@ -131,6 +131,8 @@ export interface Host {
   surroundings?(): Surroundings;
   /** Opens the app's own page of settings for Focus. */
   openSettings?(): void;
+  /** When reminders come, as Full says it under the appointments. Left out in Obsidian, where they need it to be open. */
+  aboutReminders?(): string;
 }
 
 /** The lines above the title. */
@@ -152,7 +154,7 @@ export const STATUS = {
   edited: 'Card changed',
   notYet: 'Ready when you are',
   letGo: 'Let go',
-  gone: 'That note is gone, so its card went too.',
+  gone: 'That task is gone, so its card went too.',
 } as const;
 
 /**

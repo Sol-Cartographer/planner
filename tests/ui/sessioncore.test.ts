@@ -27,8 +27,8 @@ import {
 
 type Act = (session: FocusSession) => Promise<unknown> | void;
 
-const CANNOT_SAVE = 'That could not be saved just now. Your notes are as they were.';
-const GONE = 'That note is gone, so its card went too.';
+const CANNOT_SAVE = 'That could not be saved just now. Nothing was changed.';
+const GONE = 'That task is gone, so its card went too.';
 
 const ready: Act = () => undefined;
 const win: Act = (session) => {

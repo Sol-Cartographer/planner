@@ -4,9 +4,8 @@ import type { RunCard } from '../../core/types.ts';
 import { minutesText } from '../format.ts';
 import { ExpectedScale, FeelingScale, OfferedKey, Pencil } from '../parts.tsx';
 import { Braced } from './BraceMark.tsx';
-import { noteName } from './Face.tsx';
 import type { AskedView } from './keys.ts';
-import { Facts, LeftOff, WaysPast } from './lines.tsx';
+import { Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { ListLink, Step } from './Step.tsx';
@@ -146,9 +145,9 @@ function AskedAbout({ model, card, asked }: { model: CalmModel; card: RunCard; a
   return (
     <div class="brace__asked">
       <h1 class="brace__title">
-        <button type="button" class="brace__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
+        <TaskName class="brace__open" task={card.task} session={model.session}>
           <span class="focus-start-of">{card.task.title}</span>
-        </button>
+        </TaskName>
       </h1>
       <p class="brace__note">{asked.line}</p>
     </div>
@@ -212,19 +211,15 @@ function Context({ model, card }: { model: CalmModel; card: RunCard }) {
       {/* The pencil's column stays when the pencil goes, so the title wraps the same way before and after Start. */}
       <div class="brace__heading">
         <h1 class="brace__title">
-          <button type="button" class="brace__open" title="Open the note" onClick={() => session.openTask(card.task.id)}>
+          <TaskName class="brace__open" task={card.task} session={session}>
             <span class="focus-start-of">{card.task.title}</span>
-          </button>
+          </TaskName>
         </h1>
         <Pencil model={model} class="brace__pencil" />
       </div>
       <Facts model={model} />
       {model.why && <p class="brace__why">{model.why}</p>}
-      {card.task.source && (
-        <button type="button" class="focus-link brace__source" onClick={() => session.openSource(card.task)}>
-          From {noteName(card.task.source)}
-        </button>
-      )}
+      <SourceLink class="brace__source" task={card.task} session={session} />
     </div>
   );
 }

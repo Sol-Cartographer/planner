@@ -106,6 +106,11 @@ export function runSizeText(size: number): string {
   return size === 1 ? '1 card today' : `${size} cards today`;
 }
 
+/** The name of a note from its vault path: `Projects/Tax return.md` is shown as `Tax return`. */
+export function noteName(path: string): string {
+  return (path.split('/').pop() ?? path).replace(/\.md$/, '');
+}
+
 /** `+1 timber`, `+2 timber · +1 stone`. */
 export function rewardText(reward: { timber: number; stone: number }): string {
   const parts: string[] = [];
@@ -136,7 +141,7 @@ function dailyLogsPart(dailyLogs: number): string {
 
 /** Where the emptied daily notes go, said because "moved to the trash" could otherwise be taken for deleted. */
 function trashPart(dailyLogs: number): string {
-  return dailyLogs === 1 ? "the emptied daily note goes to the vault's trash" : "the emptied daily notes go to the vault's trash";
+  return dailyLogs === 1 ? 'the emptied daily note goes to the trash' : 'the emptied daily notes go to the trash';
 }
 
 /**

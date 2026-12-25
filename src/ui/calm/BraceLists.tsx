@@ -6,6 +6,7 @@ import { Line, ShowMore, useShown } from '../lists.tsx';
 import { onTheClock } from '../ontheclock.ts';
 import { byReturnDay } from '../returning.ts';
 import { RUN_CARD_WORDS, runCardOffer } from '../runcards.ts';
+import { TaskName } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
 /** Two folded sections: today, and what is put away. */
@@ -102,9 +103,9 @@ function PutAway({ model }: { model: CalmModel }) {
           <ul>
             {group.tasks.map((task) => (
               <li class="brace__line">
-                <button type="button" class="brace__open" title="Open the note" onClick={() => session.openTask(task.id)}>
+                <TaskName class="brace__open" task={task} session={session}>
                   {task.title}
-                </button>
+                </TaskName>
                 <button type="button" class="focus-key" onClick={() => void session.bringToday(task)}>
                   Bring into today
                 </button>

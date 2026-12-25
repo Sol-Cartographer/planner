@@ -1,9 +1,39 @@
 /** The quiet lines every design has. Each design gives them their place; what they say and do is the same everywhere. */
 
-import { factsAsked, factsSaid } from '../format.ts';
+import type { ComponentChildren } from 'preact';
+
+import type { Task } from '../../core/types.ts';
+import { factsAsked, factsSaid, noteName } from '../format.ts';
 import { PlanLink } from '../PlanLink.tsx';
+import type { FocusSession } from '../session.ts';
 import { isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
+
+interface TaskKeyProps {
+  /** Each design has a class of its own for it. */
+  class: string;
+  task: Task;
+  session: FocusSession;
+}
+
+/** A task's name, which opens the task: its note in Obsidian, and elsewhere what can be changed about it. */
+export function TaskName({ class: name, task, session, children }: TaskKeyProps & { children: ComponentChildren }) {
+  return (
+    <button type="button" class={name} title={session.isInObsidian ? 'Open the note' : 'Edit this card'} onClick={() => session.openTask(task.id)}>
+      {children}
+    </button>
+  );
+}
+
+/** The way back to the note a task was sent from, where a note can be opened. */
+export function SourceLink({ class: name, task, session }: TaskKeyProps) {
+  if (!task.source || !session.isInObsidian) return null;
+  return (
+    <button type="button" class={`focus-link ${name}`} onClick={() => session.openSource(task)}>
+      From {noteName(task.source)}
+    </button>
+  );
+}
 
 /** What is known about the card, and one small question about the rest. All of it is one key, to the edit sheet. */
 export function Facts({ model }: { model: CalmModel }) {

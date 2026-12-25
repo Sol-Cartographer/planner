@@ -173,13 +173,17 @@ export class FocusSession extends TidyActions {
     return this.host.openSettings;
   }
 
+  get aboutReminders(): string | undefined {
+    return this.host.aboutReminders?.();
+  }
+
   openTask(id: string): void {
     this.host.openTask(id);
   }
 
   /** Opens the note a task was sent from. */
   openSource(task: Task): void {
-    if (task.source !== null) this.host.openNote(task.source);
+    if (task.source !== null) this.host.openNote?.(task.source);
   }
 
   get calendarConnected(): boolean {

@@ -1,6 +1,7 @@
-/** What the session has to be told when files change, worked out from what Obsidian reports about each. */
+/** What the session has to be told when files change, worked out from what is reported about each. */
 
 import { taskIdAt } from '../store/notes.ts';
+import type { FocusSession } from './session.ts';
 
 /** Where a file was and where it is now, as paths in the Focus folder; null for nowhere in it. */
 export interface FileReport {
@@ -8,7 +9,7 @@ export interface FileReport {
   after: string | null;
 }
 
-/** Each thing once. Renames are to be told first, or a card would leave because its old note is gone. */
+/** Each thing once. */
 export interface NoteNews {
   renamed: Array<{ from: string; to: string }>;
   /** The tasks whose note was made, changed or deleted. */
@@ -18,6 +19,14 @@ export interface NoteNews {
 }
 
 const PLAN_NOTES: ReadonlySet<string | null> = new Set(['plan.md', 'appointments.md']);
+
+/** Renames are told first, or a card would leave because its old note is gone. */
+export async function tellOfChanges(session: FocusSession, reports: readonly FileReport[]): Promise<void> {
+  const { renamed, changed, plan } = newsIn(reports);
+  for (const { from, to } of renamed) await session.noteRenamed(from, to);
+  for (const id of changed) await session.noteChanged(id);
+  if (plan) await session.planChanged();
+}
 
 /** The news in these reports, which are in the order they came. */
 export function newsIn(reports: readonly FileReport[]): NoteNews {

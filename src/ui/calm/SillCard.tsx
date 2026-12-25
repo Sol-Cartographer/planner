@@ -1,9 +1,8 @@
 import type { RunCard } from '../../core/types.ts';
 import { feelingName } from '../format.ts';
 import { CaptureInPlace, ExpectedScale, OfferedKey, Pencil, StuckOptions } from '../parts.tsx';
-import { noteName } from './Face.tsx';
 import type { AskedView } from './keys.ts';
-import { LeftOff, WaysPast } from './lines.tsx';
+import { LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { emptyMessage } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { SillLight } from './SillLight.tsx';
@@ -64,19 +63,15 @@ function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
 
       <div class="sill__heading">
         <h1 class="sill__title">
-          <button type="button" class="sill__open" title="Open the note" onClick={() => session.openTask(task.id)}>
+          <TaskName class="sill__open" task={task} session={session}>
             <span class="focus-start-of">{task.title}</span>
-          </button>
+          </TaskName>
         </h1>
         <Pencil model={model} class="sill__pencil" />
       </div>
 
       {why && <p class="sill__why">{why}</p>}
-      {task.source && (
-        <button type="button" class="focus-link sill__source" onClick={() => session.openSource(task)}>
-          From {noteName(task.source)}
-        </button>
-      )}
+      <SourceLink class="sill__source" task={task} session={session} />
       <LeftOff model={model} />
     </section>
   );
@@ -151,9 +146,9 @@ function Asked({ model, card, asked }: { model: CalmModel; card: RunCard; asked:
     <>
       <section class="sill__ledge">
         <h1 class="sill__title">
-          <button type="button" class="sill__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
+          <TaskName class="sill__open" task={card.task} session={model.session}>
             <span class="focus-start-of">{card.task.title}</span>
-          </button>
+          </TaskName>
         </h1>
       </section>
 

@@ -16,9 +16,11 @@ import { STATUS, unopened } from './sessionstate.ts';
 import type { Host, SessionState } from './sessionstate.ts';
 import { TaskNames } from './tasknames.ts';
 
-const CANNOT_SAVE = 'That could not be saved just now. Your notes are as they were.';
+const CANNOT_SAVE = 'That could not be saved just now. Nothing was changed.';
 const CANNOT_CHANGE = 'Focus cannot change the properties of that note as they are written. Open it and give each one a line of its own.';
-const SAVE_PROBLEMS: ReadonlyArray<string | null> = [CANNOT_SAVE, CANNOT_CHANGE];
+/** The same where a note cannot be opened. */
+const CANNOT_EDIT = 'That task was written outside Focus, in a way Focus cannot edit. Nothing was changed.';
+const SAVE_PROBLEMS: ReadonlyArray<string | null> = [CANNOT_SAVE, CANNOT_CHANGE, CANNOT_EDIT];
 
 /** What a sheet is about goes when the sheet does. */
 const ABOUT_NOTHING = { subject: null, blockOpen: null, gap: null, showDark: null };
@@ -105,6 +107,11 @@ export abstract class SessionCore {
   /** What tells this task from any other for as long as Focus is open, whatever its note is called by then. */
   keyOf(id: string): number {
     return this.names.numberOf(id);
+  }
+
+  /** Only there can a note be opened, so only there do the screens offer it. */
+  get isInObsidian(): boolean {
+    return this.host.openNote !== undefined;
   }
 
   /** Puts back what was last taken away. When that cannot be done just now, it is still offered. */
@@ -226,7 +233,8 @@ export abstract class SessionCore {
       if (SAVE_PROBLEMS.includes(this.state.problem)) this.set({ problem: null });
       return answer;
     } catch (error) {
-      this.set({ problem: error instanceof CannotChange ? CANNOT_CHANGE : CANNOT_SAVE });
+      const cannotEver = this.isInObsidian ? CANNOT_CHANGE : CANNOT_EDIT;
+      this.set({ problem: error instanceof CannotChange ? cannotEver : CANNOT_SAVE });
       return undefined;
     }
   }

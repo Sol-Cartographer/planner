@@ -240,7 +240,7 @@ describe('Keep going', () => {
     store.refusing = true;
     await session.keepGoing(4, 'Second paragraph.');
     assert.equal(session.getState().phase, 'won');
-    assert.equal(session.getState().problem, 'That could not be saved just now. Your notes are as they were.');
+    assert.equal(session.getState().problem, 'That could not be saved just now. Nothing was changed.');
   });
 });
 

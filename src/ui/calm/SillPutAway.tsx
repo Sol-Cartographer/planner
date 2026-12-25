@@ -1,6 +1,7 @@
 import { isOpen } from '../../core/rank.ts';
 import { ShowMore, useShown } from '../lists.tsx';
 import { byReturnDay } from '../returning.ts';
+import { TaskName } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
 /**
@@ -25,9 +26,9 @@ export function SillPutAway({ model }: { model: CalmModel }) {
             {group.tasks.map((task) => (
               <li class="sill__away">
                 <div class="sill__away-what">
-                  <button type="button" class="sill__away-title" title="Open the note" onClick={() => session.openTask(task.id)}>
+                  <TaskName class="sill__away-title" task={task} session={session}>
                     {task.title}
-                  </button>
+                  </TaskName>
                   {task.waitingOn !== null && <span class="focus-small">From {task.waitingOn}</span>}
                 </div>
                 {task.waitingOn !== null ? (

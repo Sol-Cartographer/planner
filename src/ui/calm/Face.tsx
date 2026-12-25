@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import type { RunCard } from '../../core/types.ts';
 import { ExpectedScale, Pencil } from '../parts.tsx';
 import type { AskedView } from './keys.ts';
-import { Anchor, Facts, LeftOff, WaysPast } from './lines.tsx';
+import { Anchor, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { clockForm, emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { ListLink, Step } from './Step.tsx';
@@ -55,18 +55,14 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
 
       <div class="focus-face__heading">
         <h1 class="focus-face__title">
-          <button type="button" class="focus-face__open" title="Open the note" onClick={() => session.openTask(card.task.id)}>
+          <TaskName class="focus-face__open" task={card.task} session={session}>
             <span class="focus-start-of">{card.task.title}</span>
-          </button>
+          </TaskName>
         </h1>
         <Pencil model={model} class="focus-face__pencil" />
       </div>
       {model.why && <p class="focus-face__why">{model.why}</p>}
-      {card.task.source && (
-        <button type="button" class="focus-link focus-face__source" onClick={() => session.openSource(card.task)}>
-          From {noteName(card.task.source)}
-        </button>
-      )}
+      <SourceLink class="focus-face__source" task={card.task} session={session} />
       <Facts model={model} />
 
       {running && clockIn === 'body' && clock !== null && (
@@ -108,9 +104,9 @@ function AskedFace({ model, card, asked }: { model: CalmModel; card: RunCard; as
     <div class="focus-face" data-asked="true">
       <div class="focus-face__heading">
         <h1 class="focus-face__title">
-          <button type="button" class="focus-face__open" title="Open the note" onClick={() => model.session.openTask(card.task.id)}>
+          <TaskName class="focus-face__open" task={card.task} session={model.session}>
             <span class="focus-start-of">{card.task.title}</span>
-          </button>
+          </TaskName>
         </h1>
       </div>
       <div class="focus-face__step">
@@ -133,11 +129,6 @@ function Status({ model }: { model: CalmModel }) {
       )}
     </span>
   );
-}
-
-/** The name of a note from its vault path: `Projects/Tax return.md` is shown as `Tax return`. */
-export function noteName(path: string): string {
-  return (path.split('/').pop() ?? path).replace(/\.md$/, '');
 }
 
 /** The quiet end of a design's page. `children` are links of its own. */

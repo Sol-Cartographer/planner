@@ -1,4 +1,5 @@
 import { options } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { Brace } from './calm/Brace.tsx';
@@ -28,12 +29,20 @@ import { UndoLine } from './UndoLine.tsx';
 // Preact hands every change of the screen to this function.
 options.debounceRendering = (draw) => queueMicrotask(() => drawKeepingKeyboard(draw));
 
+interface AppProps {
+  session: FocusSession;
+  hardStop: string;
+  /** The page it is drawn on, which is another one in a window of its own. */
+  page: Document;
+  /** What an app outside Obsidian adds, such as its own page of settings. */
+  children?: ComponentChildren;
+}
+
 /**
  * The root of the Focus view. It applies the theme and layout to one wrapping
  * element, so every style below it is scoped and nothing leaks into Obsidian.
- * `page` is the one it is drawn on, which is another one in a window of its own.
  */
-export function App({ session, hardStop, page }: { session: FocusSession; hardStop: string; page: Document }) {
+export function App({ session, hardStop, page, children }: AppProps) {
   const model = useCalm(session, hardStop, page);
   const { state } = model;
   const { attributes, style } = appearance(state.look, session.surroundings);
@@ -87,6 +96,7 @@ export function App({ session, hardStop, page }: { session: FocusSession; hardSt
       <UndoLine session={session} />
 
       {state.sheet === 'look' && <LookSheet session={session} look={state.look} />}
+      {children}
     </div>
   );
 }

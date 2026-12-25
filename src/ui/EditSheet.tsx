@@ -105,7 +105,7 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
           <button type="button" class="focus-link" onClick={() => void letGo()}>
             Let it go
           </button>
-          <span class="focus-small">Puts its note in the trash. No harm done.</span>
+          <span class="focus-small">Goes to the trash. No harm done.</span>
         </p>
 
         <div class="focus-edit__foot">
@@ -136,9 +136,11 @@ function Links({ task, session, onLeave }: { task: Task; session: FocusSession; 
         </button>
       )}
       <PlanLink task={task} session={session} onLeave={onLeave} />
-      <button type="button" class="focus-link" onClick={openNote}>
-        Open the note
-      </button>
+      {session.isInObsidian && (
+        <button type="button" class="focus-link" onClick={openNote}>
+          Open the note
+        </button>
+      )}
     </div>
   );
 }

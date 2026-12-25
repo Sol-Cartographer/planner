@@ -3,11 +3,12 @@ import { useRef } from 'preact/hooks';
 
 import { isOpen } from '../../core/rank.ts';
 import type { Task } from '../../core/types.ts';
+import { noteName } from '../format.ts';
 import { Line } from '../lists.tsx';
 import { onTheClock } from '../ontheclock.ts';
 import { EnergyPicker, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
-import { Brand, Face, Footer, noteName } from './Face.tsx';
+import { Brand, Face, Footer } from './Face.tsx';
 import { DayLink, PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
@@ -39,7 +40,7 @@ export function Folio({ model }: { model: CalmModel }) {
   const firstLater = state.position + 1;
   const later = state.run.slice(firstLater);
   const clock = onTheClock(session);
-  const fromNotes = state.tasks.filter(isOpenFromNote).slice(0, NOTES_SHOWN);
+  const fromNotes = session.isInObsidian ? state.tasks.filter(isOpenFromNote).slice(0, NOTES_SHOWN) : [];
 
   // A later card is chosen from below the first spread, so the page goes back up to where it is now shown.
   const showLater = (position: number) => {

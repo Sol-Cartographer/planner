@@ -18,7 +18,7 @@ const NOT_NOW: TidyConsent = { answer: 'notNow', version: VERSION };
 const FINISHED = makeTask({ id: 'finished', title: 'Finished', done: '2026-12-10' });
 const LONG_DONE = makeTask({ id: 'long-done', title: 'Long done', done: '2026-11-02' });
 const OLD_LOGS = { '2026-11-29': '- 09:00 opened\n', '2026-11-30': '- 08:15 opened\n' };
-const COULD_NOT_MOVE = 'Some notes could not be moved. They are where they were, and nothing was lost.';
+const COULD_NOT_MOVE = 'Not all of it could be moved. The rest is where it was, and nothing was lost.';
 
 /** A store whose vault refuses every move and every merge. */
 class CannotMove extends MemoryStore {

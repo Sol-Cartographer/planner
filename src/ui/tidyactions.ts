@@ -5,7 +5,7 @@ import type { TidyMoves, TidyOffer } from '../core/tidy.ts';
 import type { Day } from '../core/types.ts';
 import { ThoughtActions } from './thoughtactions.ts';
 
-const COULD_NOT_MOVE = 'Some notes could not be moved. They are where they were, and nothing was lost.';
+const COULD_NOT_MOVE = 'Not all of it could be moved. The rest is where it was, and nothing was lost.';
 
 interface Clutter {
   moves: TidyMoves;

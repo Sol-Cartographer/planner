@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { newsIn } from '../../src/obsidian/notenews.ts';
-import type { FileReport, NoteNews } from '../../src/obsidian/notenews.ts';
+import { newsIn } from '../../src/ui/notenews.ts';
+import type { FileReport, NoteNews } from '../../src/ui/notenews.ts';
 
 const created = (path: string): FileReport => ({ before: null, after: path });
 const modified = (path: string): FileReport => ({ before: path, after: path });

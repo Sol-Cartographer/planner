@@ -5,10 +5,10 @@ import { h, render } from 'preact';
 import type { Settings } from '../settings.ts';
 import type { Store } from '../store/store.ts';
 import { App } from '../ui/App.tsx';
+import { newsIn, tellOfChanges } from '../ui/notenews.ts';
+import type { FileReport } from '../ui/notenews.ts';
 import { FocusSession } from '../ui/session.ts';
 import type { Host } from '../ui/session.ts';
-import { newsIn } from './notenews.ts';
-import type { FileReport } from './notenews.ts';
 import type { VaultFiles } from './vaultfiles.ts';
 
 export const VIEW_TYPE = 'focus-view';
@@ -104,9 +104,7 @@ export class FocusView extends ItemView {
   }
 
   private async tellSession(): Promise<void> {
-    const { renamed, changed, plan } = newsIn(this.reports.splice(0));
-    for (const { from, to } of renamed) await this.session?.noteRenamed(from, to);
-    for (const id of changed) await this.session?.noteChanged(id);
-    if (plan) await this.session?.planChanged();
+    const reports = this.reports.splice(0);
+    if (this.session) await tellOfChanges(this.session, reports);
   }
 }
