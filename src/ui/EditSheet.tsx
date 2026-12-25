@@ -31,7 +31,8 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
 
   const save = async () => {
     unsaved.delete(id);
-    const before = shown.current;
+    // Under the name it has now, because another note can have the one it was opened with.
+    const before = { ...shown.current, id };
     // From here on this is what was shown, so that saving again saves nothing twice.
     shown.current = editTask(before, before, edit);
     if (await session.edit(before, edit)) return;

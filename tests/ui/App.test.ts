@@ -182,6 +182,18 @@ describe('what is typed about a task whose note gets another name', () => {
     assert.equal((await renamed()).title, 'Call Ana');
   });
 
+  it('goes from the pencil into that note, and not into another that has its old name by then', async () => {
+    const { session, store, screen, rename, renamed } = await openWith(QUICK);
+    await screen.press('Edit this card');
+    await screen.type(TITLE, 'Call Ana');
+    await rename();
+    // Catching a thought closes the pencil, which saves what is typed there.
+    await session.capture('quick');
+    await settle();
+    assert.equal((await renamed()).title, 'Call Ana');
+    assert.equal((await noteOf(store, 'quick')).title, 'quick');
+  });
+
   it('stays among the mini tasks, one that is half typed and one that is reworded', async () => {
     const { session, screen, rename, renamed } = await openWith(PACKING);
     await session.openAbout('minis', 'packing');

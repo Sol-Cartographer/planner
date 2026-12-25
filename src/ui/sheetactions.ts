@@ -35,7 +35,10 @@ export abstract class SheetActions extends CardActions {
     this.set({ sheet: null });
   }
 
-  /** Saves what was changed on the edit sheet, `shown` being the task as the sheet opened with it. False when it could not be saved. */
+  /**
+   * Saves what was changed on the edit sheet, `shown` being the task as the sheet opened with it, under the name it has
+   * now. False when it could not be saved.
+   */
   async edit(shown: Task, changes: TaskEdit): Promise<boolean> {
     if (editTask(shown, shown, changes) === shown) return true;
     const changed = await this.changeTask(shown.id, (task) => editTask(task, shown, changes));
