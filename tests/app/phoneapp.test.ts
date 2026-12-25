@@ -1,0 +1,242 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { settingsFrom } from '../../src/app/appsettings.ts';
+import type { PhoneCall } from '../../src/app/phone.ts';
+import { MemoryFiles } from '../../src/store/memoryfiles.ts';
+import { newNote } from '../../src/store/tasknote.ts';
+import { TODAY, makeTask } from '../helpers.ts';
+import { settle } from '../ui/sessions.ts';
+import { makeApp, openApp } from './apps.ts';
+
+const TAX = { 'tasks/Tax.md': newNote(makeTask({ id: 'Tax', title: 'Tax' })) };
+const PLANNED = { ...TAX, 'plan.md': `- ${TODAY} 14:00-14:45 [[Tax]]\n` };
+const MEETING = { day: TODAY, time: '16:00', title: 'Meeting', minutes: 30 };
+
+const CANNOT_READ = () => {
+  throw new Error('It is still in iCloud.');
+};
+
+describe('a phone that does not say what was saved or allowed', () => {
+  const saysNothing = (name: PhoneCall) => {
+    if (/^settings\.load$|\.allowed$|^folder\.current$/.test(name)) throw new Error('No answer.');
+  };
+
+  it('opens the planner all the same, and keeps its pings', async () => {
+    const { phone, state } = await openApp({ notes: PLANNED, prepare: (one) => (one.before = saysNothing) });
+    assert.deepEqual([state().run.length, phone.pings.map(({ time }) => time)], [1, ['14:00', '17:30']]);
+  });
+
+  it('counts as saying what it said before', async () => {
+    const { app, phone } = await openApp({ prepare: (one) => (one.pingsAllowed = 'no') });
+    phone.before = saysNothing;
+    await app.askPhone();
+    assert.equal(app.phoneSays.pings, 'no');
+  });
+});
+
+describe('the settings', () => {
+  it('are saved on the phone at once', async () => {
+    const { app, phone } = await openApp();
+    app.setTime('dayStart', '07:30');
+    await settle();
+    assert.equal(settingsFrom(phone.settings).dayStart, '07:30');
+  });
+
+  for (const [time, why] of [
+    ['', 'is none'],
+    ['25:00', 'is none'],
+    ['08:00', 'leaves no day'],
+    ['07:00', 'ends the day before it begins'],
+  ] as const) {
+    it(`keep both times when “${time}” ${why}`, async () => {
+      const { app } = await openApp({ settings: { dayStart: '08:00', hardStop: '16:00' } });
+      assert.equal(app.setTime('hardStop', time), false);
+      assert.deepEqual([app.settings.dayStart, app.settings.hardStop], ['08:00', '16:00']);
+    });
+  }
+
+  it('keep the look that was chosen on the screen', async () => {
+    const { app, phone } = await openApp();
+    app.session.setLook({ ...app.settings.look, theme: 'paper' });
+    await settle();
+    assert.equal(settingsFrom(phone.settings).look.theme, 'paper');
+  });
+});
+
+describe('the question about pings', () => {
+  const askable = (notes: Record<string, string>) => openApp({ notes, prepare: (phone) => (phone.pingsAllowed = 'notAsked') });
+
+  it('comes when something is planned, and not for the hard stop alone', async () => {
+    const [{ app: planned }, { app: unplanned }] = [await askable(PLANNED), await askable(TAX)];
+    assert.deepEqual([planned.asksAboutPings, unplanned.asksAboutPings], [true, false]);
+  });
+
+  it('never comes while a timer runs', async () => {
+    const { app } = await askable(PLANNED);
+    app.session.start();
+    await settle();
+    assert.equal(app.asksAboutPings, false);
+  });
+
+  for (const [minutes, phase, where] of [[5, 'won', 'on its win screen'], [60, 'asked', 'with “Did you get to it?”']] as const) {
+    it(`comes after a timer, ${where}`, async () => {
+      const { app, pass } = await askable(TAX);
+      app.session.start();
+      pass(minutes);
+      app.session.tick();
+      await settle();
+      assert.deepEqual([app.session.getState().phase, app.asksAboutPings], [phase, true]);
+    });
+  }
+
+  it('waits while a sheet is open, and while something is wrong', async () => {
+    const { app, phone } = await askable(PLANNED);
+    app.session.openSheet('look');
+    assert.equal(app.asksAboutPings, false);
+    app.session.closeSheet();
+    assert.equal(app.asksAboutPings, true);
+    phone.files.before = CANNOT_READ;
+    await app.session.capture('Call Sam');
+    assert.equal(app.asksAboutPings, false);
+  });
+
+  it('is settled by what the phone was told', async () => {
+    const { app, phone } = await askable(PLANNED);
+    phone.says = 'no';
+    await app.allowPings();
+    assert.deepEqual([app.phoneSays.pings, app.asksAboutPings], ['no', false]);
+  });
+
+  it('is never asked again after “Not now”', async () => {
+    const { app, phone } = await askable(PLANNED);
+    app.changeSettings({ pingsPutOff: true });
+    await settle();
+    const { settings } = phone;
+    const later = await openApp({ notes: PLANNED, prepare: (next) => Object.assign(next, { pingsAllowed: 'notAsked', settings }) });
+    assert.deepEqual([app.asksAboutPings, later.app.asksAboutPings], [false, false]);
+  });
+});
+
+describe('the phone’s calendar', () => {
+  const titles = ({ state }: Awaited<ReturnType<typeof openApp>>) => state().outside.appointments.map(({ title }) => title);
+  const withMeeting = () => openApp({ prepare: (phone) => (phone.calendar = { appointments: [MEETING], allDay: [] }) });
+
+  it('is asked for the first time it is wanted, and then shown', async () => {
+    const opened = await withMeeting();
+    assert.deepEqual([titles(opened), opened.phone.asked.includes('calendar.read')], [[], false]);
+    await opened.app.showCalendar(true);
+    assert.deepEqual([titles(opened), opened.state().unreadCalendars], [['Meeting'], 0]);
+    await opened.app.showCalendar(false);
+    assert.deepEqual(titles(opened), []);
+  });
+
+  for (const [says, sheet] of [['yes', null], ['no', 'settings']] as const) {
+    it(`is a press away on the Day screen, which after a ${says} ${sheet ? 'leads to where that is said' : 'shows it'}`, async () => {
+      const opened = await withMeeting();
+      opened.phone.says = says;
+      opened.app.session.connectCalendar();
+      await settle();
+      assert.deepEqual([opened.app.settings.showsCalendar, opened.state().sheet], [says === 'yes', sheet]);
+    });
+  }
+
+  it('counts as one that could not be read when it fails', async () => {
+    const opened = await openApp({ settings: { showsCalendar: true } });
+    assert.deepEqual([titles(opened), opened.state().unreadCalendars], [[], 1]);
+  });
+});
+
+describe('another folder', () => {
+  const vault = () => ({ name: 'Focus', files: new MemoryFiles({ 'tasks/Rent.md': '' }) });
+
+  it('opens the planner afresh with what is there, and nothing of the old one is left with the phone', async () => {
+    const { app, phone, state } = await openApp({ notes: PLANNED });
+    app.session.start();
+    app.session.setMode('full');
+    await settle();
+    phone.folderToPick = vault();
+    await app.changeFolder('folder.pick');
+    await settle();
+    assert.deepEqual([app.phoneSays.home, state().mode, app.session.card?.task.id], [{ kind: 'picked', name: 'Focus' }, 'calm', 'Rent']);
+    assert.deepEqual([phone.timer, phone.pings.map(({ title }) => title), phone.widget[0]?.title], [null, ['Hard stop'], 'Rent']);
+  });
+
+  it('takes back what was set for the old one also when its own notes cannot be read', async () => {
+    const { app, phone, state } = await openApp({ notes: PLANNED });
+    const folder = vault();
+    folder.files.before = CANNOT_READ;
+    phone.folderToPick = folder;
+    await app.changeFolder('folder.pick');
+    await settle();
+    assert.deepEqual([phone.pings, phone.widget, state().tasks], [[], [], []]);
+  });
+
+  it('is left for the app’s own again', async () => {
+    const { app, phone } = await openApp({ notes: TAX });
+    phone.folderToPick = vault();
+    await app.changeFolder('folder.pick');
+    await app.changeFolder('folder.useOwn');
+    assert.deepEqual([app.phoneSays.home.kind, app.session.card?.task.id], ['own', 'Tax']);
+  });
+
+  it('can be undone, which leads back to the tasks that were on the screen', async () => {
+    const { app, phone, state } = await openApp({ notes: TAX });
+    phone.folderToPick = vault();
+    await app.changeFolder('folder.pick');
+    assert.equal(state().undoLine, 'Focus now uses the folder “Focus”');
+    await app.session.undo();
+    assert.deepEqual([app.phoneSays.home.kind, app.session.card?.task.id], ['own', 'Tax']);
+  });
+
+  it('has its own question about the tidy', async () => {
+    const { app, phone, state } = await openApp({ settings: { tidy: { answer: 'yes', version: '1.0.0' } } });
+    const done = newNote(makeTask({ id: 'Old', title: 'Old', done: '2026-12-01' }));
+    phone.folderToPick = { name: 'Focus', files: new MemoryFiles({ 'tasks/Old.md': done }) };
+    await app.changeFolder('folder.pick');
+    assert.deepEqual([state().tidyOffer?.finished, [...phone.files.texts.keys()].includes('tasks/Old.md')], [1, true]);
+  });
+
+  it('is not gone to when the person changed their mind', async () => {
+    const { app } = await openApp({ notes: TAX });
+    const { session } = app;
+    await app.changeFolder('folder.pick');
+    assert.equal(app.session, session);
+  });
+});
+
+describe('a folder that cannot be looked into', () => {
+  it('leads to where another one is chosen', async () => {
+    const { news, state } = await makeApp({ prepare: ({ files }) => (files.before = CANNOT_READ) });
+    await news.begin();
+    assert.deepEqual([state().ready, state().sheet], [false, 'settings']);
+  });
+
+  it('leaves the planner on the screen when it was read before', async () => {
+    const { app, phone, state } = await openApp({ notes: TAX });
+    phone.files.before = CANNOT_READ;
+    await app.open();
+    assert.deepEqual([app.session.card?.task.id, state().sheet], ['Tax', null]);
+  });
+});
+
+describe('what the screens find on a phone', () => {
+  it('a task’s name opens what can be changed about it, since there is no note to open', async () => {
+    const { app, state } = await openApp({ notes: TAX });
+    app.session.openTask('Tax');
+    await settle();
+    assert.deepEqual([state().sheet, state().subject, app.session.isInObsidian], ['edit', 'Tax', false]);
+  });
+
+  it('reminders are promised only when the phone may ring', async () => {
+    const { app } = await openApp({ prepare: (phone) => (phone.pingsAllowed = 'no') });
+    assert.match(app.session.aboutReminders ?? '', /More settings/);
+    app.phoneSays = { ...app.phoneSays, pings: 'yes' };
+    assert.match(app.session.aboutReminders ?? '', /^Your phone rings 10 minutes before/);
+  });
+
+  it('the day is planned between the two times that were set', async () => {
+    const { app } = await openApp({ settings: { dayStart: '13:00', hardStop: '15:00' } });
+    assert.deepEqual(app.session.day.rows(), [{ kind: 'free', start: 13 * 60, end: 15 * 60 }]);
+  });
+});

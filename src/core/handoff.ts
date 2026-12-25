@@ -53,3 +53,8 @@ export function thoughtFromAddress(parameters: Record<string, string | undefined
 export function asksForDay(parameters: Record<string, string | undefined>): boolean {
   return parameters[SCREEN_PARAMETER] === 'day';
 }
+
+/** Whether an opened address asks for the place where a thought is caught, as the key of a phone's widget does. */
+export function asksToCapture(parameters: Record<string, string | undefined>): boolean {
+  return parameters[SCREEN_PARAMETER] === 'capture';
+}

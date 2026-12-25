@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FOCUS_ACTION, FOCUS_ADDRESS, asksForDay, handoffAddress, shortcutAddress, thoughtFromAddress } from '../../src/core/handoff.ts';
+import { FOCUS_ACTION, FOCUS_ADDRESS, asksForDay, asksToCapture, handoffAddress, shortcutAddress, thoughtFromAddress } from '../../src/core/handoff.ts';
 
 describe('the address of Focus', () => {
   it('is obsidian://focus', () => {
@@ -60,5 +60,12 @@ describe('asksForDay', () => {
   it('is true for the Day screen by its name, and for nothing else', () => {
     assert.equal(asksForDay({ action: 'focus', screen: 'day' }), true);
     for (const screen of [undefined, '', 'true', 'calm', 'Day']) assert.equal(asksForDay({ action: 'focus', screen }), false);
+  });
+});
+
+describe('asksToCapture', () => {
+  it('is true for the screen of that name, and not because a thought comes along', () => {
+    assert.equal(asksToCapture({ screen: 'capture' }), true);
+    for (const parameters of [{}, { screen: 'day' }, { capture: 'Call Sam' }]) assert.equal(asksToCapture(parameters), false);
   });
 });
