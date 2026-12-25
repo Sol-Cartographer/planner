@@ -1,10 +1,10 @@
 import { shortDate } from '../core/dates.ts';
 import { isOpen } from '../core/rank.ts';
 import { upcoming } from '../core/startby.ts';
-import type { Task } from '../core/types.ts';
 import { factsSaid } from './format.ts';
 import { LIST_LIMIT, Module, Title } from './fullparts.tsx';
-import { PUT_AWAY_SHOWN } from './returning.ts';
+import { ShowMore, useShown } from './lists.tsx';
+import { byReturnDay } from './returning.ts';
 import type { FocusSession, SessionState } from './session.ts';
 
 /** What is not on today's cards, and where each of it stands. */
@@ -71,34 +71,34 @@ function WaitingModule({ state, session }: { state: SessionState; session: Focus
  * seen and pulled into today, so a task is never somewhere the user cannot find it.
  */
 function PutAwayModule({ state, session }: { state: SessionState; session: FocusSession }) {
+  const { shown, showMore } = useShown();
   const inRun = new Set(state.run.map((card) => card.task.id));
   const tasks = state.tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
   if (tasks.length === 0) return null;
-  const hidden = tasks.length - PUT_AWAY_SHOWN;
+  const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: true, back: 'Back on' }, shown);
 
   return (
     <Module title="Put away" note="Not in today's run. Each waits its turn.">
-      <ul class="full__list">
-        {tasks.slice(0, PUT_AWAY_SHOWN).map((task) => (
-          <li class="full__line">
-            <Title task={task} session={session}>
-              {putAwayNote(task, state)}
-            </Title>
-            <button type="button" class="focus-key" onClick={() => void session.bringToday(task)}>
-              Today
-            </button>
-          </li>
-        ))}
-      </ul>
-      {hidden > 0 && <p class="focus-small">And {hidden} more, as notes in the Focus folder.</p>}
+      {groups.map((group) => (
+        <div>
+          <h3 class="focus-legend">{group.heading}</h3>
+          <ul class="full__list">
+            {group.tasks.map((task) => (
+              <li class="full__line">
+                <Title task={task} session={session}>
+                  {factsSaid(task, state.look.parts).join(' · ')}
+                </Title>
+                <button type="button" class="focus-key" onClick={() => void session.bringToday(task)}>
+                  Today
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {tasks.length > shown && <ShowMore onPress={showMore} />}
     </Module>
   );
-}
-
-/** When a put-away task comes back, or what is known about it when it could be any day. */
-function putAwayNote(task: Task, { today, look }: SessionState): string {
-  if (task.reviewOn !== null && task.reviewOn > today) return `Back on ${shortDate(task.reviewOn)}`;
-  return factsSaid(task, look.parts).join(' · ');
 }
 
 /** Lines that were added to the tray's note from outside, by a Shortcut or by hand. Drawn only when there are some. */

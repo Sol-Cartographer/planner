@@ -59,8 +59,8 @@ export interface CalmModel {
   /** `Card 1 of 2`, or what to show when there is no card. */
   position: string;
   runSize: string;
-  /** Open tasks that are not on screen today. */
-  putAway: number;
+  /** Whether there are open tasks that are not on a card today. How many is not what a person needs to be met with. */
+  hasPutAway: boolean;
   /** Why this card matters or why it is first; empty when there is nothing to say. */
   why: string;
   /** How long until the next fixed thing today, for example "2 h 10 min until Lunch (13:00)"; null when nothing is ahead. */
@@ -141,7 +141,7 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     keepGoing: offersKeepGoing(state, card) ? { ...KEEP_GOING, run: settled(() => void session.keepGoing(felt, pickUp)) } : null,
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
-    putAway: state.tasks.filter((task) => isOpen(task) && !runIds.has(task.id)).length,
+    hasPutAway: state.tasks.some((task) => isOpen(task) && !runIds.has(task.id)),
     why: card ? whyLine(state, card) : '',
     anchor: anchorLine(state, hardStop),
     island: {
@@ -159,11 +159,16 @@ function whyLine({ look, today }: SessionState, card: RunCard): string {
   return whyNow(look.parts.urgency ? card : { ...card, task: { ...card.task, urgency: null } }, today);
 }
 
+/** The hard stop, or blank as long as there is nothing it could be the end of: someone new has not heard of one. */
+export function namedHardStop({ tasks, appointments, outside }: SessionState, hardStop: string): string {
+  return tasks.length + appointments.length + outside.appointments.length > 0 ? hardStop : '';
+}
+
 /** How long until the next fixed thing: an appointment, something in a connected calendar, a block, or the hard stop. */
 export function anchorLine(state: SessionState, hardStop: string): string | null {
   const { appointments, outside, blocks, tasks, today, minute, look } = state;
   const planned = look.parts.day ? blocksAsAppointments(blocks, tasks) : [];
-  const anchor = nextAnchor([...appointments, ...outside.appointments, ...planned], hardStop, today, minute);
+  const anchor = nextAnchor([...appointments, ...outside.appointments, ...planned], namedHardStop(state, hardStop), today, minute);
   return anchor ? anchorText(anchor) : null;
 }
 
@@ -214,7 +219,7 @@ export function secondsAvailable(clock: Pick<ClockLook, 'minutes'>): boolean {
  * What to say when there is no card: the run is complete, thoughts wait in the
  * tray, everything open is put away for today, or the planner is empty.
  */
-export function emptyMessage({ state, putAway }: Pick<CalmModel, 'state' | 'putAway'>): { title: string; line: string } {
+export function emptyMessage({ state, hasPutAway }: Pick<CalmModel, 'state' | 'hasPutAway'>): { title: string; line: string } {
   const { run, tray } = state;
   if (run.length > 0) {
     return { title: 'Today’s run is done', line: 'Anything more is a bonus. Stopping here is a good day.' };
@@ -223,8 +228,7 @@ export function emptyMessage({ state, putAway }: Pick<CalmModel, 'state' | 'putA
     const thoughts = tray.length === 1 ? '1 thought is' : `${tray.length} thoughts are`;
     return { title: 'Nothing is on a card yet', line: `${thoughts} waiting in the tray. Sort the tray and they become cards.` };
   }
-  if (putAway > 0) {
-    // Said without a count: how much was put off is not what the person needs to be met with here.
+  if (hasPutAway) {
     return { title: 'Nothing is waiting today', line: 'What you have is put away and kept safe. Stopping here is fine, and so is catching something new.' };
   }
   return { title: 'Nothing is waiting', line: 'Catch a thought and it becomes your first card.' };

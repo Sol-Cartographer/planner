@@ -24,19 +24,31 @@ const times = (choices: GapChoice[]) => choices.map(({ task, block }) => `${bloc
 
 describe('what a free place is offered to', () => {
   it('is today’s cards first, and then the rest that can be worked on', () => {
-    const { cards, others } = gapChoices(day, AFTERNOON);
+    const { cards, others } = gapChoices(day, AFTERNOON, 8);
     assert.deepEqual([ids(cards), ids(others)], [['quick', 'later'], ['urgent']]);
   });
 
   it('leaves out a card already dealt with, among the cards and among the rest', () => {
-    const { cards, others } = gapChoices({ ...day, position: 1, tasks: [URGENT, { ...QUICK, done: TODAY }, LATER] }, AFTERNOON);
+    const { cards, others } = gapChoices({ ...day, position: 1, tasks: [URGENT, { ...QUICK, done: TODAY }, LATER] }, AFTERNOON, 8);
     assert.deepEqual([ids(cards), ids(others)], [['later'], ['urgent']]);
   });
 
   it('is everything that is back by then on another day, most pressing first', () => {
-    const { cards, others } = gapChoices(day, { ...AFTERNOON, day: TOMORROW });
+    const { cards, others } = gapChoices(day, { ...AFTERNOON, day: TOMORROW }, 8);
     assert.deepEqual([ids(cards), ids(others)], [[], ['urgent', 'later', 'quick', 'away']]);
   });
+
+  const parts: [number, string[], string[], boolean][] = [
+    [1, ['quick'], [], true],
+    [2, ['quick', 'later'], [], true],
+    [3, ['quick', 'later'], ['urgent'], false],
+  ];
+  for (const [shown, cards, others, hasMore] of parts) {
+    it(`is only the best ${shown} when no more are asked for, and says whether there are more`, () => {
+      const choices = gapChoices(day, AFTERNOON, shown);
+      assert.deepEqual([ids(choices.cards), ids(choices.others), choices.hasMore], [cards, others, hasMore]);
+    });
+  }
 });
 
 describe('what a task would get there', () => {
@@ -47,6 +59,6 @@ describe('what a task would get there', () => {
     ['nothing, when all of it has', { ...AFTERNOON, start: 10 * 60, end: 12 * 60 }, []],
   ];
   for (const [what, gap, expected] of lengths) {
-    it(`is ${what}`, () => assert.deepEqual(times(gapChoices(day, gap).cards), expected));
+    it(`is ${what}`, () => assert.deepEqual(times(gapChoices(day, gap, 8).cards), expected));
   }
 });

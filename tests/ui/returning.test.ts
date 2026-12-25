@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { Task } from '../../src/core/types.ts';
-import { PUT_AWAY_SHOWN, byReturnDay } from '../../src/ui/returning.ts';
+import { byReturnDay } from '../../src/ui/returning.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
 const WORDS = { anyDay: 'Any day', anyDayFirst: false, back: 'Back on' };
@@ -10,7 +10,8 @@ const WORDS = { anyDay: 'Any day', anyDayFirst: false, back: 'Back on' };
 const task = (id: string, changes: Partial<Task> = {}) => makeTask({ id, ...changes });
 
 /** The list as it is read: each heading with the ids under it. */
-const read = (tasks: Task[], words = WORDS) => byReturnDay(tasks, TODAY, words).map(({ heading, tasks: group }) => [heading, ...group.map(({ id }) => id)]);
+const read = (tasks: Task[], words = WORDS, shown = 8) =>
+  byReturnDay(tasks, TODAY, words, shown).map(({ heading, tasks: group }) => [heading, ...group.map(({ id }) => id)]);
 
 describe('put-away tasks by the day they come back', () => {
   it('has the nearest day first, and the tasks of one day together in the order they came', () => {
@@ -42,9 +43,9 @@ describe('put-away tasks by the day they come back', () => {
     assert.deepEqual(read(tasks), [['Back on 26 Dec', 'dated'], ['Any day', 'free'], ['Waiting on someone', 'waiting']]);
   });
 
-  it('shows no more than a few in all, and those are the nearest', () => {
-    const free = Array.from({ length: PUT_AWAY_SHOWN }, (_, count) => task(`free ${count}`));
-    const groups = byReturnDay([...free, task('dated', { reviewOn: '2026-12-26' })], TODAY, WORDS);
-    assert.deepEqual(groups.map(({ tasks }) => tasks.length), [1, PUT_AWAY_SHOWN - 1]);
+  it('shows as many as are asked for in all, the nearest first', () => {
+    const tasks = [task('one'), task('two'), task('three'), task('dated', { reviewOn: '2026-12-26' })];
+    assert.deepEqual(read(tasks, WORDS, 2), [['Back on 26 Dec', 'dated'], ['Any day', 'one']]);
+    assert.deepEqual(read(tasks, WORDS, 4), [['Back on 26 Dec', 'dated'], ['Any day', 'one', 'two', 'three']]);
   });
 });

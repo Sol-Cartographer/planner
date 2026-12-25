@@ -238,7 +238,7 @@ describe('catching a thought', () => {
     assert.equal(session.getState().status, 'Saved. It is in today’s run.');
     await session.capture('two');
     await session.capture('three');
-    assert.equal(session.getState().status, 'Saved. 2 put away.');
+    assert.equal(session.getState().status, 'Saved. It is put away for now.');
     assert.equal(session.card?.task.id, 'urgent');
   });
 
@@ -247,7 +247,7 @@ describe('catching a thought', () => {
     await session.notToday();
     await session.capture('Buy stamps');
     assert.equal(session.card?.task.id, 'later');
-    assert.equal(session.getState().status, 'Saved. 2 put away.');
+    assert.equal(session.getState().status, 'Saved. It is put away for now.');
   });
 
   it('remembers the note it was sent from', async () => {

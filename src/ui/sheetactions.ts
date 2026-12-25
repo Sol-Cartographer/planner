@@ -1,7 +1,6 @@
 /** Sheets and what they do to a task, and catching thoughts. */
 
 import { sortThoughts } from '../ai/assistant.ts';
-import { isOpen } from '../core/rank.ts';
 import { toCard, withoutCard } from '../core/run.ts';
 import { editTask } from '../core/tasks.ts';
 import type { TaskEdit } from '../core/tasks.ts';
@@ -153,13 +152,9 @@ export abstract class SheetActions extends CardActions {
 
   /** Where a caught thought went. An emptied run is built anew from everything, so its first card can be an older task. */
   private savedLine(created: readonly Task[], wasEmpty: boolean): string {
-    const { run, tasks } = this.state;
     const isNew = (card: RunCard | null) => created.some((task) => task.id === card?.task.id);
     if (wasEmpty && isNew(this.card)) return STATUS.firstCard;
-    if (run.some(isNew)) return STATUS.savedToday;
-    const inRun = new Set(run.map((card) => card.task.id));
-    const putAway = tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
-    return `Saved. ${putAway.length} put away.`;
+    return this.state.run.some(isNew) ? STATUS.savedToday : STATUS.savedAway;
   }
 }
 

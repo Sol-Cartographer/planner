@@ -38,10 +38,9 @@ const HORIZON_STARS: ReadonlyArray<readonly [number, number]> = [
  * holding everything that is put away.
  */
 export function SillShore({ model }: { model: CalmModel }) {
-  const { state, island, putAway } = model;
+  const { state, island, hasPutAway } = model;
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
-  const hasPutAway = putAway > 0;
 
   // The drawer opens below the last line of the page, so it is brought into view when it does.
   useEffect(() => {
@@ -75,7 +74,7 @@ export function SillShore({ model }: { model: CalmModel }) {
       {hasPutAway && (
         <div class="sill__foot">
           <button type="button" class="focus-link sill__away-toggle" aria-expanded={open} aria-controls={DRAWER_ID} onClick={() => setOpen(!open)}>
-            <span>{putAway} put away</span>
+            <span>Put away</span>
             <Chevron />
           </button>
         </div>

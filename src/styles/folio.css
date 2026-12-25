@@ -461,6 +461,7 @@
 
   .folio .focus-foot > .focus-link:last-child {
     margin-right: -6px;
+    margin-left: auto;
   }
 
   /* --- Very narrow panes: the energy row has wrapped ----------------------- */

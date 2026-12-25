@@ -1,0 +1,9 @@
+/* What the lists of the designs, of Full and of the sheets have in common. */
+
+.focus {
+  /* Its word stands on the edge of the list above it. */
+  .focus-more {
+    align-self: flex-start;
+    margin-left: -6px;
+  }
+}

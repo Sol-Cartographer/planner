@@ -2,9 +2,9 @@ import type { ComponentChildren } from 'preact';
 
 import { isOpen } from '../../core/rank.ts';
 import { factsSaid } from '../format.ts';
-import { Line } from '../lists.tsx';
+import { Line, ShowMore, useShown } from '../lists.tsx';
 import { onTheClock } from '../ontheclock.ts';
-import { PUT_AWAY_SHOWN, byReturnDay } from '../returning.ts';
+import { byReturnDay } from '../returning.ts';
 import { RUN_CARD_WORDS, runCardOffer } from '../runcards.ts';
 import type { CalmModel } from './model.ts';
 
@@ -18,13 +18,13 @@ export function BraceLists({ model }: { model: CalmModel }) {
   );
 }
 
-/** A section that is folded away until asked for. It is always there, even with nothing in it. */
-function Fold({ title, count, children }: { title: string; count: number; children: ComponentChildren }) {
+/** A section that is folded away until asked for. */
+function Fold({ title, count, onToggle, children }: { title: string; count?: number; onToggle?: () => void; children: ComponentChildren }) {
   return (
-    <details class="brace__fold">
+    <details class="brace__fold" onToggle={onToggle}>
       <summary>
         <span>{title}</span>
-        <span class="brace__count">{count}</span>
+        {count !== undefined && <span class="brace__count">{count}</span>}
       </summary>
       <div class="brace__fold-body">{children}</div>
     </details>
@@ -88,15 +88,14 @@ function Today({ model }: { model: CalmModel }) {
  */
 function PutAway({ model }: { model: CalmModel }) {
   const { state, session } = model;
+  const { shown, showMore, beginAnew } = useShown();
   const inRun = new Set(state.run.map((entry) => entry.task.id));
   const tasks = state.tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
-  const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: false, back: 'Back on' });
-  const hidden = tasks.length - PUT_AWAY_SHOWN;
+  if (tasks.length === 0) return null;
+  const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: false, back: 'Back on' }, shown);
 
   return (
-    <Fold title="Put away" count={tasks.length}>
-      {tasks.length === 0 && <p class="brace__note">Nothing is put away.</p>}
-
+    <Fold title="Put away" onToggle={beginAnew}>
       {groups.map((group) => (
         <div>
           <h3 class="brace__label">{group.heading}</h3>
@@ -115,7 +114,7 @@ function PutAway({ model }: { model: CalmModel }) {
         </div>
       ))}
 
-      {hidden > 0 && <p class="brace__note">And {hidden} more, kept as notes.</p>}
+      {tasks.length > shown && <ShowMore onPress={showMore} />}
     </Fold>
   );
 }

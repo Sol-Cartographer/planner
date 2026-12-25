@@ -1,14 +1,11 @@
-/** Put-away tasks under the day they come back, for the designs that list them so. */
+/** Put-away tasks under the day they come back. */
 
 import { daysBetween, shortDate } from '../core/dates.ts';
 import type { Day, Task } from '../core/types.ts';
 
-/** How many put-away tasks a list shows. The rest stay as notes, so that it never reads as a backlog. */
-export const PUT_AWAY_SHOWN = 8;
-
 const LAST = Number.MAX_SAFE_INTEGER;
 
-/** What the designs say and order differently. */
+/** What the lists say and order differently. */
 export interface ReturnWords {
   /** Over the tasks that could be any day, and whether those lead the list or close it. */
   anyDay: string;
@@ -22,11 +19,11 @@ export interface ReturnGroup {
   tasks: Task[];
 }
 
-/** The first few tasks, the nearest day first and what waits on someone last. Under a heading they keep the order they came in. */
-export function byReturnDay(tasks: readonly Task[], today: Day, words: ReturnWords): ReturnGroup[] {
+/** The first `shown` tasks, the nearest day first and what waits on someone last. Under a heading they keep the order they came in. */
+export function byReturnDay(tasks: readonly Task[], today: Day, words: ReturnWords, shown: number): ReturnGroup[] {
   const rows = tasks.map((task) => ({ task, ...returnOf(task, today, words) })).sort((a, b) => a.place - b.place);
   const groups = new Map<number, ReturnGroup>();
-  for (const { task, place, heading } of rows.slice(0, PUT_AWAY_SHOWN)) {
+  for (const { task, place, heading } of rows.slice(0, shown)) {
     const group = groups.get(place) ?? { heading, tasks: [] };
     group.tasks.push(task);
     groups.set(place, group);

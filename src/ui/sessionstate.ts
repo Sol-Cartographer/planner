@@ -140,6 +140,7 @@ export const STATUS = {
   onlyOne: 'Nothing else is waiting',
   putAway: 'Back tomorrow',
   savedToday: 'Saved. It is in today’s run.',
+  savedAway: 'Saved. It is put away for now.',
   finished: 'Finished. That one is done.',
   kept: 'Kept for later',
   edited: 'Card changed',

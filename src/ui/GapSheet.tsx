@@ -5,13 +5,15 @@ import { dayName } from './dayformat.ts';
 import { plannedText } from './format.ts';
 import { gapChoices } from './gapchoices.ts';
 import type { GapChoice } from './gapchoices.ts';
+import { ShowMore, useShown } from './lists.tsx';
 import { BottomSheet } from './parts.tsx';
 import type { FocusSession, Gap } from './session.ts';
 
 /** A free time looking for a task. One tap plans the task at its start. */
 export function GapSheet({ gap, session }: { gap: Gap; session: FocusSession }) {
   const state = useSession(session);
-  const { cards, others } = gapChoices(state, gap);
+  const { shown, showMore } = useShown();
+  const { cards, others, hasMore } = gapChoices(state, gap, shown);
   const draw = (choice: GapChoice) => <Choice key={choice.task.id} choice={choice} session={session} />;
 
   return (
@@ -26,6 +28,7 @@ export function GapSheet({ gap, session }: { gap: Gap; session: FocusSession }) 
           {others.map(draw)}
         </div>
       )}
+      {hasMore && <ShowMore onPress={showMore} />}
       {cards.length + others.length === 0 && <p>There is nothing to put here. It can stay free.</p>}
     </BottomSheet>
   );
@@ -40,7 +43,7 @@ function Choice({ choice: { task, block }, session }: { choice: GapChoice; sessi
         {task.title}
         {planned && <span class="day-task__note">{plannedText(planned, today)}</span>}
       </span>
-      {look.parts.length && <span class="day-task__length">{spanText(block.minutes)}</span>}
+      {look.parts.length && task.minutes !== null && <span class="day-task__length">{spanText(block.minutes)}</span>}
     </button>
   );
 }

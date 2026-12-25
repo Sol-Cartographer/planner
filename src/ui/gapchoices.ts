@@ -13,11 +13,18 @@ export interface GapChoice {
 export interface GapChoices {
   /** Today's cards that are still waiting, in the order of the run. */
   cards: GapChoice[];
-  /** Every other task that can be worked on that day, most pressing first. */
+  /** Other tasks that can be worked on that day, most pressing first. */
   others: GapChoice[];
+  /** Whether more than these would fit. */
+  hasMore: boolean;
 }
 
-export function gapChoices(state: Pick<SessionState, 'run' | 'position' | 'tasks' | 'today' | 'minute'>, gap: Gap): GapChoices {
+/** The best `shown` of them all. */
+export function gapChoices(
+  state: Pick<SessionState, 'run' | 'position' | 'tasks' | 'today' | 'minute'>,
+  gap: Gap,
+  shown: number,
+): GapChoices {
   const { run, position, tasks, today, minute } = state;
   const isToday = gap.day === today;
   const waiting = isToday ? run.slice(position).map((card) => card.task) : [];
@@ -27,5 +34,7 @@ export function gapChoices(state: Pick<SessionState, 'run' | 'position' | 'tasks
   // The sheet can stay open while time passes, and nothing is planned for a moment that is gone.
   const from = isToday ? Math.max(gap.start, minute) : gap.start;
   const choose = (task: Task) => placeTasks([planItem(task)], [], gap.day, from, gap.end).blocks.map((block) => ({ task, block }));
-  return { cards: cards.flatMap(choose), others: others.flatMap(choose) };
+  const all = { cards: cards.flatMap(choose), others: others.flatMap(choose) };
+  const first = all.cards.slice(0, shown);
+  return { cards: first, others: all.others.slice(0, shown - first.length), hasMore: all.cards.length + all.others.length > shown };
 }

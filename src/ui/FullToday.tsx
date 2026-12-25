@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 
 import type { RunCard } from '../core/types.ts';
-import { isOnlyALook } from './calm/model.ts';
+import { isOnlyALook, namedHardStop } from './calm/model.ts';
 import { minutesText, progressText } from './format.ts';
 import { Module, Title } from './fullparts.tsx';
 import { onTheClock } from './ontheclock.ts';
@@ -99,19 +99,25 @@ function ClockModule({ state, session, hardStop }: { state: SessionState; sessio
     }
   };
 
-  const lines = [...onTheClock(session), { time: hardStop, title: 'Hard stop', kind: '' }].sort((a, b) => a.time.localeCompare(b.time));
+  const stop = namedHardStop(state, hardStop);
+  const lines = [...onTheClock(session), ...(stop ? [{ time: stop, title: 'Hard stop', kind: '' }] : [])];
+  lines.sort((a, b) => a.time.localeCompare(b.time));
 
   return (
     <Module title="On the clock" note="What has a time today." glass>
-      <ul class="full__list full__clock">
-        {lines.map((line) => (
-          <li class="full__time-row">
-            <span class="full__time">{line.time}</span>
-            <span>{line.title}</span>
-            <span class="focus-small full__kind">{line.kind}</span>
-          </li>
-        ))}
-      </ul>
+      {lines.length === 0 ? (
+        <p class="focus-small">Nothing has a time yet.</p>
+      ) : (
+        <ul class="full__list full__clock">
+          {lines.map((line) => (
+            <li class="full__time-row">
+              <span class="full__time">{line.time}</span>
+              <span>{line.title}</span>
+              <span class="focus-small full__kind">{line.kind}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <form class="full__add-time" onSubmit={(event) => void add(event)}>
         <input
           class="focus-input"

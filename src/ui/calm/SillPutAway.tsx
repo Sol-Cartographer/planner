@@ -1,5 +1,6 @@
 import { isOpen } from '../../core/rank.ts';
-import { PUT_AWAY_SHOWN, byReturnDay } from '../returning.ts';
+import { ShowMore, useShown } from '../lists.tsx';
+import { byReturnDay } from '../returning.ts';
 import type { CalmModel } from './model.ts';
 
 /**
@@ -10,10 +11,10 @@ import type { CalmModel } from './model.ts';
  */
 export function SillPutAway({ model }: { model: CalmModel }) {
   const { state, session } = model;
+  const { shown, showMore } = useShown();
   const inRun = new Set(state.run.map((card) => card.task.id));
   const tasks = state.tasks.filter((task) => isOpen(task) && !inRun.has(task.id));
-  const groups = byReturnDay(tasks, state.today, { anyDay: 'Ready when you are', anyDayFirst: true, back: 'Back' });
-  const hidden = tasks.length - PUT_AWAY_SHOWN;
+  const groups = byReturnDay(tasks, state.today, { anyDay: 'Ready when you are', anyDayFirst: true, back: 'Back' }, shown);
 
   return (
     <>
@@ -44,7 +45,7 @@ export function SillPutAway({ model }: { model: CalmModel }) {
           </ul>
         </section>
       ))}
-      {hidden > 0 && <p class="focus-small">And {hidden} more, kept as notes.</p>}
+      {tasks.length > shown && <ShowMore onPress={showMore} />}
     </>
   );
 }

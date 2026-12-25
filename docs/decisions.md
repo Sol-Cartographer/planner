@@ -5,7 +5,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 ## How it treats the person
 
 - **No streaks, no overdue counts, nothing that decays.** Returning after a bad stretch must not
-  be met with evidence of it. Progress (the island) only grows.
+  be met with evidence of it, nor with how much is put away. Progress (the island) only grows.
+- **What is put away, and what a free time could hold, is shown eight at a time.** "Show more" brings the next eight, so
+  that all of it can be reached and none of it reads as a backlog.
 - **Rewards arrive after work, and pay most for starting, for facing something dreaded, and for
   coming back.** Finishing is not the only thing worth marking.
 - **Every captured thought becomes a task at once, and the card on screen does not move.** One
@@ -81,7 +83,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   things, Focus never suggests more than an hour in one go, and "Plan again from now" lays the rest
   of the day out afresh. A block that went by untouched is never called missed, and its task is
   simply on the list as before.
-- **The day's edge is one quiet line** (time until the next fixed thing), not a clock to watch.
+- **The day's edge is one quiet line** (time until the next fixed thing), not a clock to watch. The hard stop is not
+  named before there is a task or an appointment, because someone new has not heard of one.
 
 ## How it is built
 

@@ -23,10 +23,10 @@ import type { SessionOptions } from '../sessions.ts';
 const openSession = async (options: SessionOptions = {}) => (await open(options)).session;
 
 const labelOf = (session: FocusSession) => stepLabel(session.getState(), session.card);
-/** Open tasks that are not on a card today, counted as the model counts them. */
-function putAwayIn(session: FocusSession): number {
+/** Whether an open task is on no card today, as the model has it. */
+function hasPutAway(session: FocusSession): boolean {
   const { tasks, run } = session.getState();
-  return tasks.filter((task) => task.done === null && !run.some((card) => card.task.id === task.id)).length;
+  return tasks.some((task) => task.done === null && !run.some((card) => card.task.id === task.id));
 }
 
 describe('what the card says while a timer runs', () => {
@@ -120,7 +120,7 @@ describe('the clock switches', () => {
 });
 
 describe('what is said when there is no card', () => {
-  const messageOf = (session: FocusSession) => emptyMessage({ state: session.getState(), putAway: putAwayIn(session) });
+  const messageOf = (session: FocusSession) => emptyMessage({ state: session.getState(), hasPutAway: hasPutAway(session) });
 
   it('invites the first thought into a planner that is really empty', async () => {
     const session = await openSession();
@@ -166,6 +166,15 @@ describe('the day’s edge', () => {
   it('is the hard stop when nothing else is ahead, and passes over a block whose task was put off', async () => {
     const blocks = [{ day: TODAY, time: '14:00', minutes: 30, taskId: 'urgent' }];
     assert.equal(await lineOf({ blocks, tasks: [{ ...URGENT, reviewOn: TOMORROW }] }), '5 h 30 min until your hard stop (17:30)');
+  });
+
+  it('is not the hard stop before there is anything here, and is as soon as there is', async () => {
+    const outside = { appointments: [appointment('09:00', 'School run')], allDay: [] };
+    const stop = '5 h 30 min until your hard stop (17:30)';
+    assert.equal(await lineOf({}), null);
+    assert.equal(await lineOf({ tasks: [URGENT] }), stop);
+    assert.equal(await lineOf({ appointments: [appointment('16:00', 'Dentist', TOMORROW)] }), stop);
+    assert.equal(await lineOf({ outside }), stop);
   });
 
   it('says nothing of a block while the day is switched off', async () => {

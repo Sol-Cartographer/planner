@@ -151,12 +151,16 @@ export function Footer({ model, children }: { model: CalmModel; children?: Compo
   return (
     <>
       <Anchor model={model} />
-      <p class="focus-foot">
-        <button type="button" class="focus-link" onClick={() => model.session.setMode('full')}>
-          {model.putAway} put away · see all
-        </button>
-        {children}
-      </p>
+      {(model.hasPutAway || children) && (
+        <p class="focus-foot">
+          {model.hasPutAway && (
+            <button type="button" class="focus-link" onClick={() => model.session.setMode('full')}>
+              Put away · see all
+            </button>
+          )}
+          {children}
+        </p>
+      )}
     </>
   );
 }
