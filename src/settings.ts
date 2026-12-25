@@ -38,6 +38,8 @@ export interface Settings {
   ai: AiSettings;
   /** Vault folder that holds Focus's notes. */
   folder: string;
+  /** `HH:MM` before which nothing is planned. */
+  dayStart: string;
   /** `HH:MM` after which nothing is planned; shown on the clock. */
   hardStop: string;
   /**
@@ -59,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   look: { layout: 'instrument', theme: 'graphite', shape: 'designed', font: 'theme', clock: DEFAULT_CLOCK },
   ai: { provider: 'none', apiKey: '', model: '', baseUrl: '' },
   folder: 'Focus',
+  dayStart: '08:00',
   hardStop: '17:30',
   shortcut: '',
   tidy: NO_TIDY_CONSENT,

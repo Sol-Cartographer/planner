@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 
-import { NO_TIDY_CONSENT } from '../../../src/core/tidy.ts';
 import { newSavedTimer } from '../../../src/core/timer.ts';
-import type { SavedTimer } from '../../../src/core/timer.ts';
-import type { Progress, Task } from '../../../src/core/types.ts';
-import { DEFAULT_SETTINGS } from '../../../src/settings.ts';
+import type { Task } from '../../../src/core/types.ts';
 import type { LayoutId } from '../../../src/settings.ts';
-import { MemoryStore } from '../../../src/store/memory.ts';
 import {
   ASKED,
   BEGAN_WITH,
   KEEP_GOING,
   RUNNING_STATUS,
+  anchorLine,
+  appointmentsToday,
   clockForm,
   emptyMessage,
   offersKeepGoing,
@@ -24,50 +22,13 @@ import {
   stepLabel,
 } from '../../../src/ui/calm/model.ts';
 import { clockText } from '../../../src/ui/format.ts';
-import { FocusSession } from '../../../src/ui/session.ts';
-import { TODAY, makeTask } from '../../helpers.ts';
+import type { FocusSession } from '../../../src/ui/session.ts';
+import { TODAY } from '../../helpers.ts';
+import { LATER, QUICK, TOMORROW, URGENT, openSession as open, settle } from '../sessions.ts';
+import type { SessionOptions } from '../sessions.ts';
 
-const OPENED_TODAY: Progress = { timber: 0, stone: 0, lastOpened: TODAY, energy: 'normal', energyDay: TODAY, comebackPaid: true };
-
-const URGENT = makeTask({ id: 'urgent', title: 'Urgent', due: TODAY });
-const QUICK = makeTask({ id: 'quick', title: 'Quick', minutes: 5 });
-const LATER = makeTask({ id: 'later', title: 'Later', minutes: 60 });
-
-const sessions: FocusSession[] = [];
-
-/** An opened session over the given tasks, at noon on `TODAY`, drawn in the given design. */
-async function openSession(options: { tasks?: Task[]; tray?: string[]; layout?: LayoutId; timer?: SavedTimer } = {}): Promise<FocusSession> {
-  const store = new MemoryStore({
-    tasks: options.tasks ?? [],
-    tray: options.tray ?? [],
-    progress: OPENED_TODAY,
-    ...(options.timer && { timer: options.timer }),
-  });
-  const session = new FocusSession(
-    store,
-    {
-      now: () => new Date(`${TODAY}T12:00:00`),
-      notify: () => undefined,
-      openTask: () => undefined,
-      openNote: () => undefined,
-      saveLook: () => undefined,
-      assistant: () => null,
-      timerStarted: () => undefined,
-      version: () => '0.4.0',
-      tidyConsent: () => NO_TIDY_CONSENT,
-      saveTidyConsent: () => undefined,
-    },
-    { ...DEFAULT_SETTINGS.look, layout: options.layout ?? DEFAULT_SETTINGS.look.layout },
-  );
-  sessions.push(session);
-  await session.open();
-  return session;
-}
-
-// A started timer holds an interval; closing every session lets the test run end.
-afterEach(() => {
-  for (const session of sessions.splice(0)) session.close();
-});
+/** The session alone, which is all these tests need. */
+const openSession = async (options: SessionOptions = {}) => (await open(options)).session;
 
 const keysOf = (session: FocusSession) => smallKeys(session.getState(), session.card, session.canSwitch);
 const kindOf = (session: FocusSession) => primaryKind(session.getState(), session.card);
@@ -361,5 +322,34 @@ describe('what is said when there is no card', () => {
     const session = await openSession({ tasks: [URGENT] });
     await session.alreadyDone();
     assert.equal(messageOf(session).title, 'Today’s run is done');
+  });
+});
+
+describe('the day’s edge', () => {
+  const appointment = (time: string, title: string, day = TODAY) => ({ day, time, title, minutes: null });
+  const lineOf = async (options: SessionOptions) => {
+    const session = await openSession(options);
+    await settle();
+    return anchorLine(session.getState(), '17:30');
+  };
+
+  it('is the next of the person’s own appointments, those of a connected calendar and the blocks still ahead', async () => {
+    const appointments = [appointment('11:00', 'Team call'), appointment('16:00', 'Dentist'), appointment('12:05', 'Lunch', TOMORROW)];
+    const outside = { appointments: [appointment('15:00', 'School run')], allDay: [] };
+    const blocks = [{ day: TODAY, time: '14:00', minutes: 30, taskId: 'urgent' }];
+    assert.equal(await lineOf({ appointments }), '4 h until Dentist (16:00)');
+    assert.equal(await lineOf({ appointments, outside }), '3 h until School run (15:00)');
+    assert.equal(await lineOf({ appointments, outside, blocks, tasks: [URGENT] }), '2 h until Urgent (14:00)');
+  });
+
+  it('is the hard stop when nothing else is ahead, and passes over a block whose task was put off', async () => {
+    const blocks = [{ day: TODAY, time: '14:00', minutes: 30, taskId: 'urgent' }];
+    assert.equal(await lineOf({ blocks, tasks: [{ ...URGENT, reviewOn: TOMORROW }] }), '5 h 30 min until your hard stop (17:30)');
+  });
+
+  it('lists only today’s own appointments on the clock, in order', async () => {
+    const appointments = [appointment('16:00', 'Dentist'), appointment('09:00', 'Team call'), appointment('08:00', 'Lunch', TOMORROW)];
+    const session = await openSession({ appointments });
+    assert.deepEqual(appointmentsToday(session.getState()).map(({ title }) => title), ['Team call', 'Dentist']);
   });
 });

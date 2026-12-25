@@ -6,6 +6,7 @@ import type { Task } from '../../core/types.ts';
 import { EnergyPicker, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
 import { Brand, Face, Footer, noteName } from './Face.tsx';
+import { appointmentsToday } from './model.ts';
 import type { CalmModel } from './model.ts';
 
 /** How many tasks "From your notes" lists. It is a way back into the notes, not a second task list. */
@@ -35,7 +36,7 @@ export function Folio({ model }: { model: CalmModel }) {
   const page = useRef<HTMLDivElement>(null);
   const firstLater = state.position + 1;
   const later = state.run.slice(firstLater);
-  const appointments = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
+  const appointments = appointmentsToday(state);
   const fromNotes = state.tasks.filter(isOpenFromNote).slice(0, NOTES_SHOWN);
 
   // A later card is chosen from below the first spread, so the page goes back up to where it is now shown.

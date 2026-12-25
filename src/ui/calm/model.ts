@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 
 import { anchorText, nextAnchor } from '../../core/anchor.ts';
+import { blocksAsAppointments } from '../../core/dayplan.ts';
 import { nextLine, stars, structures } from '../../core/island.ts';
 import { whyNow } from '../../core/reason.ts';
 import { isAvailable, isOpen } from '../../core/rank.ts';
 import { RUN_SIZE } from '../../core/run.ts';
 import { KEEP_GOING_MINUTES } from '../../core/timer.ts';
 import type { TimerKind } from '../../core/timer.ts';
-import type { RunCard, Structure } from '../../core/types.ts';
+import type { Appointment, RunCard, Structure } from '../../core/types.ts';
 import type { ClockLook, LayoutId } from '../../settings.ts';
 import { clockText, elapsedShare, minutesText, runSizeText } from '../format.ts';
 import type { FocusSession, SessionState } from '../session.ts';
@@ -148,9 +149,10 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
   const [pickUp, setPickUp] = useState('');
   const [draft, setDraft] = useState('');
   const card = session.card;
-  const saveThought = () => {
-    void session.capture(draft);
+  const saveThought = async () => {
     setDraft('');
+    // Words that could not be saved go back into the field, unless something new has been typed there.
+    if (!(await session.capture(draft))) setDraft((typed) => typed || draft);
   };
 
   // The win form starts empty for every card.
@@ -166,7 +168,7 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     state,
     session,
     card,
-    primary: primaryAction(state, session, card, felt, pickUp, saveThought),
+    primary: primaryAction(state, session, card, felt, pickUp, () => void saveThought()),
     status: statusLine(state),
     stepLabel: stepLabel(state),
     smallKeys: smallKeys(state, card, session.canSwitch),
@@ -181,20 +183,27 @@ export function useCalm(session: FocusSession, hardStop: string): CalmModel {
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
     putAway: state.tasks.filter((task) => isOpen(task) && !runIds.has(task.id)).length,
     why: card ? whyNow(card, state.today) : '',
-    anchor: anchorLine(session, state, hardStop),
+    anchor: anchorLine(state, hardStop),
     island: {
       structures: structures(state.progress.timber),
       stars: stars(state.progress.stone),
       nextLine: nextLine(state.progress.timber),
     },
-    capture: { draft, setDraft, save: saveThought },
+    capture: { draft, setDraft, save: () => void saveThought() },
     win: { felt, pickUp, setFelt, setPickUp, finish: () => void session.finish(felt, pickUp) },
   };
 }
 
-function anchorLine(session: FocusSession, state: SessionState, hardStop: string): string | null {
-  const now = session.now();
-  const anchor = nextAnchor(state.appointments, hardStop, state.today, now.getHours() * 60 + now.getMinutes());
+/** The person's own appointments today, in order. */
+export function appointmentsToday(state: SessionState): Appointment[] {
+  return state.appointments.filter(({ day }) => day === state.today).sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** How long until the next fixed thing: an appointment, something in a connected calendar, a block, or the hard stop. */
+export function anchorLine(state: SessionState, hardStop: string): string | null {
+  const { appointments, outside, blocks, tasks, today, minute } = state;
+  const ahead = [...appointments, ...outside.appointments, ...blocksAsAppointments(blocks, tasks)];
+  const anchor = nextAnchor(ahead, hardStop, today, minute);
   return anchor ? anchorText(anchor) : null;
 }
 

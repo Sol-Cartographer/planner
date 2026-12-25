@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import type { Block } from '../../src/core/types.ts';
+import { TODAY, makeTask } from '../helpers.ts';
+import { LATER, OPENED_TODAY, QUICK, STRONG_DAY, URGENT, noteOf, openSession, runIds } from './sessions.ts';
+
+const block = (taskId: string, time: string): Block => ({ day: TODAY, time, minutes: 30, taskId });
+
+describe('“Another”', () => {
+  it('offers a task from outside the run, and does not count the switch as avoidance', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+    await session.another();
+    assert.equal(session.card?.task.id, 'later');
+    assert.equal((await noteOf(store, 'quick')).deferrals, 0);
+  });
+
+  it('moves the card behind those still to come when nothing outside the run is left', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.another();
+    assert.deepEqual(runIds(session), ['urgent', 'quick']);
+  });
+
+  it('changes nothing when there is nothing to switch to', async () => {
+    const { session } = await openSession({ tasks: [URGENT] });
+    session.start();
+    await session.another();
+    assert.equal(session.getState().phase, 'running');
+    assert.equal(session.getState().status, 'Nothing else is waiting');
+  });
+
+  it('never brings back a card that was finished', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK] });
+    await session.alreadyDone();
+    assert.equal(session.canSwitch, false);
+    await session.another();
+    assert.equal(session.card?.task.id, 'urgent');
+  });
+
+  it('is offered while it has a card to show, and not for one just passed over', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK], progress: { ...OPENED_TODAY, energy: 'low' } });
+    assert.equal(session.canSwitch, true);
+    await session.another();
+    assert.equal(session.canSwitch, false);
+  });
+});
+
+describe('choosing a card', () => {
+  it('brings a later one to the front, and none of those it passes is taken for done', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, LATER], progress: STRONG_DAY });
+    assert.deepEqual(runIds(session), ['quick', 'urgent', 'later']);
+    session.show(2);
+    assert.deepEqual(runIds(session), ['later', 'quick', 'urgent']);
+    assert.equal(session.getState().position, 0);
+  });
+
+  it('cannot bring back one already dealt with', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, LATER], progress: STRONG_DAY });
+    await session.alreadyDone();
+    session.show(0);
+    assert.equal(session.card?.task.id, 'urgent');
+  });
+
+  it('adds a put-away task to the end of today when it is asked for by name', async () => {
+    const away = makeTask({ id: 'away', title: 'Away', reviewOn: '2026-12-20' });
+    const { session, store } = await openSession({ tasks: [URGENT, away] });
+    await session.bringToday(away);
+    assert.deepEqual(runIds(session), ['urgent', 'away']);
+    assert.equal((await noteOf(store, 'away')).reviewOn, null);
+  });
+
+  it('adds it once, also when the run is built again meanwhile', async () => {
+    const away = makeTask({ id: 'away', title: 'Away', due: TODAY, reviewOn: '2026-12-20' });
+    const { session } = await openSession({ tasks: [QUICK, away] });
+    await Promise.all([session.bringToday(away), session.bringToday(away), session.setEnergy('strong')]);
+    assert.deepEqual(runIds(session).sort(), ['away', 'quick']);
+  });
+
+  it('takes in a task once what it waited for has arrived', async () => {
+    const waiting = makeTask({ id: 'lease', title: 'Check the lease', waitingOn: 'Sam' });
+    const { session } = await openSession({ tasks: [URGENT, waiting] });
+    await session.gotIt(waiting);
+    assert.deepEqual(runIds(session), ['urgent', 'lease']);
+  });
+
+  it('builds a waiting run again to the size of the energy chosen, and leaves one that is worked alone', async () => {
+    const { session } = await openSession({ tasks: [URGENT, QUICK, LATER] });
+    await session.setEnergy('strong');
+    assert.equal(session.getState().run.length, 3);
+    session.start();
+    await session.setEnergy('low');
+    assert.equal(session.getState().run.length, 3);
+    assert.equal(session.getState().progress.energy, 'low');
+  });
+});
+
+describe('the task planned for now', () => {
+  const planned = { tasks: [URGENT, QUICK, LATER], blocks: [block('later', '12:30')] };
+
+  it('is offered when its time comes, and the card does not change by itself', async () => {
+    const { session, clock } = await openSession(planned);
+    const offered = () => session.plannedNow?.id;
+    assert.equal(offered(), undefined);
+    clock.advance(30 * 60);
+    await session.beat();
+    assert.equal(offered(), 'later');
+    assert.deepEqual(runIds(session), ['quick', 'urgent']);
+
+    session.start();
+    assert.equal(offered(), undefined);
+  });
+
+  it('is not offered when it is on screen already', async () => {
+    const { session } = await openSession({ ...planned, blocks: [block('later', '12:00')] });
+    assert.equal(session.card?.task.id, 'later');
+    assert.equal(session.plannedNow, null);
+  });
+
+  it('is not offered again once its card was kept for later', async () => {
+    const { session } = await openSession({ ...planned, blocks: [block('later', '12:00')] });
+    session.start();
+    await session.didIt();
+    await session.keep(null, '');
+    assert.notEqual(session.card?.task.id, 'later');
+    assert.equal(session.plannedNow, null);
+  });
+
+  it('comes on screen with “Bring it up”, and no card is lost', async () => {
+    const { session, clock } = await openSession(planned);
+    clock.advance(30 * 60);
+    await session.beat();
+    session.bringUp();
+    assert.deepEqual(runIds(session), ['later', 'quick', 'urgent']);
+    assert.equal(session.getState().status, 'Planned for now');
+  });
+
+  it('moves up when it is still to come in the run', async () => {
+    const { session, clock } = await openSession({ ...planned, blocks: [block('urgent', '12:30')] });
+    clock.advance(30 * 60);
+    await session.beat();
+    session.bringUp();
+    assert.deepEqual(runIds(session), ['urgent', 'quick']);
+  });
+});

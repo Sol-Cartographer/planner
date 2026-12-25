@@ -15,6 +15,11 @@ describe('the default settings', () => {
     assert.equal(DEFAULT_SETTINGS.shortcut, '');
   });
 
+  it('plan the day between eight and half past five', () => {
+    assert.equal(DEFAULT_SETTINGS.dayStart, '08:00');
+    assert.equal(DEFAULT_SETTINGS.hardStop, '17:30');
+  });
+
   it('have not asked about tidying yet', () => {
     assert.deepEqual(DEFAULT_SETTINGS.tidy, { answer: 'unasked', version: '' });
   });

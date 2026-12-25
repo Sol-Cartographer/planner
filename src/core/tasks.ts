@@ -8,7 +8,7 @@
 import { DEFAULT_STEP, suggestStep } from './firststep.ts';
 import { addDays, parseDay } from './dates.ts';
 import { miniTasksFrom } from './minitasks.ts';
-import type { Day, Task, TaskDraft } from './types.ts';
+import type { Day, MiniTask, Task, TaskDraft } from './types.ts';
 
 /** The length the rules assume for a task nobody has given one. It is never shown: it is a guess, and not the person's. */
 export const DEFAULT_MINUTES = 25;
@@ -120,6 +120,12 @@ export function finishTask(task: Task, today: Day): Task {
   return { ...task, done: today };
 }
 
+/** Takes "Not today" back. Only what it changed goes back to how it was `before`, so words written since stay. */
+export function undoPutOff(task: Task, before: Task): Task {
+  const { reviewOn, deferrals, lastDeferred } = before;
+  return { ...task, reviewOn, deferrals, lastDeferred };
+}
+
 /**
  * Clears who the task was waiting on.
  * Getting what you waited for makes the task active again; it does not finish it.
@@ -136,4 +142,45 @@ export function rateExpected(task: Task, value: number): Task {
 /** Records how the task actually felt, 1 to 10, to set against what was expected. */
 export function rateFelt(task: Task, value: number): Task {
   return { ...task, felt: cleanRating(value) };
+}
+
+/** The task with what the win screen asked. A feeling not given and a blank line leave what the note says. */
+export function withWinAnswers(task: Task, felt: number | null, pickUp: string): Task {
+  const rated = felt === null ? task : rateFelt(task, felt);
+  return { ...rated, pickUp: pickUp.trim() || task.pickUp };
+}
+
+/** What the edit sheet hands back. Blank text keeps what was there; null means nobody has said. */
+export interface TaskEdit {
+  title: string;
+  step: string;
+  /** `YYYY-MM-DD`, or blank for no due date. */
+  due: string;
+  minutes: number | null;
+  urgency: number | null;
+}
+
+/**
+ * The task with only the fields the person changed on the sheet, going by the task it showed them, so
+ * that a field left alone keeps what the note says by now. The very same task when they changed none.
+ */
+export function editTask(task: Task, shown: Task, edit: TaskEdit): Task {
+  const wanted = {
+    title: edit.title.trim() || shown.title,
+    step: edit.step.trim() || shown.step,
+    due: edit.due.trim() === '' ? null : (parseDay(edit.due) ?? shown.due),
+    minutes: cleanMinutes(edit.minutes),
+    urgency: cleanRating(edit.urgency),
+  };
+  const changed = (Object.keys(wanted) as (keyof typeof wanted)[]).filter((field) => wanted[field] !== shown[field]);
+  if (changed.length === 0) return task;
+  return { ...task, ...Object.fromEntries(changed.map((field) => [field, wanted[field]])) };
+}
+
+/** Whether two copies of a task say the same in every field. */
+export function sameTask(one: Task, other: Task): boolean {
+  const list = (minis: readonly MiniTask[]) => JSON.stringify(minis.map(({ text, done, remarks = [] }) => [text, done, remarks]));
+  return (Object.keys(one) as (keyof Task)[]).every((field) =>
+    field === 'miniTasks' ? list(one.miniTasks) === list(other.miniTasks) : one[field] === other[field],
+  );
 }

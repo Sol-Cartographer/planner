@@ -5,10 +5,12 @@ import {
   LIST_DONE_STEP,
   addMiniTasks,
   cleanWords,
+  findMiniTask,
   miniProgress,
   miniTasksFrom,
   moveMiniTask,
   nextMiniTask,
+  putBackMiniTask,
   removeMiniTask,
   renameMiniTask,
   stepFor,
@@ -178,6 +180,32 @@ describe('moveMiniTask', () => {
   it('changes nothing at either end of the list', () => {
     assert.equal(moveMiniTask(task, 0, -1), task);
     assert.equal(moveMiniTask(task, 2, 1), task);
+  });
+});
+
+describe('findMiniTask', () => {
+  const cases: [string, Task, number | null][] = [
+    ['stays where it was seen', withList(open('a'), open('b'), open('c')), 1],
+    ['is found further down when one was put in above', withList(open('new'), open('a'), open('b')), 2],
+    ['is found further up when one above was taken off', withList(open('b'), open('c')), 0],
+    ['is the nearest of several with the same words', withList(open('b'), open('a'), open('c'), open('b')), 0],
+    ['is the later of two that are as near', withList(open('b'), open('a'), open('b')), 2],
+    ['is nowhere once its words are gone', withList(open('a'), open('c')), null],
+  ];
+  for (const [what, task, place] of cases) {
+    it(what, () => assert.equal(findMiniTask(task, 'b', 1), place));
+  }
+});
+
+describe('putBackMiniTask', () => {
+  it('undoes a removal, remarks included', () => {
+    const task = withList(open('a'), { ...done('b'), remarks: ['  in the drawer'] }, open('c'));
+    const removed = removeMiniTask(task, 1);
+    assert.deepEqual(putBackMiniTask(removed, 1, { ...done('b'), remarks: ['  in the drawer'] }), task);
+  });
+
+  it('puts it last when the list has become shorter', () => {
+    assert.deepEqual(words(putBackMiniTask(withList(open('a')), 5, open('b'))), ['a', 'b']);
   });
 });
 

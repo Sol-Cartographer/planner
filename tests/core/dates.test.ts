@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { addDays, daysBetween, parseDay, shortDate, toDay } from '../../src/core/dates.ts';
+import { addDays, daysBetween, minuteAt, parseDay, shortDate, toDay, whenWords } from '../../src/core/dates.ts';
 
 // A zone with daylight saving, so the tests below cross real clock changes
 // (2026: forward on 8 March, back on 1 November) wherever they are run.
@@ -122,4 +122,27 @@ describe('shortDate', () => {
   it('shows a day it cannot read as it was written', () => {
     assert.equal(shortDate('soon'), 'soon');
   });
+});
+
+describe('minuteAt', () => {
+  it('counts from midnight by the clock on the wall', () => {
+    assert.equal(minuteAt(new Date(2026, 11, 22, 0, 0)), 0);
+    assert.equal(minuteAt(new Date(2026, 11, 22, 14, 5, 59)), 14 * 60 + 5);
+  });
+
+  it('goes by the clock also on a day that lost an hour', () => {
+    assert.equal(minuteAt(new Date(2026, 2, 8, 9, 0)), 9 * 60);
+  });
+});
+
+describe('whenWords', () => {
+  const cases: [string, string][] = [
+    ['2026-12-22', 'today'],
+    ['2026-12-23', 'tomorrow'],
+    ['2026-12-26', 'on Saturday 26 Dec'],
+    ['2027-01-01', 'on Friday 1 Jan'],
+  ];
+  for (const [day, words] of cases) {
+    it(`says ${words}`, () => assert.equal(whenWords(day, '2026-12-22'), words));
+  }
 });

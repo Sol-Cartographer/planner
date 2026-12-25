@@ -1,0 +1,180 @@
+/** What the screens draw, and what the session needs from the app it runs inside. */
+
+import type { AiProvider } from '../ai/provider.ts';
+import { minuteAt, toDay } from '../core/dates.ts';
+import type { TidyConsent, TidyOffer } from '../core/tidy.ts';
+import type { TimerKind } from '../core/timer.ts';
+import { DEFAULT_PROGRESS } from '../core/types.ts';
+import type { Appointment, Block, Day, Outside, Progress, Reward, RunCard, Task } from '../core/types.ts';
+import type { Look } from '../settings.ts';
+
+export type Mode = 'calm' | 'day' | 'full';
+
+/**
+ * Where the card on screen is: waiting, being worked on, just won, or `asked`, when its timer was
+ * found long ended with nobody watching.
+ */
+export type Phase = 'card' | 'running' | 'won' | 'asked';
+
+/** The sheets about one task, which need not be the card on screen. */
+export type SubjectSheet = 'edit' | 'minis' | 'plan';
+export type PlainSheet = 'stuck' | 'capture' | 'look';
+export type Sheet = PlainSheet | SubjectSheet | 'block' | 'gap';
+
+export interface Timer {
+  total: number;
+  left: number;
+  kind: TimerKind;
+}
+
+/** What the screens need to ask "Did you get to it?". */
+export interface Asked {
+  kind: TimerKind;
+  /** When the start was, as far as it is kind to say. */
+  line: string;
+}
+
+/** A free stretch of a day, in minutes from midnight. */
+export interface Gap {
+  day: Day;
+  start: number;
+  end: number;
+}
+
+export interface SessionState {
+  ready: boolean;
+  today: Day;
+  /** The minute of the day it is now. Everything drawn against the clock reads this. */
+  minute: number;
+  mode: Mode;
+  phase: Phase;
+  sheet: Sheet | null;
+  /** The task the edit, minis or plan sheet is about. */
+  subject: string | null;
+  /** The block the block sheet is about. */
+  blockOpen: Block | null;
+  /** The free time the gap sheet is about. */
+  gap: Gap | null;
+  look: Look;
+  tasks: Task[];
+  tray: string[];
+  /** The person's own appointments for `CALENDAR_DAYS` days from today. Every reader picks its day. */
+  appointments: Appointment[];
+  /** Time set aside for tasks, the same days. */
+  blocks: Block[];
+  /** What the connected calendars hold, the same days; empty until read. */
+  outside: Outside;
+  /** How many connected calendars could not be read. */
+  unreadCalendars: number;
+  /** The day the Day screen shows; today after every opening. */
+  dayShown: Day;
+  /** One line on the Day screen about what was just done there; empty when there is nothing to say. */
+  dayLine: string;
+  progress: Progress;
+  /** Today's cards. Fixed once built, so the count on screen does not shift under the person. */
+  run: RunCard[];
+  /** Index of the card on screen; equal to `run.length` when the run is complete. */
+  position: number;
+  timer: Timer | null;
+  /** Set exactly while `phase` is `asked`. */
+  asked: Asked | null;
+  /** The short line above the title. */
+  status: string;
+  /** What the last win paid. */
+  reward: Reward | null;
+  /** True while the assistant is turning the tray into tasks. */
+  sorting: boolean;
+  /** A problem worth telling, in plain words. */
+  problem: string | null;
+  /** True while the status line still announces a "Not today" that can be taken back. */
+  canUndo: boolean;
+  /** What was just taken away and can be put back, in words; null when there is nothing. */
+  undoLine: string | null;
+  /** The tidy question to put to the person, or null when there is nothing to ask. */
+  tidyOffer: TidyOffer | null;
+  /** True from a successful "Yes, tidy" until the person does anything else. */
+  tidied: boolean;
+}
+
+/** What the session needs from the app it runs inside (Obsidian, or the browser preview). */
+export interface Host {
+  now(): Date;
+  notify(title: string, body: string): void;
+  openTask(id: string): void;
+  /** Opens any note by its vault path, used for the note a task was sent from. */
+  openNote(path: string): void;
+  saveLook(look: Look): void;
+  /** The configured language model, or null when none is set up. */
+  assistant(): AiProvider | null;
+  /** Told once a timer has begun and been saved, so that something outside the app can ring at its end. */
+  timerStarted(seconds: number): void;
+  /** What the connected calendars hold on these days. Never rejects. */
+  outside(from: Day, to: Day): Promise<{ outside: Outside; unread: number }>;
+  calendarConnected(): boolean;
+  /** Takes the person to where a calendar is connected. */
+  connectCalendar(): void;
+  /** The part of a day that may be planned, as `HH:MM`. */
+  planHours(): { from: string; until: string };
+  /** The plugin's version; "Not now" to the tidy question is remembered against it. */
+  version(): string;
+  tidyConsent(): TidyConsent;
+  saveTidyConsent(consent: TidyConsent): void;
+}
+
+/** The lines above the title. */
+export const STATUS = {
+  first: 'One small beginning',
+  returning: 'Welcome back',
+  planned: 'Planned for now',
+  next: 'Next up',
+  another: 'Another one',
+  smaller: 'Made smaller',
+  firstCard: 'Your first card',
+  onlyOne: 'Nothing else is waiting',
+  putAway: 'Back tomorrow',
+  savedToday: 'Saved. It is in today’s run.',
+  finished: 'Finished. That one is done.',
+  kept: 'Kept for later',
+  edited: 'Card changed',
+  notYet: 'Ready when you are',
+  letGo: 'Let go',
+  gone: 'That note is gone, so its card went too.',
+} as const;
+
+/** The state before anything has been read. */
+export function unopened(look: Look, now: Date): SessionState {
+  const today = toDay(now);
+  return {
+    ready: false,
+    today,
+    minute: minuteAt(now),
+    mode: 'calm',
+    phase: 'card',
+    sheet: null,
+    subject: null,
+    blockOpen: null,
+    gap: null,
+    look,
+    tasks: [],
+    tray: [],
+    appointments: [],
+    blocks: [],
+    outside: { appointments: [], allDay: [] },
+    unreadCalendars: 0,
+    dayShown: today,
+    dayLine: '',
+    progress: DEFAULT_PROGRESS,
+    run: [],
+    position: 0,
+    timer: null,
+    asked: null,
+    status: STATUS.first,
+    reward: null,
+    sorting: false,
+    problem: null,
+    canUndo: false,
+    undoLine: null,
+    tidyOffer: null,
+    tidied: false,
+  };
+}

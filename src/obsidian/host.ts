@@ -6,8 +6,9 @@ import { handoffAddress } from '../core/handoff.ts';
 import type { TidyConsent } from '../core/tidy.ts';
 import type { AiProvider, PostJson } from '../ai/provider.ts';
 import type { Look, Settings } from '../settings.ts';
-import type { VaultStore } from '../store/vault.ts';
+import type { NoteStore } from '../store/notes.ts';
 import type { Host } from '../ui/session.ts';
+import type { VaultFiles } from './vaultfiles.ts';
 
 /** How long an in-app notice stays up. */
 const NOTICE_MS = 8000;
@@ -50,13 +51,20 @@ export interface HostContext {
   saveTidyConsent: (consent: TidyConsent) => void;
 }
 
+/** Opens the file and not a link to it, because Obsidian makes a new note for a link that leads nowhere. */
+async function openTaskNote(app: App, store: NoteStore, files: VaultFiles, id: string): Promise<void> {
+  const path = await store.pathOf(id);
+  const file = path === null ? null : app.vault.getFileByPath(files.fullPath(path));
+  if (file !== null) await app.workspace.getLeaf('tab').openFile(file);
+}
+
 /** What a Focus session needs from Obsidian. */
-export function createHost(app: App, store: VaultStore, context: HostContext): Host {
+export function createHost(app: App, store: NoteStore, files: VaultFiles, context: HostContext): Host {
   const { settings } = context;
   return {
     now: () => new Date(),
     notify,
-    openTask: (id) => void app.workspace.openLinkText(store.taskPath(id), '', 'tab'),
+    openTask: (id) => void openTaskNote(app, store, files, id),
     openNote: (path) => void app.workspace.openLinkText(path, '', 'tab'),
     saveLook: context.saveLook,
     assistant: (): AiProvider | null => createProvider(settings().ai, postJson),
@@ -65,6 +73,10 @@ export function createHost(app: App, store: VaultStore, context: HostContext): H
       const address = handoffAddress(settings().shortcut, Platform.isMobile, seconds);
       if (address !== null) window.open(address);
     },
+    outside: async () => ({ outside: { appointments: [], allDay: [] }, unread: 0 }),
+    calendarConnected: () => false,
+    connectCalendar: () => undefined,
+    planHours: () => ({ from: settings().dayStart, until: settings().hardStop }),
     version: () => context.version,
     tidyConsent: () => settings().tidy,
     saveTidyConsent: context.saveTidyConsent,

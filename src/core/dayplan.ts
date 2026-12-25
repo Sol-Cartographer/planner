@@ -34,6 +34,9 @@ export const ASSUMED_APPOINTMENT_MINUTES = 30;
 
 export const MINUTES_PER_DAY = 24 * 60;
 
+/** How many days can be looked at and planned, today included. */
+export const CALENDAR_DAYS = 14;
+
 const MINUTES_PER_HOUR = 60;
 const FULL_HOURS = Array.from({ length: 24 }, (_, hour) => hour * MINUTES_PER_HOUR);
 

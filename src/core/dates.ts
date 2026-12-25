@@ -25,6 +25,8 @@ const MONTH_NAMES = [
   'Dec',
 ];
 
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
 /** A day as people write it by hand: four-digit year, then month and date with or without a leading zero. */
 const WRITTEN_DAY = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 
@@ -47,6 +49,11 @@ function localNoon(day: Day, daysLater = 0): Date {
  */
 export function toDay(date: Date): Day {
   return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
+}
+
+/** The minute of the day at a moment, by the clock on the wall. */
+export function minuteAt(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes();
 }
 
 /**
@@ -88,4 +95,12 @@ export function shortDate(day: Day): string {
   const date = localNoon(day);
   const monthName = MONTH_NAMES[date.getMonth()];
   return monthName === undefined ? day : `${date.getDate()} ${monthName}`;
+}
+
+/** A day as one says it after a time or a verb: `today`, `tomorrow`, `on Saturday 26 Dec`. */
+export function whenWords(day: Day, today: Day): string {
+  const days = daysBetween(today, day);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return `on ${WEEKDAY_NAMES[localNoon(day).getDay()]} ${shortDate(day)}`;
 }

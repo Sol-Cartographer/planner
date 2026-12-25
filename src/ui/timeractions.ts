@@ -1,0 +1,183 @@
+/** The timer on the card, from Start to the win screen, and "Did you get to it?" when nobody watched it end. */
+
+import { payWin, rewardForKeepingGoing, rewardForStart } from '../core/rewards.ts';
+import { runLedBy } from '../core/run.ts';
+import { startTask, withWinAnswers } from '../core/tasks.ts';
+import { KEEP_GOING_SECONDS, askedLine, newSavedTimer, secondsLeft, timerStanding } from '../core/timer.ts';
+import type { SavedTimer, TimerKind } from '../core/timer.ts';
+import type { Reward, Task } from '../core/types.ts';
+import { SessionCore } from './sessioncore.ts';
+import { STATUS } from './sessionstate.ts';
+
+const TICK_MS = 1000;
+
+export abstract class TimerActions extends SessionCore {
+  /** The timer that runs or is asked about. Its saved copy is the ticket for the reward, which is paid only when it ends in a win. */
+  private current: SavedTimer | null = null;
+  /** Settles once that copy is written, so that it is never looked for too early. */
+  private written: Promise<void> = Promise.resolve();
+  private interval: ReturnType<typeof setInterval> | null = null;
+
+  /** Starts the card's timer, which runs whatever becomes of the note. */
+  start(): void {
+    const { card } = this;
+    // A fresh start would throw away the reward of a timer that runs or is asked about.
+    if (!card || this.state.phase !== 'card') return;
+    const { today, look } = this.state;
+    const waited = Math.round((this.host.now().getTime() - this.cardShownAt) / 1000);
+    this.log(`started “${card.task.title}” after ${waited}s · layout ${look.layout}`);
+
+    const reward = rewardForStart(card.task, today);
+    const saving = this.changeTask(card.task.id, (task) => startTask(task, today));
+    const { session } = this.beginTimer(card.task.id, 'start', card.seconds, reward);
+    void saving.then((changed) => {
+      // The note may know of a start on another device today, which was paid there.
+      const owed = changed ? rewardForStart(changed.before, today) : reward;
+      if (owed?.reason !== reward?.reason && this.current?.session === session) this.rewriteTimer({ reward: owed });
+    });
+  }
+
+  /** From the win screen: a longer timer on the same card. What the screen collected is saved first, because the screen is about to go. */
+  keepGoing(felt: number | null = null, pickUp = ''): Promise<void> {
+    return this.withCard(async ({ task: { id } }) => {
+      const { phase, today } = this.state;
+      if (phase !== 'won') return;
+      const changed = await this.changeTask(id, (task) => startTask(withWinAnswers(task, felt, pickUp), today));
+      if (!changed) return;
+      this.log(`kept going on “${changed.after.title}”`);
+      this.beginTimer(id, 'keep-going', KEEP_GOING_SECONDS, rewardForKeepingGoing());
+    });
+  }
+
+  /** Counts down from the clock on the wall, so that a sleeping phone cannot stretch the timer. */
+  tick(): void {
+    const { current } = this;
+    const { timer } = this.state;
+    if (!timer || !current) return;
+    const now = this.host.now();
+    const standing = timerStanding(current, now);
+    if (standing === 'running') {
+      const left = secondsLeft(current, now);
+      if (left !== timer.left) this.set({ timer: { ...timer, left } });
+    } else if (standing === 'ended') {
+      this.host.notify('Time is up', `${this.card?.task.title ?? 'Focus'}. Stopping here counts.`);
+      void this.win('ran to zero');
+    } else {
+      this.stopTicking();
+      this.set({ phase: 'asked', timer: null, asked: { kind: current.kind, line: askedLine(current, now) } });
+    }
+  }
+
+  /** "I did it". When the step is a mini task that ticks it too, so that it need not be said twice. */
+  async didIt(): Promise<void> {
+    const { card } = this;
+    if (!card || this.state.phase !== 'running') return;
+    await this.win('did the step');
+    if (card.miniIndex !== null) await this.minis.tick(card.task.id, card.miniIndex, true, card.step);
+  }
+
+  /** Yes to "Did you get to it?": paid as if it had been seen to zero. */
+  async gotToIt(): Promise<void> {
+    if (this.state.phase === 'asked') await this.win('got to it');
+  }
+
+  /** No to "Did you get to it?": the card waits again, and nothing is said about it. */
+  async notYet(): Promise<void> {
+    if (this.state.phase !== 'asked') return;
+    await this.abandonTimer();
+    this.set({ phase: 'card', asked: null, status: STATUS.notYet });
+  }
+
+  /** Picks up a timer kept by an earlier opening or another device. The clock decides the rest: running, just ended or long ended. */
+  protected resume(saved: SavedTimer, task: Task): void {
+    this.current = saved;
+    this.set({
+      run: runLedBy(this.state.run, task),
+      position: 0,
+      phase: 'running',
+      timer: { total: saved.seconds, left: secondsLeft(saved, this.host.now()), kind: saved.kind },
+    });
+    this.startTicking();
+    this.tick();
+  }
+
+  protected async abandonTimer(): Promise<void> {
+    this.stopTicking();
+    await this.takeReward();
+  }
+
+  protected stopTicking(): void {
+    if (this.interval !== null) clearInterval(this.interval);
+    this.interval = null;
+  }
+
+  /** The timer goes with its task when that gets another id. */
+  protected retargetTimer(from: string, to: string): void {
+    if (this.current?.task === from) this.rewriteTimer({ task: to });
+  }
+
+  private beginTimer(task: string, kind: TimerKind, seconds: number, reward: Reward | null): SavedTimer {
+    const timer = newSavedTimer(task, kind, this.host.now(), seconds, reward);
+    this.current = timer;
+    this.written = this.store.saveTimer(timer).catch(() => undefined);
+    // Whatever goes wrong with the ring outside the app, the timer here runs on.
+    void this.written.then(() => this.host.timerStarted(seconds)).catch(() => undefined);
+    this.set({ phase: 'running', sheet: null, reward: null, timer: { total: seconds, left: seconds, kind } });
+    this.startTicking();
+    return timer;
+  }
+
+  private startTicking(): void {
+    this.stopTicking();
+    this.interval = setInterval(() => this.tick(), TICK_MS);
+  }
+
+  /** Changes the timer in progress, here and in its note, unless another one has taken its place there. */
+  private rewriteTimer(change: Partial<SavedTimer>): void {
+    const { current } = this;
+    if (!current) return;
+    const changed = { ...current, ...change };
+    this.current = changed;
+    const rewrite = async () => {
+      const saved = await this.store.loadTimer();
+      if (saved?.session === changed.session) await this.store.saveTimer(changed);
+    };
+    this.written = this.written.then(rewrite).catch(() => undefined);
+  }
+
+  /** Pays for the start and shows the win screen. Stopping at zero is as much a win as stopping early. */
+  private win(how: string): Promise<void> {
+    return this.withCard(async ({ task: { id, title } }) => {
+      this.stopTicking();
+      const forStart = await this.takeReward();
+      let reward: Reward | null = null;
+      const paid = await this.changeProgress((progress) => {
+        const win = payWin(progress, forStart);
+        reward = win.reward;
+        return win.progress;
+      });
+      this.log(`${how} · “${title}”`);
+      if (this.card?.task.id === id) this.set({ phase: 'won', timer: null, asked: null, reward: paid ? reward : null });
+    });
+  }
+
+  /**
+   * Takes the reward of the timer in progress, once: its ticket goes as it is taken, so no other view
+   * or device can take it again. With the ticket already gone, nothing is owed here.
+   */
+  private async takeReward(): Promise<Reward | null> {
+    const { current } = this;
+    this.current = null;
+    if (!current) return null;
+    await this.written;
+    try {
+      const saved = await this.store.loadTimer();
+      if (saved?.session !== current.session) return null;
+      await this.store.clearTimer();
+      return saved.reward;
+    } catch {
+      // The ticket is still there, and is asked about at the next opening.
+      return null;
+    }
+  }
+}

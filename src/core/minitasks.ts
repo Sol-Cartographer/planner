@@ -42,6 +42,20 @@ export function nextMiniTask(task: Task): { index: number; text: string } | null
   return next === undefined ? null : { index, text: next.text };
 }
 
+/**
+ * Where the mini task is now that had these words at this place on an older list: still there, or
+ * else the nearest with the same words, the later of two, since lists are added to more than they
+ * are taken from. Null when no line has these words any more.
+ */
+export function findMiniTask(task: Task, words: string, index: number): number | null {
+  let nearest: number | null = null;
+  task.miniTasks.forEach(({ text }, place) => {
+    if (text !== words) return;
+    if (nearest === null || Math.abs(place - index) <= Math.abs(nearest - index)) nearest = place;
+  });
+  return nearest;
+}
+
 /** How far along the list is; null for a task without mini tasks. */
 export function miniProgress(task: Task): { done: number; total: number } | null {
   const total = task.miniTasks.length;
@@ -95,6 +109,11 @@ export function renameMiniTask(task: Task, index: number, text: string): Task {
 export function removeMiniTask(task: Task, index: number): Task {
   if (task.miniTasks[index] === undefined) return task;
   return { ...task, miniTasks: task.miniTasks.filter((_, place) => place !== index) };
+}
+
+/** Puts back one that was taken off, at its old place, or last when the list has become shorter. */
+export function putBackMiniTask(task: Task, index: number, mini: MiniTask): Task {
+  return { ...task, miniTasks: [...task.miniTasks.slice(0, index), mini, ...task.miniTasks.slice(index)] };
 }
 
 /** Moves one place up (-1) or down (1); at the end of the list nothing changes. */

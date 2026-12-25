@@ -7,6 +7,7 @@ import {
   applyReward,
   openDay,
   payComeback,
+  payWin,
   rewardForFinish,
   rewardForKeepingGoing,
   rewardForStart,
@@ -183,6 +184,26 @@ describe('payComeback', () => {
   it('pays nothing when nothing is owed', () => {
     const progress = makeProgress({ timber: 3 });
     assert.deepEqual(payComeback(progress), { progress, reward: null });
+  });
+});
+
+describe('payWin', () => {
+  const forStart = { timber: 1, stone: 1, reason: 'For facing it' };
+
+  it('pays the start and the comeback together, and says both', () => {
+    const { progress, reward } = payWin(makeProgress({ timber: 3, comebackPaid: false }), forStart);
+    assert.deepEqual(reward, { timber: 3, stone: 1, reason: 'For facing it · For coming back' });
+    assert.deepEqual(progress, makeProgress({ timber: 6, stone: 1, comebackPaid: true }));
+  });
+
+  it('pays either one alone', () => {
+    assert.deepEqual(payWin(makeProgress(), forStart).reward, forStart);
+    assert.deepEqual(payWin(makeProgress({ comebackPaid: false }), null).reward, COMEBACK_REWARD);
+  });
+
+  it('pays nothing when neither is owed', () => {
+    const progress = makeProgress({ timber: 3 });
+    assert.deepEqual(payWin(progress, null), { progress, reward: null });
   });
 });
 

@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 
-import { workMinutes } from '../core/tasks.ts';
 import type { Task } from '../core/types.ts';
 import { BottomSheet } from './parts.tsx';
 import type { TaskEdit } from './session.ts';
@@ -10,15 +9,25 @@ import type { TaskEdit } from './session.ts';
  * date and estimate. A wrong or daunting first step should be easier to
  * change than the card is to abandon.
  */
-export function EditSheet({ task, onSave, onClose }: { task: Task; onSave: (edit: TaskEdit) => void; onClose: () => void }) {
-  const [title, setTitle] = useState(task.title);
-  const [step, setStep] = useState(task.step);
-  const [due, setDue] = useState(task.due ?? '');
-  const [minutes, setMinutes] = useState(String(workMinutes(task)));
+export function EditSheet({
+  task,
+  onSave,
+  onClose,
+}: {
+  task: Task;
+  onSave: (shown: Task, changes: TaskEdit) => void;
+  onClose: () => void;
+}) {
+  // The task as the sheet opened with it. Its note can change meanwhile, and only what differs from this is saved.
+  const [shown] = useState(task);
+  const [title, setTitle] = useState(shown.title);
+  const [step, setStep] = useState(shown.step);
+  const [due, setDue] = useState(shown.due ?? '');
+  const [minutes, setMinutes] = useState(String(shown.minutes ?? ''));
 
   const submit = (event: Event) => {
     event.preventDefault();
-    onSave({ title, step, due, minutes: Number(minutes) });
+    onSave(shown, { title, step, due, minutes: minutes === '' ? null : Number(minutes), urgency: shown.urgency });
   };
 
   return (

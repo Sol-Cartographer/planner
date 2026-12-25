@@ -9,10 +9,11 @@ import { FOCUS_ACTION, thoughtFromAddress } from './core/handoff.ts';
 import { createHost, notify } from './obsidian/host.ts';
 import { FocusSettingTab } from './obsidian/settingstab.ts';
 import type { SettingsOwner } from './obsidian/settingstab.ts';
+import { VaultFiles } from './obsidian/vaultfiles.ts';
 import { FocusView, VIEW_TYPE } from './obsidian/view.ts';
 import { withDefaults } from './settings.ts';
 import type { Settings } from './settings.ts';
-import { VaultStore } from './store/vault.ts';
+import { NoteStore } from './store/notes.ts';
 
 /** How often to look for a reminder that has come due. */
 const ALERT_CHECK_MS = 30_000;
@@ -23,20 +24,21 @@ const ALREADY_TIDY = 'The Focus folder is already tidy.';
 /**
  * Focus for Obsidian.
  *
- * This file only connects things: the vault-backed store, the view, the
+ * This file only connects things: the notes in the vault, the view, the
  * settings page, the commands, the `obsidian://focus` address and the reminder check. The planner itself
  * lives in `core/` (rules) and `ui/` (screens) and knows nothing of Obsidian.
  */
 export default class FocusPlugin extends Plugin implements SettingsOwner {
   /** Named `config` because Obsidian's Plugin class has its own `settings` member. */
   config: Settings = withDefaults(null);
-  private store!: VaultStore;
+  private store!: NoteStore;
   private readonly alertsSent = new Set<string>();
 
   override async onload(): Promise<void> {
     this.config = withDefaults((await this.loadData()) as Partial<Settings> | null);
-    this.store = new VaultStore(this.app, () => this.config.folder);
-    const host = createHost(this.app, this.store, {
+    const files = new VaultFiles(this.app, () => this.config.folder);
+    this.store = new NoteStore(files);
+    const host = createHost(this.app, this.store, files, {
       settings: () => this.config,
       version: this.manifest.version,
       saveLook: (look) => void this.updateSettings((settings) => (settings.look = look)),

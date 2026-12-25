@@ -8,7 +8,7 @@ import type { Day, Reward, RunCard, Structure, Task } from '../../core/types.ts'
 import { durationText } from '../format.ts';
 import { CaptureInPlace, ExpectedScale, FeelingScale, OfferedKey, SecondaryActions, StuckOptions, WinPanel } from '../parts.tsx';
 import { Brand, noteName } from './Face.tsx';
-import { emptyMessage } from './model.ts';
+import { appointmentsToday, emptyMessage } from './model.ts';
 import type { AskedView, CalmModel } from './model.ts';
 
 const SECONDS_PER_MINUTE = 60;
@@ -107,11 +107,11 @@ function DayBar({ model }: { model: CalmModel }) {
   const [open, setOpen] = useState(false);
   const [time, setTime] = useState('');
   const [title, setTitle] = useState('');
-  const appointments = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
+  const appointments = appointmentsToday(state);
 
   const add = async (event: Event) => {
     event.preventDefault();
-    if (await session.addAppointment(time, title)) {
+    if (await session.day.addAppointment({ day: state.today, time, title, minutes: null })) {
       setTime('');
       setTitle('');
     }
@@ -284,7 +284,7 @@ function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
           </button>
         </h1>
         {state.phase !== 'running' && (
-          <button type="button" class="sill__pencil" aria-label="Edit this card" onClick={() => session.openSheet('edit')}>
+          <button type="button" class="sill__pencil" aria-label="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
             </svg>

@@ -10,15 +10,21 @@ import {
   cleanMinutes,
   cleanRating,
   deferTask,
+  editTask,
   finishTask,
   newTask,
   putAway,
   rateExpected,
   rateFelt,
   receiveWaiting,
+  sameTask,
   startTask,
+  undoPutOff,
+  withWinAnswers,
   workMinutes,
 } from '../../src/core/tasks.ts';
+import type { TaskEdit } from '../../src/core/tasks.ts';
+import type { Task } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
 const TOMORROW = '2026-12-16';
@@ -262,4 +268,88 @@ describe('every change', () => {
     for (const result of changed) assert.notEqual(result, task);
     assert.deepEqual(task, before);
   });
+});
+
+describe('undoPutOff', () => {
+  it('puts back what “Not today” changed, and keeps what was written since', () => {
+    const before = makeTask({ deferrals: 1, lastDeferred: '2026-12-10' });
+    const putOff = putAway(deferTask(before, TODAY), TODAY);
+    assert.deepEqual(undoPutOff({ ...putOff, pickUp: 'Page two.' }, before), { ...before, pickUp: 'Page two.' });
+  });
+});
+
+describe('withWinAnswers', () => {
+  it('takes the feeling and the line for next time', () => {
+    const answered = withWinAnswers(makeTask(), 4, ' Page two. ');
+    assert.equal(answered.felt, 4);
+    assert.equal(answered.pickUp, 'Page two.');
+  });
+
+  it('keeps what the note says where nothing was answered', () => {
+    const task = makeTask({ felt: 6, pickUp: 'Page one.' });
+    assert.deepEqual(withWinAnswers(task, null, '  '), task);
+  });
+});
+
+describe('editTask', () => {
+  const shown = makeTask({ title: 'Tax upload', step: 'Open the file.', due: '2026-12-20', minutes: 40, urgency: 6 });
+  /** The sheet as it opened, with some fields filled in differently. */
+  const sheet = (changes: Partial<TaskEdit> = {}): TaskEdit => ({
+    title: 'Tax upload',
+    step: 'Open the file.',
+    due: '2026-12-20',
+    minutes: 40,
+    urgency: 6,
+    ...changes,
+  });
+
+  const changes: [string, Partial<TaskEdit>, Partial<Task>][] = [
+    ['a title', { title: ' Send the taxes ' }, { title: 'Send the taxes' }],
+    ['a first step', { step: 'Find the letter.' }, { step: 'Find the letter.' }],
+    ['a due date', { due: '2026-12-5' }, { due: '2026-12-05' }],
+    ['no due date', { due: '' }, { due: null }],
+    ['a length, brought into range', { minutes: 2 }, { minutes: MIN_MINUTES }],
+    ['no length', { minutes: null }, { minutes: null }],
+    ['a rating', { urgency: 9 }, { urgency: 9 }],
+    ['no rating', { urgency: null }, { urgency: null }],
+  ];
+  for (const [what, change, result] of changes) {
+    it(`takes ${what} from the sheet`, () => {
+      assert.deepEqual(editTask(shown, shown, sheet(change)), { ...shown, ...result });
+    });
+  }
+
+  it('keeps the title, the step and the date when they come back blank or unreadable', () => {
+    assert.equal(editTask(shown, shown, sheet({ title: ' ', step: '', due: '2026-02-30' })), shown);
+  });
+
+  it('leaves every field the person did not touch as the note has it by now', () => {
+    const now = { ...shown, step: 'Find the letter.', due: '2026-12-18', minutes: 90, urgency: 9, pickUp: 'Page two.' };
+    assert.deepEqual(editTask(now, shown, sheet({ title: 'Send the taxes' })), { ...now, title: 'Send the taxes' });
+  });
+
+  it('gives the very same task back when nothing was changed', () => {
+    const now = { ...shown, due: null };
+    assert.equal(editTask(now, shown, sheet()), now);
+  });
+});
+
+describe('sameTask', () => {
+  const task = makeTask({ miniTasks: [{ text: 'Find the bag', done: false, remarks: ['  the red one'] }] });
+
+  it('is true for a copy, also when a list without remarks says so in another way', () => {
+    assert.equal(sameTask(task, structuredClone(task)), true);
+    const plain = makeTask({ miniTasks: [{ text: 'a', done: false }] });
+    assert.equal(sameTask(plain, makeTask({ miniTasks: [{ done: false, text: 'a', remarks: [] }] })), true);
+  });
+
+  const differences: [string, Partial<Task>][] = [
+    ['a field', { due: TODAY }],
+    ['a tick', { miniTasks: [{ text: 'Find the bag', done: true, remarks: ['  the red one'] }] }],
+    ['a remark', { miniTasks: [{ text: 'Find the bag', done: false, remarks: ['  the blue one'] }] }],
+    ['a mini task more', { miniTasks: [...task.miniTasks, { text: 'Fold the shirts', done: false }] }],
+  ];
+  for (const [what, change] of differences) {
+    it(`is false once ${what} differs`, () => assert.equal(sameTask(task, { ...task, ...change }), false));
+  }
 });

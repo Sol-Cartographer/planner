@@ -7,11 +7,16 @@ import {
   FIRST_TIMER_SECONDS,
   LOOK_ONLY_SECONDS,
   RUN_SIZE,
+  broughtUp,
   buildRun,
   runLedBy,
   toCard,
+  toppedUp,
+  withTask,
+  withoutCard,
+  withoutIdleCards,
 } from '../../src/core/run.ts';
-import type { RunCard } from '../../src/core/types.ts';
+import type { RunCard, Task } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
 /** The run as "role:id" pairs, which is all most tests need to compare. */
@@ -202,5 +207,104 @@ describe('runLedBy', () => {
   it('leaves the given run as it was', () => {
     runLedBy(run, main);
     assert.deepEqual(outline(run), ['warmUp:quick', 'main:main']);
+  });
+});
+
+describe('withTask', () => {
+  const packing = makeTask({ step: 'Open the suitcase.', miniTasks: PACKING });
+  /** The card as "I'm stuck" leaves it. */
+  const smaller = { ...toCard(packing, 'main'), step: 'Touch the suitcase.', miniIndex: null, seconds: LOOK_ONLY_SECONDS };
+
+  it('takes the newest copy of the task, and with it whether it is dreaded', () => {
+    const task = makeTask({ title: 'Pack the bag', flaggedDread: true });
+    const card = withTask(toCard(makeTask(), 'main'), task);
+    assert.equal(card.task, task);
+    assert.equal(card.dreaded, true);
+  });
+
+  const notSteps: [string, Partial<Task>][] = [
+    ['its title', { title: 'Pack the bag' }],
+    ['its due date', { due: TODAY }],
+    ['a start', { starts: 1, lastStarted: TODAY }],
+    ['a remark under a mini task', { miniTasks: PACKING.map((mini) => ({ ...mini, remarks: ['  the blue ones'] })) }],
+  ];
+  for (const [what, change] of notSteps) {
+    it(`keeps a step that was made smaller through a change to ${what}`, () => {
+      assert.equal(withTask(smaller, { ...packing, ...change }).step, 'Touch the suitcase.');
+    });
+  }
+
+  it('shows the next mini task once the one on the card is ticked', () => {
+    const miniTasks = PACKING.map((mini, index) => (index === 1 ? { ...mini, done: true } : mini));
+    const card = withTask(toCard(packing, 'main'), { ...packing, miniTasks });
+    assert.equal(card.step, 'Weigh the bag');
+    assert.equal(card.miniIndex, 2);
+  });
+
+  it('shows the task’s own first step when that was rewritten', () => {
+    const card = withTask(toCard(makeTask({ step: 'Open the form.' }), 'main'), makeTask({ step: 'Find the form.' }));
+    assert.equal(card.step, 'Find the form.');
+  });
+
+  it('leaves a look a look when its timer starts', () => {
+    const dreaded = makeTask({ step: 'Open the form.', flaggedDread: true });
+    const card = withTask(toCard(dreaded, 'main'), { ...dreaded, starts: 1, lastStarted: TODAY });
+    assert.equal(card.step, 'Only look. Open the form.');
+    assert.equal(card.seconds, LOOK_ONLY_SECONDS);
+  });
+
+  it('never changes the length of the timer, also when the steps change', () => {
+    assert.equal(withTask(smaller, makeTask({ step: 'Find the form.' })).seconds, LOOK_ONLY_SECONDS);
+  });
+});
+
+describe('toppedUp', () => {
+  it('adds the most pressing tasks that are not in the run, up to the size of the day', () => {
+    const run = [toCard(fourth, 'main')];
+    const topped = toppedUp(run, [first, second, third, fourth], 'strong', TODAY);
+    assert.deepEqual(outline(topped), ['main:fourth', 'bonus:first', 'bonus:second']);
+  });
+
+  it('takes nothing out of a run that is longer than the day', () => {
+    const run = [toCard(first, 'main'), toCard(second, 'bonus')];
+    assert.deepEqual(outline(toppedUp(run, [first, second, third], 'low', TODAY)), ['main:first', 'bonus:second']);
+  });
+
+  it('builds the run when there is none', () => {
+    assert.deepEqual(toppedUp([], [first, second], 'normal', TODAY), buildRun([first, second], 'normal', TODAY));
+  });
+});
+
+describe('a card brought onto the screen, or taken out', () => {
+  const run = [toCard(first, 'warmUp'), toCard(second, 'main'), toCard(third, 'bonus')];
+
+  it('moves up, and those it passes stay ahead of it in their order', () => {
+    assert.deepEqual(outline(broughtUp(run, 0, third)), ['bonus:third', 'warmUp:first', 'main:second']);
+  });
+
+  it('leaves the cards already dealt with where they are', () => {
+    assert.deepEqual(outline(broughtUp(run, 1, third)), ['warmUp:first', 'bonus:third', 'main:second']);
+  });
+
+  it('is put in when it is not in the run, and no card is lost', () => {
+    assert.deepEqual(outline(broughtUp(run, 1, fourth)), ['warmUp:first', 'main:fourth', 'main:second', 'bonus:third']);
+  });
+
+  it('comes back as a new card when its task was dealt with before', () => {
+    assert.deepEqual(outline(broughtUp(run, 1, first)), ['warmUp:first', 'main:first', 'main:second', 'bonus:third']);
+  });
+
+  it('goes when it is on screen or still to come, and stays once it was dealt with', () => {
+    assert.deepEqual(outline(withoutCard(run, 1, 'second')), ['warmUp:first', 'bonus:third']);
+    assert.deepEqual(outline(withoutCard(run, 1, 'first')), outline(run));
+  });
+
+  it('goes with the others that cannot be worked on any more', () => {
+    const finished = { ...first, done: TODAY };
+    const putAway = { ...second, reviewOn: addDays(TODAY, 1) };
+    const waiting = { ...third, waitingOn: 'Sam' };
+    const changed = [toCard(finished, 'warmUp'), toCard(putAway, 'main'), toCard(waiting, 'bonus'), toCard(fourth, 'bonus')];
+    assert.deepEqual(outline(withoutIdleCards(changed, 0, TODAY)), ['bonus:fourth']);
+    assert.deepEqual(outline(withoutIdleCards(changed, 1, TODAY)), ['warmUp:first', 'bonus:fourth']);
   });
 });

@@ -78,8 +78,8 @@ export class FocusView extends ItemView {
     this.session?.openSheet('look');
   }
 
-  /** Starts a fresh day if the date has changed while the tab was left open. */
+  /** Keeps up with the clock, and starts a fresh day if the date has changed while the tab was left open. */
   async rollOver(): Promise<void> {
-    await this.session?.rollOver();
+    await this.session?.beat();
   }
 }

@@ -10,7 +10,7 @@ import { ExpectedScale, FeelingScale, OfferedKey, SecondaryActions } from '../pa
 import { IslandScene } from '../scenes.tsx';
 import type { FocusSession, Timer } from '../session.ts';
 import { Brand, noteName } from './Face.tsx';
-import { emptyMessage } from './model.ts';
+import { appointmentsToday, emptyMessage } from './model.ts';
 import type { AskedView, CalmModel } from './model.ts';
 
 /** The brace is drawn in a gutter this wide with a line this heavy, both in CSS pixels. */
@@ -324,7 +324,7 @@ function Context({ model, card }: { model: CalmModel; card: RunCard }) {
           </button>
         </h1>
         {state.phase === 'card' && (
-          <button type="button" class="brace__pencil" aria-label="Edit this card" onClick={() => session.openSheet('edit')}>
+          <button type="button" class="brace__pencil" aria-label="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
             </svg>
@@ -576,9 +576,7 @@ function Fold({ title, count, children }: { title: string; count: number; childr
 /** Today's run with how long each task is and when it is due, then what is on the clock. */
 function Today({ model }: { model: CalmModel }) {
   const { state, session } = model;
-  const appointments = state.appointments
-    .filter((appointment) => appointment.day === state.today)
-    .sort((a, b) => a.time.localeCompare(b.time));
+  const appointments = appointmentsToday(state);
 
   return (
     <Fold title="Today" count={state.run.length}>
@@ -618,7 +616,7 @@ function Today({ model }: { model: CalmModel }) {
         </ul>
       )}
 
-      <AddAppointment session={session} />
+      <AddAppointment session={session} today={state.today} />
     </Fold>
   );
 }
@@ -634,12 +632,12 @@ function lengthAndDue(task: Task): string {
  * was taken. Both are required, so that pressing the key with one of them
  * empty is answered by the browser pointing at it, not by nothing at all.
  */
-function AddAppointment({ session }: { session: FocusSession }) {
+function AddAppointment({ session, today }: { session: FocusSession; today: Day }) {
   const [time, setTime] = useState('');
   const [title, setTitle] = useState('');
   const add = async (event: Event) => {
     event.preventDefault();
-    if (await session.addAppointment(time, title)) {
+    if (await session.day.addAppointment({ day: today, time, title, minutes: null })) {
       setTime('');
       setTitle('');
     }

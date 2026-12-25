@@ -1,0 +1,277 @@
+/** The state of a session, the notes behind it, and the one way to change either. */
+
+import { minuteAt } from '../core/dates.ts';
+import { timeOf } from '../core/dayplan.ts';
+import { plainLogLine } from '../core/logline.ts';
+import { nextNoteText, nextUp } from '../core/next.ts';
+import { toppedUp, withTask, withoutCard, withoutIdleCards } from '../core/run.ts';
+import { sameTask } from '../core/tasks.ts';
+import type { Progress, RunCard, Task } from '../core/types.ts';
+import type { Look } from '../settings.ts';
+import type { Store } from '../store/store.ts';
+import { DayActions } from './dayactions.ts';
+import { MiniActions } from './miniactions.ts';
+import { STATUS, unopened } from './sessionstate.ts';
+import type { Host, SessionState } from './sessionstate.ts';
+
+const CANNOT_SAVE = 'That could not be saved just now. Your notes are as they were.';
+
+/** What a sheet is about goes when the sheet does. */
+const ABOUT_NOTHING = { subject: null, blockOpen: null, gap: null };
+
+/** A task right before a change and right after it, as its note had it. */
+export interface Changed {
+  before: Task;
+  after: Task;
+}
+
+/** Something that was taken away and can be put back. */
+export interface TakenAway {
+  /** What went, in words. */
+  line: string;
+  /** False when it could not be put back just now. */
+  putBack: () => Promise<boolean>;
+  /** Whether the line is still true, so that putting back would still be right. */
+  stands: (state: SessionState) => boolean;
+}
+
+/** What the day's and the mini tasks' actions share with the session they belong to. */
+export interface Inner {
+  store: Store;
+  host: Host;
+  getState(): SessionState;
+  set(patch: Partial<SessionState>): void;
+  changeTask(id: string, change: (task: Task) => Task): Promise<Changed | null>;
+  save<T>(saving: Promise<T>): Promise<T | undefined>;
+  offerUndo(taken: TakenAway): void;
+  log(line: string): void;
+}
+
+export abstract class SessionCore {
+  readonly day: DayActions;
+  readonly minis: MiniActions;
+  protected readonly store: Store;
+  protected readonly host: Host;
+  protected state: SessionState;
+  protected readonly listeners = new Set<() => void>();
+  /** When the card on screen appeared, so the log can say how long Start took. */
+  protected cardShownAt: number;
+  /** For each note with changes on their way: what it will say once they are answered. */
+  private readonly notes = new Map<string, Promise<Task | null>>();
+  /** The tasks whose card has a press that is still being saved. */
+  private readonly pressed = new Set<string>();
+  private taken: TakenAway | null = null;
+  private nextText: string | null = null;
+  private nextSaved: Promise<void> = Promise.resolve();
+
+  constructor(store: Store, host: Host, look: Look) {
+    this.store = store;
+    this.host = host;
+    this.state = unopened(look, host.now());
+    this.cardShownAt = host.now().getTime();
+    const inner: Inner = {
+      store,
+      host,
+      getState: this.getState,
+      set: (patch) => this.set(patch),
+      changeTask: (id, change) => this.changeTask(id, change),
+      save: (saving) => this.save(saving),
+      offerUndo: (taken) => this.offerUndo(taken),
+      log: (line) => this.log(line),
+    };
+    this.day = new DayActions(inner);
+    this.minis = new MiniActions(inner);
+  }
+
+  getState = (): SessionState => this.state;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /** The card on screen, or null when the run is complete or there is nothing to do. */
+  get card(): RunCard | null {
+    return this.state.run[this.state.position] ?? null;
+  }
+
+  /** Puts back what was last taken away. When that cannot be done just now, it is still offered. */
+  async undo(): Promise<void> {
+    const { taken } = this;
+    if (!taken) return;
+    this.set({ undoLine: null });
+    if (!(await taken.putBack())) this.offerUndo(taken);
+  }
+
+  /** Gives up the timer on the card, and the reward for its start with it. */
+  protected abstract abandonTimer(): Promise<void>;
+
+  /** The one way the state changes, so that no action has to remember what hangs on it. */
+  protected set(patch: Partial<SessionState>): void {
+    const was = this.state;
+    const next: SessionState = { ...was, ...(patch.sheet !== undefined && ABOUT_NOTHING), ...patch };
+
+    // The Undo of "Not today" and the word "Tidied" stand until the person does something else.
+    const movesOn = patch.status !== undefined || patch.phase === 'running' || patch.run !== undefined || patch.tasks !== undefined;
+    next.canUndo = patch.canUndo ?? (was.canUndo && !movesOn);
+    next.tidied = patch.tidied ?? (was.tidied && !movesOn);
+
+    if (next.mode !== was.mode) {
+      next.dayLine = '';
+      next.undoLine = null;
+    }
+    if (this.taken && !this.taken.stands(next)) next.undoLine = null;
+    if (next.undoLine === null) this.taken = null;
+
+    // No card leaves while one is being worked, so those finished or put away in their notes meanwhile leave now.
+    const isBackAtRest = next.phase === 'card' && was.phase !== 'card';
+    if (isBackAtRest) next.run = withoutIdleCards(next.run, next.position, next.today);
+    const isAnotherCard = next.run[next.position]?.task.id !== this.card?.task.id;
+    if (isBackAtRest || isAnotherCard) this.cardShownAt = this.host.now().getTime();
+
+    this.state = next;
+    for (const listener of this.listeners) listener();
+    if (next.ready) this.keepNext();
+  }
+
+  protected taskById(id: string): Task | null {
+    return this.state.tasks.find((task) => task.id === id) ?? null;
+  }
+
+  /**
+   * The one way a task changes: at once on the screen, and in its note, which is handed the change and
+   * never a copy, so nothing written there is lost. Null when the action must stop there.
+   */
+  protected async changeTask(id: string, change: (task: Task) => Task): Promise<Changed | null> {
+    const held = this.taskById(id);
+    let before: Task | null = null;
+    const saving = this.inTurn(id, () =>
+      this.store.changeTask(id, (task) => {
+        before = task;
+        return change(task);
+      }),
+    );
+    if (held) this.set(this.withTask(change(held)));
+    const after = await this.save(saving);
+    return before && after ? { before, after } : null;
+  }
+
+  /**
+   * One change to a note at a time, in the order they were pressed. Only the last answer is shown, or a
+   * second tick would vanish for a moment. One that fails leaves the note as the one before it did.
+   */
+  private async inTurn(id: string, ask: () => Promise<Task | null>): Promise<Task | null> {
+    const before = this.notes.get(id) ?? Promise.resolve(this.taskById(id));
+    const answer = before.then(ask);
+    const said = answer.catch(() => before);
+    this.notes.set(id, said);
+    const task = await said;
+    if (this.notes.get(id) === said) {
+      this.notes.delete(id);
+      this.showNote(id, task);
+    }
+    return answer;
+  }
+
+  /** Reads a task again. Rejects when its note cannot be read. */
+  protected readNote(id: string): Promise<Task | null> {
+    return this.inTurn(id, () => this.store.changeTask(id, (task) => task));
+  }
+
+  /** Waits for the store. When it fails the answer is undefined, and the screen says so until something is saved again. */
+  protected async save<T>(saving: Promise<T>): Promise<T | undefined> {
+    try {
+      const answer = await saving;
+      if (this.state.problem === CANNOT_SAVE) this.set({ problem: null });
+      return answer;
+    } catch {
+      this.set({ problem: CANNOT_SAVE });
+      return undefined;
+    }
+  }
+
+  /** Changes the island. It is shown only as its note has it, so nothing earned is ever shown and then taken back. */
+  protected async changeProgress(change: (progress: Progress) => Progress): Promise<boolean> {
+    const progress = await this.save(this.store.changeProgress(change));
+    if (progress) this.set({ progress });
+    return progress !== undefined;
+  }
+
+  /** One press on a card at a time: it stays on screen while it is being saved, and a second press would pay twice. */
+  protected async withCard(action: (card: RunCard) => Promise<void>): Promise<void> {
+    const { card } = this;
+    if (!card || this.pressed.has(card.task.id)) return;
+    this.pressed.add(card.task.id);
+    try {
+      await action(card);
+    } finally {
+      this.pressed.delete(card.task.id);
+    }
+  }
+
+  /** Takes in new tasks. They join today's run while there is room, and the card on screen does not move. */
+  protected takeIn(created: readonly Task[]): void {
+    const { run, progress, today } = this.state;
+    // The app may have told of a new note before the store had answered.
+    const tasks = [...this.state.tasks, ...created.filter((task) => !this.taskById(task.id))];
+    this.set({ tasks, run: toppedUp(run, tasks, progress.energy, today) });
+  }
+
+  protected offerUndo(taken: TakenAway): void {
+    this.taken = taken;
+    this.set({ undoLine: taken.line });
+  }
+
+  /** Adds a line to the day's log, in plain words so that a title makes no backlink and no tag. */
+  protected log(line: string): void {
+    const time = timeOf(minuteAt(this.host.now()));
+    void this.store.appendLog(this.state.today, plainLogLine(`${time} ${line}`)).catch(() => undefined);
+  }
+
+  /** For a note that is gone: its task goes too, with its card unless that was already dealt with. */
+  protected forget(id: string): void {
+    const { tasks, run, position, subject } = this.state;
+    if (!this.taskById(id)) return;
+    const left = withoutCard(run, position, id);
+    const patch = { tasks: tasks.filter((task) => task.id !== id), run: left, ...(subject === id && { sheet: null }) };
+    if (left.length === run.length) {
+      this.setQuietly(patch);
+    } else if (this.card?.task.id !== id) {
+      this.set({ ...patch, status: STATUS.gone });
+    } else {
+      void this.abandonTimer();
+      this.set({ ...patch, status: STATUS.gone, phase: 'card', timer: null, asked: null, reward: null });
+    }
+  }
+
+  /** Puts what a note says in its place. When that is what the screen has already, nothing happens at all. */
+  private showNote(id: string, task: Task | null): void {
+    const held = this.taskById(id);
+    if (task === null) this.forget(id);
+    else if (held === null) this.takeIn([task]);
+    else if (!sameTask(held, task)) this.setQuietly(this.withTask(task));
+  }
+
+  private withTask(task: Task): Pick<SessionState, 'tasks' | 'run'> {
+    const { tasks, run } = this.state;
+    return {
+      tasks: tasks.map((other) => (other.id === task.id ? task : other)),
+      run: run.map((card) => (card.task.id === task.id ? withTask(card, task) : card)),
+    };
+  }
+
+  /** For a change that is not the person's doing, which must not take an Undo from under them. */
+  private setQuietly(patch: Partial<SessionState>): void {
+    this.set({ ...patch, canUndo: this.state.canUndo, tidied: this.state.tidied });
+  }
+
+  /** Keeps up the note that says what is next. It is a convenience, so a write that fails is passed over in silence. */
+  private keepNext(): void {
+    const { run, position, tasks, today } = this.state;
+    const text = nextNoteText(nextUp(run, position, tasks, today));
+    if (text === this.nextText) return;
+    this.nextText = text;
+    // Each write waits for the one before, so that two quick changes cannot land out of order.
+    this.nextSaved = this.nextSaved.then(() => this.store.saveNext(text)).catch(() => undefined);
+  }
+}

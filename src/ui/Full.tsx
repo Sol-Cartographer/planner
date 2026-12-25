@@ -9,7 +9,7 @@ import { upcoming } from '../core/startby.ts';
 import { workMinutes } from '../core/tasks.ts';
 import type { Day, RunCard, Task } from '../core/types.ts';
 import { Brand } from './calm/Face.tsx';
-import { useSession } from './calm/model.ts';
+import { appointmentsToday, useSession } from './calm/model.ts';
 import { durationText, minutesText } from './format.ts';
 import { ModeSwitch } from './parts.tsx';
 import { RUN_CARD_WORDS, runCardOffer } from './runcards.ts';
@@ -46,7 +46,7 @@ export function Full({ session, hardStop }: { session: FocusSession; hardStop: s
         <button type="button" class="focus-key" onClick={() => session.openSheet('look')}>
           Look
         </button>
-        <QuickCapture onSave={(thought) => void session.capture(thought)} />
+        <QuickCapture onSave={(thought) => session.capture(thought)} />
       </header>
 
       <div class="full__board">
@@ -95,15 +95,16 @@ function Module({
   );
 }
 
-function QuickCapture({ onSave }: { onSave: (thought: string) => void }) {
+function QuickCapture({ onSave }: { onSave: (thought: string) => Promise<boolean> }) {
   const [draft, setDraft] = useState('');
-  const submit = (event: Event) => {
+  const submit = async (event: Event) => {
     event.preventDefault();
-    onSave(draft);
     setDraft('');
+    // Words that could not be saved go back into the field, unless something new has been typed there.
+    if (!(await onSave(draft))) setDraft((typed) => typed || draft);
   };
   return (
-    <form class="focus-well full__capture" onSubmit={submit}>
+    <form class="focus-well full__capture" onSubmit={(event) => void submit(event)}>
       <label class="focus-legend" for="focus-quick-capture">
         Catch
       </label>
@@ -187,12 +188,12 @@ function RunCardOffered({ index, state, session }: { index: number; state: Sessi
  * and has a line to itself; beside the time field its placeholder was cut off.
  */
 function ClockModule({ state, session, hardStop }: { state: SessionState; session: FocusSession; hardStop: string }) {
-  const rows = [...state.appointments].sort((a, b) => a.time.localeCompare(b.time));
+  const rows = appointmentsToday(state);
   const [time, setTime] = useState('');
   const [title, setTitle] = useState('');
   const add = async (event: Event) => {
     event.preventDefault();
-    if (await session.addAppointment(time, title)) {
+    if (await session.day.addAppointment({ day: state.today, time, title, minutes: null })) {
       setTime('');
       setTitle('');
     }

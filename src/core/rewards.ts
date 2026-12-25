@@ -103,6 +103,18 @@ export function payComeback(progress: Progress): { progress: Progress; reward: R
   };
 }
 
+/** What a win pays together: the start it began with, when that is owed, and the comeback after a gap. */
+export function payWin(progress: Progress, forStart: Reward | null): { progress: Progress; reward: Reward | null } {
+  const comeback = payComeback(forStart ? applyReward(progress, forStart) : progress);
+  if (!forStart || !comeback.reward) return { ...comeback, reward: forStart ?? comeback.reward };
+  const reward = {
+    timber: forStart.timber + comeback.reward.timber,
+    stone: forStart.stone + comeback.reward.stone,
+    reason: `${forStart.reason} · ${comeback.reward.reason}`,
+  };
+  return { progress: comeback.progress, reward };
+}
+
 /** Sets the energy the user chose for today. */
 export function setEnergy(progress: Progress, energy: Energy, today: Day): Progress {
   return { ...progress, energy, energyDay: today };

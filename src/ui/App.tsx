@@ -71,10 +71,14 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
         </p>
       )}
 
-      {state.sheet === 'edit' && model.card && (
+      {state.sheet === 'edit' && session.subject && (
         <EditSheet
-          task={state.tasks.find((task) => task.id === model.card?.task.id) ?? model.card.task}
-          onSave={(edit) => void session.edit(edit)}
+          key={session.subject.id}
+          task={session.subject}
+          onSave={(shown, changes) => {
+            void session.edit(shown, changes);
+            session.closeSheet();
+          }}
           onClose={() => session.closeSheet()}
         />
       )}
