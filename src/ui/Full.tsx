@@ -1,11 +1,10 @@
 import { useState } from 'preact/hooks';
 
-import { Brand } from './calm/Face.tsx';
 import { useSession } from './calm/model.ts';
 import { FullBack } from './FullBack.tsx';
 import { FullLists } from './FullLists.tsx';
 import { FullToday } from './FullToday.tsx';
-import { ModeSwitch } from './parts.tsx';
+import { Head } from './Head.tsx';
 import type { FocusSession } from './session.ts';
 
 /**
@@ -21,18 +20,13 @@ import type { FocusSession } from './session.ts';
  */
 export function Full({ session, hardStop }: { session: FocusSession; hardStop: string }) {
   const state = useSession(session);
-  const { parts } = state.look;
 
   return (
     <div class="full">
-      <header class="full__top">
-        <Brand />
-        <ModeSwitch mode={state.mode} day={parts.day} onChange={(mode) => session.setMode(mode)} />
-        <button type="button" class="focus-key" onClick={() => session.openSheet('look')}>
-          Look
-        </button>
+      <div class="full__top">
+        <Head state={state} session={session} />
         <QuickCapture onSave={(thought) => session.capture(thought)} />
-      </header>
+      </div>
 
       <div class="full__board">
         <FullToday state={state} session={session} hardStop={hardStop} />

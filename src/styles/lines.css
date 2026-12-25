@@ -3,7 +3,7 @@
 .focus {
   /* --- What is known about the card --------------------------------------- */
 
-  /* One line of small text and one key, which takes presses over 44 px as the lines above do. */
+  /* One line of small text and one key, which takes presses over 44 px as the title does. */
   .focus-facts {
     position: relative;
     display: flex;

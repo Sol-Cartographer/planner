@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import type { Reward, Structure } from '../../core/types.ts';
+import type { Structure } from '../../core/types.ts';
+import { rewardMarks } from '../format.ts';
 import type { CalmModel } from './model.ts';
 import { SillPutAway } from './SillPutAway.tsx';
-
-/** The most falling marks one win draws, so a large reward cannot crowd the strip. */
-const MAX_DROPS = 6;
 
 const DRAWER_ID = 'focus-sill-put-away';
 
@@ -62,7 +60,7 @@ export function SillShore({ model }: { model: CalmModel }) {
           <Horizon structures={island.structures} stars={island.stars} />
           {state.phase === 'won' && state.reward && (
             <span class="sill__drops" aria-hidden="true">
-              {dropKinds(state.reward).map((kind, index) => (
+              {rewardMarks(state.reward).map((kind, index) => (
                 <span class="sill__drop" data-kind={kind} style={{ '--sill-nth': String(index) }} />
               ))}
             </span>
@@ -94,13 +92,6 @@ export function SillShore({ model }: { model: CalmModel }) {
       )}
     </footer>
   );
-}
-
-/** One mark for each piece of timber and stone a win paid, in the order they fall. */
-function dropKinds(reward: Reward): Array<'timber' | 'stone'> {
-  const timber = Array.from({ length: reward.timber }, () => 'timber' as const);
-  const stone = Array.from({ length: reward.stone }, () => 'stone' as const);
-  return [...timber, ...stone].slice(0, MAX_DROPS);
 }
 
 /**

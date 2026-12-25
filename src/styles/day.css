@@ -49,31 +49,10 @@
     background: none;
   }
 
-  /* --- The head ----------------------------------------------------------- */
+  /* --- The head, and what is said of the day ------------------------------- */
 
-  .day__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+  .day .focus-head {
     padding-left: 4px;
-  }
-
-  /* Look hangs under the name without making the header taller, and its touch target reaches up over the name. */
-  .day__brand {
-    position: relative;
-    display: flex;
-  }
-
-  .day__look {
-    position: absolute;
-    bottom: -16px;
-    left: 12px;
-    align-items: flex-end;
-    min-width: 44px;
-    font: 500 11px/1.25 var(--font-mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   .day__title {
@@ -440,29 +419,6 @@
   }
 
   /* --- What the sheets and the form ask for ------------------------------- */
-
-  .day-choice {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .day-choice__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  /* The link takes presses over a whole line's height and gives it back, so that the line stays as low as the others. */
-  .day-choice__head > .focus-link {
-    margin: -15px 0;
-  }
-
-  /* As many to a row as have room for their words. All fourteen days are then two rows of a week in a wide pane. */
-  .day-choice > .focus-choices {
-    grid-template-columns: repeat(auto-fit, minmax(var(--least), 1fr));
-    grid-auto-flow: row;
-  }
 
   .day-time {
     display: flex;

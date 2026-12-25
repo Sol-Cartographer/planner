@@ -1,10 +1,10 @@
-import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { spanText } from '../core/anchor.ts';
 import { MAX_RATING, editTask } from '../core/tasks.ts';
 import type { Task } from '../core/types.ts';
 import { urgencyWords } from '../core/urgency.ts';
+import { Choices, Group } from './choices.tsx';
 import { changedFields, fieldsOf, lengthsFor, showsOwnStep } from './editing.ts';
 import { progressText } from './format.ts';
 import { useOnLeaving } from './leaving.ts';
@@ -64,23 +64,30 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
         )}
 
         {parts.urgency && (
-          <Choices label="How urgent" options={RATINGS} chosen={edit.urgency} onChoose={(urgency) => change({ urgency })}>
+          <Group label="How urgent">
+            <Choices
+              options={RATINGS}
+              chosen={edit.urgency}
+              name={String}
+              onChoose={(urgency) => change({ urgency: urgency === edit.urgency ? null : urgency })}
+            />
             <p class="focus-small" aria-live="polite">
               {edit.urgency === null ? 'Only if it helps.' : urgencyWords(edit.urgency)}
             </p>
-          </Choices>
+          </Group>
         )}
         {parts.length && (
-          <Choices
-            label="About how long"
-            options={lengthsFor(task)}
-            name={spanText}
-            chosen={edit.minutes}
-            onChoose={(minutes) => change({ minutes })}
-          />
+          <Group label="About how long">
+            <Choices
+              options={lengthsFor(task)}
+              chosen={edit.minutes}
+              name={spanText}
+              onChoose={(minutes) => change({ minutes: minutes === edit.minutes ? null : minutes })}
+            />
+          </Group>
         )}
 
-        <div class="focus-edit__field">
+        <div class="focus-field">
           <label class="focus-legend" for="focus-edit-due">
             Due
           </label>
@@ -145,7 +152,7 @@ function Links({ task, session, onLeave }: { task: Task; session: FocusSession; 
 
 function TextField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <div class="focus-edit__field">
+    <div class="focus-field">
       <label class="focus-legend" for={id}>
         {label}
       </label>
@@ -157,43 +164,6 @@ function TextField({ id, label, value, onChange }: { id: string; label: string; 
         autocomplete="off"
         onInput={(event) => onChange(event.currentTarget.value)}
       />
-    </div>
-  );
-}
-
-/** Keys of which one at most is chosen. Pressing that one again takes the choice back. */
-function Choices({
-  label,
-  options,
-  name = String,
-  chosen,
-  onChoose,
-  children,
-}: {
-  label: string;
-  options: readonly number[];
-  name?: (option: number) => string;
-  chosen: number | null;
-  onChoose: (option: number | null) => void;
-  children?: ComponentChildren;
-}) {
-  return (
-    <div class="focus-edit__field" role="group" aria-label={label}>
-      <span class="focus-legend">{label}</span>
-      <div class="focus-choices" style={{ '--columns': Math.ceil(options.length / 2) }}>
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            class="focus-switch__side"
-            aria-pressed={option === chosen}
-            onClick={() => onChoose(option === chosen ? null : option)}
-          >
-            {name(option)}
-          </button>
-        ))}
-      </div>
-      {children}
     </div>
   );
 }

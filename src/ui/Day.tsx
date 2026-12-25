@@ -1,11 +1,10 @@
 import { AddAppointment } from './AddAppointment.tsx';
-import { Brand } from './calm/Face.tsx';
 import { anchorLine, useSession } from './calm/model.ts';
 import { longDate } from './dayformat.ts';
 import { DayOffer } from './DayOffer.tsx';
 import { DayRows } from './DayRows.tsx';
 import { DayStrip } from './DayStrip.tsx';
-import { ModeSwitch } from './parts.tsx';
+import { Head } from './Head.tsx';
 import type { FocusSession } from './session.ts';
 
 /**
@@ -20,16 +19,7 @@ export function Day({ session, hardStop }: { session: FocusSession; hardStop: st
 
   return (
     <div class="day">
-      <header class="day__top">
-        <div class="day__brand">
-          <Brand />
-          <button type="button" class="focus-link day__look" onClick={() => session.openSheet('look')}>
-            Look
-          </button>
-        </div>
-        <ModeSwitch mode={state.mode} onChange={(mode) => session.setMode(mode)} />
-      </header>
-
+      <Head state={state} session={session} />
       <DayStrip state={state} session={session} />
 
       <div class="day__board">

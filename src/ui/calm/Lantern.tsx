@@ -1,6 +1,7 @@
-import { EnergyPicker, ModeSwitch, OfferedKey, SecondaryActions } from '../parts.tsx';
+import { Head } from '../Head.tsx';
+import { EnergyPicker, OfferedKey, SecondaryActions } from '../parts.tsx';
 import { Filament } from '../scenes.tsx';
-import { Brand, Face, Footer } from './Face.tsx';
+import { Face, Footer } from './Face.tsx';
 import { PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
 
@@ -8,9 +9,6 @@ import type { CalmModel } from './model.ts';
  * Lantern (Neon): one frosted slab floating over a dark void, with a round
  * seal docked on its lower edge. Pressing the seal lights a line that burns
  * round the slab's rim for as long as the timer runs.
- *
- * Look is offered twice: under the name at the top, where it is on screen
- * however short the pane is, and in the footer every design keeps.
  */
 export function Lantern({ model }: { model: CalmModel }) {
   const { state, session, primary } = model;
@@ -19,15 +17,7 @@ export function Lantern({ model }: { model: CalmModel }) {
 
   return (
     <div class="lantern" data-running={running}>
-      <header class="lantern__top">
-        <div class="lantern__name">
-          <Brand />
-          <button type="button" class="focus-link lantern__look" onClick={() => session.openSheet('look')}>
-            Look
-          </button>
-        </div>
-        <ModeSwitch mode={state.mode} day={parts.day} onChange={(mode) => session.setMode(mode)} />
-      </header>
+      <Head state={state} session={session} />
 
       {parts.energy && (
         <div class="focus-well lantern__energy">

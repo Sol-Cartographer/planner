@@ -45,18 +45,21 @@
     gap: 14px;
   }
 
-  .full__top > .focus-key {
-    margin-bottom: 0;
+  /* The switch stays beside the name, and the field has the rest of the row. */
+  .full__top > .focus-head {
+    justify-content: flex-start;
+    gap: 14px;
   }
 
   /*
-   * It wraps: where the three cannot share a line, the key drops below so the
-   * field keeps its placeholder whole. It stops growing at a width a thought
-   * fits in; wider, it was a field stretched across the whole plate.
+   * With less than this beside the head it goes under it. It wraps: where the
+   * three cannot share a line, the key drops below so the field keeps its
+   * placeholder whole. It stops growing at a width a thought fits in; wider,
+   * it was a field stretched across the whole plate.
    */
   .full__capture {
     display: flex;
-    flex: 999 1 300px;
+    flex: 999 1 380px;
     flex-wrap: wrap;
     max-width: 640px;
     align-items: center;

@@ -114,6 +114,15 @@
     overscroll-behavior: contain;
   }
 
+  /*
+   * In Calm the scroller is measured both ways, so that a design can close up in a pane that is not
+   * tall: `@container (max-height: 560px)` in each of them. What must be found without scrolling stays
+   * in the first screen of a pane 480 px high.
+   */
+  &[data-mode='calm'] > .focus__scroll {
+    container-type: size;
+  }
+
   .focus-loading {
     padding: 24px;
   }

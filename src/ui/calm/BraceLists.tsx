@@ -1,14 +1,10 @@
 import type { ComponentChildren } from 'preact';
 
-import { daysBetween, shortDate } from '../../core/dates.ts';
 import { isOpen } from '../../core/rank.ts';
-import type { Day, Task } from '../../core/types.ts';
 import { factsSaid } from '../format.ts';
 import { onTheClock } from '../ontheclock.ts';
+import { PUT_AWAY_SHOWN, byReturnDay } from '../returning.ts';
 import type { CalmModel } from './model.ts';
-
-/** How many put-away tasks are listed; the rest stay as notes, so the section never becomes a backlog. */
-const PUT_AWAY_SHOWN = 8;
 
 /** Two folded sections: today, and what is put away. */
 export function BraceLists({ model }: { model: CalmModel }) {
@@ -95,20 +91,19 @@ function Today({ model }: { model: CalmModel }) {
 function PutAway({ model }: { model: CalmModel }) {
   const { state, session } = model;
   const inRun = new Set(state.run.map((entry) => entry.task.id));
-  const tasks = state.tasks
-    .filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id))
-    .sort((a, b) => soonestFirst(returnDay(a, state.today), returnDay(b, state.today)));
-  const shown = tasks.slice(0, PUT_AWAY_SHOWN);
+  const tasks = state.tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
+  const groups = byReturnDay(tasks, state.today, { anyDay: 'Any day', anyDayFirst: false, back: 'Back on' });
+  const hidden = tasks.length - PUT_AWAY_SHOWN;
 
   return (
     <Fold title="Put away" count={tasks.length}>
       {tasks.length === 0 && <p class="brace__note">Nothing is put away.</p>}
 
-      {byReturnDay(shown, state.today).map(([day, group]) => (
+      {groups.map((group) => (
         <div>
-          <h3 class="brace__label">{returnHeading(day, state.today)}</h3>
+          <h3 class="brace__label">{group.heading}</h3>
           <ul>
-            {group.map((task) => (
+            {group.tasks.map((task) => (
               <li class="brace__line">
                 <button type="button" class="brace__open" title="Open the note" onClick={() => session.openTask(task.id)}>
                   {task.title}
@@ -122,35 +117,7 @@ function PutAway({ model }: { model: CalmModel }) {
         </div>
       ))}
 
-      {tasks.length > shown.length && <p class="brace__note">And {tasks.length - shown.length} more, kept as notes.</p>}
+      {hidden > 0 && <p class="brace__note">And {hidden} more, kept as notes.</p>}
     </Fold>
   );
-}
-
-/** The day a put-away task comes back, or null when it is not waiting for any day. */
-function returnDay(task: Task, today: Day): Day | null {
-  return task.reviewOn !== null && task.reviewOn > today ? task.reviewOn : null;
-}
-
-/** Orders return days with the nearest first and "no day" last. Days are `YYYY-MM-DD`, so they compare as text. */
-function soonestFirst(a: Day | null, b: Day | null): number {
-  if (a === b) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return a < b ? -1 : 1;
-}
-
-/** Tasks already in return-day order, gathered under each day. A Map keeps the order the days were first met in. */
-function byReturnDay(tasks: readonly Task[], today: Day): Array<[Day | null, Task[]]> {
-  const groups = new Map<Day | null, Task[]>();
-  for (const task of tasks) {
-    const day = returnDay(task, today);
-    groups.set(day, [...(groups.get(day) ?? []), task]);
-  }
-  return [...groups];
-}
-
-function returnHeading(day: Day | null, today: Day): string {
-  if (day === null) return 'Any day';
-  return daysBetween(today, day) === 1 ? 'Back tomorrow' : `Back on ${shortDate(day)}`;
 }

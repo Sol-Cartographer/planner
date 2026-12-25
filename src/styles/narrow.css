@@ -58,12 +58,10 @@
     }
 
     /* The name, and under it the switch as wide as the pane. */
-    .instrument__top,
-    .lantern__top,
-    .cove__top,
-    .day__top {
+    .focus-head {
       flex-wrap: wrap;
       row-gap: 20px;
+      width: 100%;
       padding-top: 10px;
     }
 

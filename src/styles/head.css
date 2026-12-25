@@ -1,15 +1,6 @@
-/* The top of a screen: the name, and the Calm / Day / Full switch. */
+/* The top of a screen: the name with Look under it, and the Calm / Day / Full switch. */
 
 .focus {
-  /*
-   * In Calm the scroller is measured both ways, so that a design can close up in a pane that is not
-   * tall: `@container (max-height: 560px)` in each of them. What must be found without scrolling stays
-   * in the first screen of a pane 480 px high.
-   */
-  &[data-mode='calm'] > .focus__scroll {
-    container-type: size;
-  }
-
   /* --- Brand ---------------------------------------------------------- */
 
   .focus-brand {
@@ -34,6 +25,35 @@
     box-shadow:
       0 0 0 2px rgb(0 0 0 / 0.14),
       0 0 8px var(--accent);
+  }
+
+  /* --- The name, Look and the switch -------------------------------------- */
+
+  .focus-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .focus-head__name {
+    position: relative;
+    display: flex;
+  }
+
+  /*
+   * Hung under the name, with its word under the first letter, and out of the row's layout, so that the head is no
+   * taller with it. Its 44 px target reaches up over the name, which presses nothing itself, and ends inside the head.
+   */
+  .focus-head__look {
+    position: absolute;
+    bottom: -16px;
+    left: 12px;
+    align-items: flex-end;
+    min-width: 44px;
+    font: 500 11px/1.25 var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
 
   /* --- Calm / Day / Full switch ----------------------------------------- */

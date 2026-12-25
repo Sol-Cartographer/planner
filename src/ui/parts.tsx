@@ -5,18 +5,12 @@ import { STUCK_LABELS } from '../core/stuck.ts';
 import type { Energy, StuckReason } from '../core/types.ts';
 import type { OfferedAction, SmallKey } from './calm/keys.ts';
 import type { CalmModel } from './calm/model.ts';
-import type { FocusSession, Mode, Sheet } from './session.ts';
+import type { FocusSession, Sheet } from './session.ts';
 
 /**
  * Small pieces shared by every layout. Each layout arranges and styles them
  * its own way; the behaviour is the same everywhere.
  */
-
-const MODES: ReadonlyArray<{ id: Mode; label: string }> = [
-  { id: 'calm', label: 'Calm' },
-  { id: 'day', label: 'Day' },
-  { id: 'full', label: 'Full' },
-];
 
 const ENERGIES: ReadonlyArray<{ id: Energy; label: string; cards: number }> = [
   { id: 'low', label: 'Low', cards: 1 },
@@ -34,19 +28,6 @@ const FEELINGS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 8, label: 'A lot' },
   { value: 10, label: 'Awful' },
 ];
-
-/** Calm, Day or Full. The selected side sits on a raised thumb. `day` is off for someone who has switched the day plan off. */
-export function ModeSwitch({ mode, day = true, onChange }: { mode: Mode; day?: boolean; onChange: (mode: Mode) => void }) {
-  return (
-    <div class="focus-switch" role="group" aria-label="Mode">
-      {MODES.filter(({ id }) => day || id !== 'day').map(({ id, label }) => (
-        <button type="button" class="focus-switch__side" aria-pressed={mode === id} onClick={() => onChange(id)}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Low, Normal or Strong. The choice sets how many cards today's run holds. */
 export function EnergyPicker({ energy, onChange }: { energy: Energy; onChange: (energy: Energy) => void }) {

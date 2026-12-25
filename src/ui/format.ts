@@ -6,6 +6,8 @@ import type { Block, Day, Task } from '../core/types.ts';
 import type { ClockLook, PartsLook } from '../settings.ts';
 import type { Timer } from './session.ts';
 
+export const SECONDS_PER_MINUTE = 60;
+
 /**
  * The time left as the clock switches ask for it: `04:59` with minutes and seconds, `5 min left`
  * with minutes only, and null when no numbers are wanted. Seconds alone mean nothing (a count of
@@ -14,11 +16,11 @@ import type { Timer } from './session.ts';
 export function clockText(timer: Timer, clock: Pick<ClockLook, 'minutes' | 'seconds'>): string | null {
   if (!clock.minutes) return null;
   if (!clock.seconds) {
-    const minutes = Math.ceil(timer.left / 60);
+    const minutes = Math.ceil(timer.left / SECONDS_PER_MINUTE);
     return minutes <= 1 ? 'Last minute' : `${minutes} min left`;
   }
-  const minutes = String(Math.floor(timer.left / 60)).padStart(2, '0');
-  const seconds = String(timer.left % 60).padStart(2, '0');
+  const minutes = String(Math.floor(timer.left / SECONDS_PER_MINUTE)).padStart(2, '0');
+  const seconds = String(timer.left % SECONDS_PER_MINUTE).padStart(2, '0');
   return `${minutes}:${seconds}`;
 }
 
@@ -27,9 +29,15 @@ export function elapsedShare(timer: Timer): number {
   return timer.total === 0 ? 1 : (timer.total - timer.left) / timer.total;
 }
 
+/** The same in whole minutes, for what may move once a minute but not every second. */
+export function elapsedMinutesShare(timer: Timer): number {
+  const secondsIntoThisMinute = (timer.total - timer.left) % SECONDS_PER_MINUTE;
+  return elapsedShare({ ...timer, left: timer.left + secondsIntoThisMinute });
+}
+
 /** `5 minutes` or `1 minute`, from a number of seconds. */
 export function minutesText(seconds: number): string {
-  const minutes = Math.max(1, Math.round(seconds / 60));
+  const minutes = Math.max(1, Math.round(seconds / SECONDS_PER_MINUTE));
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
 
@@ -90,6 +98,16 @@ export function rewardText(reward: { timber: number; stone: number }): string {
   if (reward.timber > 0) parts.push(`+${reward.timber} timber`);
   if (reward.stone > 0) parts.push(`+${reward.stone} stone`);
   return parts.join(' · ');
+}
+
+export type Material = 'timber' | 'stone';
+
+/** The most marks a gain is drawn with, so that a large one cannot crowd the place they fall in. */
+const MOST_MARKS = 6;
+
+/** One mark for each piece of timber and stone, in the order they are drawn. */
+export function rewardMarks({ timber, stone }: { timber: number; stone: number }): Material[] {
+  return [...Array<Material>(timber).fill('timber'), ...Array<Material>(stone).fill('stone')].slice(0, MOST_MARKS);
 }
 
 /** What a yes would do with the finished notes still among the open ones: `12 finished tasks move to archive`. */

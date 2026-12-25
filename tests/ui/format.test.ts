@@ -3,7 +3,18 @@ import { describe, it } from 'node:test';
 
 import type { Task } from '../../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
-import { clockText, elapsedShare, factsAsked, factsSaid, listLinkText, plannedText, progressText, tidyQuestion } from '../../src/ui/format.ts';
+import {
+  clockText,
+  elapsedMinutesShare,
+  elapsedShare,
+  factsAsked,
+  factsSaid,
+  listLinkText,
+  plannedText,
+  progressText,
+  rewardMarks,
+  tidyQuestion,
+} from '../../src/ui/format.ts';
 import type { Timer } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
@@ -51,6 +62,22 @@ describe('elapsedShare', () => {
     assert.equal(elapsedShare(timer(300)), 0);
     assert.equal(elapsedShare(timer(0)), 1);
     assert.equal(elapsedShare({ total: 1500, left: 750, kind: 'keep-going' }), 0.5);
+  });
+});
+
+describe('elapsedMinutesShare', () => {
+  it('moves only when another whole minute has gone', () => {
+    assert.deepEqual([300, 241, 240, 181, 1, 0].map((left) => elapsedMinutesShare(timer(left))), [0, 0, 0.2, 0.2, 0.8, 1]);
+  });
+});
+
+describe('rewardMarks', () => {
+  it('is one mark for each piece, timber first', () => {
+    assert.deepEqual(rewardMarks({ timber: 2, stone: 1 }), ['timber', 'timber', 'stone']);
+  });
+
+  it('stops at a handful, however large the gain', () => {
+    assert.equal(rewardMarks({ timber: 40, stone: 3 }).length, 6);
   });
 });
 

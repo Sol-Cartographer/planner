@@ -23,33 +23,8 @@
       0 8px 14px rgb(0 0 0 / 0.3);
   }
 
-  .instrument__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  .instrument .focus-head {
     padding: 0 4px;
-  }
-
-  /*
-   * The name, with the way into Look hung under it. The link is taken out of the row's layout, so the header is
-   * no taller and no wider with it, and nothing in the row gives way in a narrow pane. Its 44 px target reaches
-   * up over the name, which presses nothing itself, and ends on the header's lower edge, clear of what is below.
-   */
-  .instrument__name {
-    position: relative;
-    display: flex;
-  }
-
-  /* Set like the footer's links, with its word under the first letter of the name, past the lamp. */
-  .instrument__look {
-    position: absolute;
-    bottom: -16px;
-    left: 12px;
-    align-items: flex-end;
-    min-width: 44px;
-    font: 500 11px/1.25 var(--font-mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   /* The display grows to fit a long title and scrolls before it ever clips. */

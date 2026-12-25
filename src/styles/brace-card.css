@@ -125,7 +125,7 @@
     line-height: 20px;
   }
 
-  /* Named under .brace so that it outranks the flat key above. */
+  /* Named under .brace so that it outranks the page's flat keys. */
   .brace .brace__start {
     flex-direction: column;
     align-items: flex-start;

@@ -5,6 +5,7 @@ import { useState } from 'preact/hooks';
 
 import { spanText } from '../core/anchor.ts';
 import type { Day } from '../core/types.ts';
+import { Choices, Group } from './choices.tsx';
 import { calendarDays, dayName, lengthChoices, lengthName } from './dayformat.ts';
 
 /** How many days are offered before "Another day" brings the rest. */
@@ -13,24 +14,21 @@ const FIRST_DAYS = 4;
 export function DayChoice({ chosen, today, onChoose }: { chosen: Day; today: Day; onChoose: (day: Day) => void }) {
   const days = calendarDays(today);
   const [showsAll, setShowsAll] = useState(days.indexOf(chosen) >= FIRST_DAYS);
+  const anotherDay = (
+    <button type="button" class="focus-link" onClick={() => setShowsAll(true)}>
+      Another day
+    </button>
+  );
   return (
-    <div class="day-choice" role="group" aria-label="Day">
-      <div class="day-choice__head">
-        <span class="focus-legend">Day</span>
-        {!showsAll && (
-          <button type="button" class="focus-link" onClick={() => setShowsAll(true)}>
-            Another day
-          </button>
-        )}
-      </div>
-      <div class="focus-choices" style={{ '--least': '76px' }}>
-        {days.slice(0, showsAll ? days.length : FIRST_DAYS).map((day) => (
-          <button key={day} type="button" class="focus-switch__side" aria-pressed={day === chosen} onClick={() => onChoose(day)}>
-            {dayName(day, today)}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Group label="Day" aside={!showsAll && anotherDay}>
+      <Choices
+        options={showsAll ? days : days.slice(0, FIRST_DAYS)}
+        chosen={chosen}
+        name={(day) => dayName(day, today)}
+        least={76}
+        onChoose={onChoose}
+      />
+    </Group>
   );
 }
 
@@ -44,23 +42,9 @@ export function LengthChoice({
   onChoose: (minutes: number) => void;
 }) {
   return (
-    <div class="day-choice" role="group" aria-label={label}>
-      <span class="focus-legend">{label}</span>
-      <div class="focus-choices" style={{ '--least': '45px' }}>
-        {lengthChoices(chosen).map((minutes) => (
-          <button
-            key={minutes}
-            type="button"
-            class="focus-switch__side"
-            aria-label={spanText(minutes)}
-            aria-pressed={minutes === chosen}
-            onClick={() => onChoose(minutes)}
-          >
-            {lengthName(minutes)}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Group label={label}>
+      <Choices options={lengthChoices(chosen)} chosen={chosen} name={lengthName} said={spanText} least={45} onChoose={onChoose} />
+    </Group>
   );
 }
 
@@ -81,7 +65,7 @@ export function TimeField({
   onChange: (time: string) => void;
 }) {
   return (
-    <div class="day-choice">
+    <div class="focus-field">
       <label class="focus-legend" for={id}>
         {label}
       </label>

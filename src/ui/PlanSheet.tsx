@@ -5,6 +5,7 @@ import { whenWords } from '../core/dates.ts';
 import { MINUTES_PER_DAY, SHORTEST_BLOCK_MINUTES, blockMinutes } from '../core/dayplan.ts';
 import type { Task } from '../core/types.ts';
 import { useSession } from './calm/model.ts';
+import { Group } from './choices.tsx';
 import { noRoomLine } from './dayformat.ts';
 import { DayChoice, LengthChoice, TimeField } from './dayparts.tsx';
 import { BottomSheet } from './parts.tsx';
@@ -33,8 +34,7 @@ export function PlanSheet({ task, session, hardStop }: { task: Task; session: Fo
 
       {starts.length === 0 && <p>{noRoomLine(whenWords(day, today), { fitsShorter, stop: isPastStop ? hardStop : null })}</p>}
       {starts.length > 0 && (
-        <div class="day-choice" role="group" aria-label="Plan it for">
-          <span class="focus-legend">Plan it for</span>
+        <Group label="Plan it for">
           <div class="day-starts">
             {starts.map((start) => (
               <button key={start} type="button" class="focus-key" onClick={() => plan(start)}>
@@ -42,7 +42,7 @@ export function PlanSheet({ task, session, hardStop }: { task: Task; session: Fo
               </button>
             ))}
           </div>
-        </div>
+        </Group>
       )}
 
       <form onSubmit={planTyped}>

@@ -15,33 +15,13 @@
     padding: 0 16px 8px;
   }
 
-  .lantern__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  /* Nothing is round the head here, so it is given more height, and Look hangs a little lower in it. */
+  .lantern .focus-head {
     min-height: 56px;
   }
 
-  /*
-   * The name, with the way into Look hung under it. The link is taken out of the row's layout, so the header is
-   * no taller and no wider with it, and nothing in the row gives way in a narrow pane. Its 44 px target reaches
-   * up over the name, which presses nothing itself, and ends on the header's lower edge, clear of what is below.
-   */
-  .lantern__name {
-    position: relative;
-    display: flex;
-  }
-
-  /* Set like the footer's links, with its word under the first letter of the name, past the lamp. */
-  .lantern__look {
-    position: absolute;
+  .lantern .focus-head__look {
     bottom: -18px;
-    left: 12px;
-    align-items: flex-end;
-    min-width: 44px;
-    font: 500 11px/1.25 var(--font-mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
 
   .lantern__energy {
@@ -145,7 +125,7 @@
       gap: 8px;
     }
 
-    .lantern__top {
+    .lantern .focus-head {
       min-height: 50px;
     }
 

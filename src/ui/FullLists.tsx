@@ -4,10 +4,8 @@ import { upcoming } from '../core/startby.ts';
 import type { Task } from '../core/types.ts';
 import { factsSaid } from './format.ts';
 import { LIST_LIMIT, Module, Title } from './fullparts.tsx';
+import { PUT_AWAY_SHOWN } from './returning.ts';
 import type { FocusSession, SessionState } from './session.ts';
-
-/** How many put-away tasks to list; the rest stay as notes, out of sight. */
-const PUT_AWAY_LIMIT = 8;
 
 /** What is not on today's cards, and where each of it stands. */
 export function FullLists({ state, session }: { state: SessionState; session: FocusSession }) {
@@ -76,12 +74,12 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
   const inRun = new Set(state.run.map((card) => card.task.id));
   const tasks = state.tasks.filter((task) => isOpen(task) && task.waitingOn === null && !inRun.has(task.id));
   if (tasks.length === 0) return null;
-  const shown = tasks.slice(0, PUT_AWAY_LIMIT);
+  const hidden = tasks.length - PUT_AWAY_SHOWN;
 
   return (
     <Module title="Put away" note="Not in today's run. Each waits its turn.">
       <ul class="full__list">
-        {shown.map((task) => (
+        {tasks.slice(0, PUT_AWAY_SHOWN).map((task) => (
           <li class="full__line">
             <Title task={task} session={session}>
               {putAwayNote(task, state)}
@@ -92,9 +90,7 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
           </li>
         ))}
       </ul>
-      {tasks.length > shown.length && (
-        <p class="focus-small">And {tasks.length - shown.length} more, as notes in the Focus folder.</p>
-      )}
+      {hidden > 0 && <p class="focus-small">And {hidden} more, as notes in the Focus folder.</p>}
     </Module>
   );
 }

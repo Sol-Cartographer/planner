@@ -2,7 +2,8 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { Progress } from '../../core/types.ts';
-import type { Timer } from '../session.ts';
+import { elapsedMinutesShare, rewardMarks } from '../format.ts';
+import type { Material } from '../format.ts';
 import type { CalmModel } from './model.ts';
 
 /** The brace is drawn in a gutter this wide with a line this heavy, both in CSS pixels. */
@@ -15,15 +16,10 @@ const PATH_UNITS = 100;
 /** A gap longer than the whole line, so a dash pattern never comes round to draw a second dash. */
 const BEYOND_THE_LINE = 2 * PATH_UNITS;
 
-const SECONDS_PER_MINUTE = 60;
-
-type Material = 'timber' | 'stone';
-
 /** How long each material's mark is as it travels down the brace, in path units: timber is a short plank, stone a round dot. */
 const MARK_LENGTH: Record<Material, number> = { timber: 3, stone: 0 };
 
-/** The most marks sent down the brace for one gain, and the pause between one setting off and the next. */
-const MOST_MARKS = 6;
+/** The pause between one mark setting off and the next. */
 const MARK_STAGGER_MS = 140;
 
 /**
@@ -157,19 +153,15 @@ function bracePath({ waist, foot }: Reach): string {
   return `M${ends} ${top}C${tip} ${top} ${ends} ${waist} ${tip} ${waist}C${ends} ${waist} ${tip} ${bottom} ${ends} ${bottom}`;
 }
 
-/** How much of the brace is traced, 0 to 1, or null when no timer has run on this card. */
+/**
+ * How much of the brace is traced, 0 to 1, or null when no timer has run on this card. It moves once a
+ * minute, not once a second, so the page is still between the moments the time left changes.
+ */
 function tracedShare({ state, card, showLine }: CalmModel): number | null {
   if (!card) return null;
   // A won step is traced to the foot whatever the look says: that is the win's mark, not a measure of time.
   if (state.phase === 'won') return 1;
-  return state.phase === 'running' && state.timer && showLine ? minutesShare(state.timer) : null;
-}
-
-/** It moves once a minute, not once a second, so the page is still between the moments the time left changes. */
-function minutesShare(timer: Timer): number {
-  if (timer.total === 0) return 1;
-  const wholeMinutes = Math.floor((timer.total - timer.left) / SECONDS_PER_MINUTE);
-  return Math.min(1, (wholeMinutes * SECONDS_PER_MINUTE) / timer.total);
+  return state.phase === 'running' && state.timer && showLine ? elapsedMinutesShare(state.timer) : null;
 }
 
 /** One gain of materials. `stamp` is new for every gain, so its marks are drawn afresh and travel once. */
@@ -194,8 +186,7 @@ function useEarned(progress: Progress): Earned | null {
     held.current = { timber: progress.timber, stone: progress.stone };
     if (timber + stone === 0) return;
 
-    const marks = [...Array<Material>(timber).fill('timber'), ...Array<Material>(stone).fill('stone')];
-    setEarned((last) => ({ stamp: (last?.stamp ?? 0) + 1, marks: marks.slice(0, MOST_MARKS) }));
+    setEarned((last) => ({ stamp: (last?.stamp ?? 0) + 1, marks: rewardMarks({ timber, stone }) }));
   }, [progress.timber, progress.stone]);
 
   return earned;
