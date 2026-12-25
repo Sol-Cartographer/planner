@@ -177,10 +177,10 @@ describe('the island note', () => {
 
 describe('the timer note', () => {
   const start = new Date(`${TODAY}T12:00:00`);
-  const timer = newSavedTimer('Reply to the landlord', 'start', start, 300, { timber: 1, stone: 1, reason: 'For facing it' });
+  const timer = newSavedTimer('Reply to the landlord', 'start', start, 300, { timber: 1, stone: 1, reason: 'For facing it' }, 'Read it once.');
   const unpaid = newSavedTimer('Reply to the landlord', 'keep-going', start, 1500, null);
 
-  it('survives a round trip, with the reward it may pay', () => {
+  it('survives a round trip, with its step and the reward it may pay', () => {
     assert.deepEqual(frontmatterToTimer(timerToFrontmatter(timer)), timer);
   });
 
@@ -192,6 +192,7 @@ describe('the timer note', () => {
     assert.deepEqual(timerToFrontmatter(timer), {
       session: timer.session,
       task: 'Reply to the landlord',
+      step: 'Read it once.',
       kind: 'start',
       started: start.toISOString(),
       ends: new Date(start.getTime() + 300_000).toISOString(),
@@ -205,6 +206,11 @@ describe('the timer note', () => {
   it('writes every key each time, so an unpaid timer saved over a paid one leaves no reward behind', () => {
     const merged = { ...timerToFrontmatter(timer), ...timerToFrontmatter(unpaid) };
     assert.equal(frontmatterToTimer(merged)?.reward, null);
+  });
+
+  it('is a timer without a step when an older version wrote it', () => {
+    const { step, ...older } = timerToFrontmatter(timer);
+    assert.deepEqual(frontmatterToTimer(older), { ...timer, step: null });
   });
 
   it('is no timer when the note is missing', () => {

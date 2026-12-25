@@ -14,6 +14,7 @@ import type { MemorySeed } from '../src/store/memory.ts';
 
 /** The task whose block is on now, and which the timers of `?timer=` are on. */
 const LANDLORD = 'Reply to the landlord';
+const LANDLORD_STEP = 'Write two lines: yes, and from when';
 
 const MINUTE_MS = 60 * 1000;
 const MARK_MINUTES = 5;
@@ -91,7 +92,7 @@ function sampleTasks(today: Day): Task[] {
         miniTasks: [
           { text: 'Read the last paragraph again', done: true },
           { text: 'Look up what the rent is now', done: true, remarks: ['  940 since May, page 3 of the lease'] },
-          { text: 'Write two lines: yes, and from when', done: false },
+          { text: LANDLORD_STEP, done: false },
           { text: 'Ask about the broken window', done: false, remarks: ['  The one in the kitchen'] },
           { text: 'Send it', done: false },
         ],
@@ -162,11 +163,11 @@ function sampleTimer(which: string | null, now: Date): SavedTimer | null {
   const firstStart = rewardForStart(newTask({ title: LANDLORD }, LANDLORD, today), today);
   switch (which) {
     case 'running':
-      return newSavedTimer(LANDLORD, 'keep-going', minutesAgo(10), KEEP_GOING_SECONDS, rewardForKeepingGoing());
+      return newSavedTimer(LANDLORD, 'keep-going', minutesAgo(10), KEEP_GOING_SECONDS, rewardForKeepingGoing(), LANDLORD_STEP);
     case 'expired':
-      return newSavedTimer(LANDLORD, 'start', minutesAgo(32), FIRST_TIMER_SECONDS, firstStart);
+      return newSavedTimer(LANDLORD, 'start', minutesAgo(32), FIRST_TIMER_SECONDS, firstStart, LANDLORD_STEP);
     case 'old':
-      return newSavedTimer(LANDLORD, 'start', minutesAgo(3 * 60 + FIRST_TIMER_SECONDS / 60), FIRST_TIMER_SECONDS, firstStart);
+      return newSavedTimer(LANDLORD, 'start', minutesAgo(3 * 60 + FIRST_TIMER_SECONDS / 60), FIRST_TIMER_SECONDS, firstStart, LANDLORD_STEP);
     default:
       return null;
   }

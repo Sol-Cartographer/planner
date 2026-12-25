@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
 import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
+import type { Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -11,15 +12,18 @@ import {
   LATER,
   NOON,
   OPENED_TODAY,
+  PACKING,
   QUICK,
   SlowTimer,
   URGENT,
+  makeSession,
   minutesBeforeNoon,
   noteOf,
   openSession,
   renameNote,
   runIds,
   settle,
+  writeInNote,
 } from './sessions.ts';
 
 const GRACE_SECONDS = 10 * 60;
@@ -29,13 +33,14 @@ const startedAgo = (minutes: number) =>
   newSavedTimer('urgent', 'start', minutesBeforeNoon(minutes), FIRST_TIMER_SECONDS, rewardForStart(URGENT, TODAY));
 
 describe('the saved timer', () => {
-  it('is written at Start with its real start and end, its length, its kind and the reward it may pay', async () => {
+  it('is written at Start with its step, its real start and end, its length, its kind and the reward it may pay', async () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
     session.start();
     const { session: name, ...saved } = (await store.loadTimer())!;
     assert.ok(name);
     assert.deepEqual(saved, {
       task: 'urgent',
+      step: 'Open the file.',
       kind: 'start',
       startedAt: NOON.toISOString(),
       endsAt: new Date(NOON.getTime() + FIRST_TIMER_SECONDS * 1000).toISOString(),
@@ -193,6 +198,8 @@ describe('the saved timer', () => {
 });
 
 describe('“Did you get to it?”', () => {
+  const dread = makeTask({ id: 'dread', title: 'Dread', due: TODAY, flaggedDread: true });
+
   /** A session whose five-minute timer was found an hour after it ended. */
   async function foundLongEnded(tasks = [URGENT]) {
     const opened = await openSession({ tasks });
@@ -206,7 +213,7 @@ describe('“Did you get to it?”', () => {
     const { session, store, notices } = await foundLongEnded();
     const { phase, timer, asked, progress } = session.getState();
     assert.deepEqual([phase, timer], ['asked', null]);
-    assert.deepEqual(asked, { kind: 'start', line: 'You started this 65 minutes ago.' });
+    assert.deepEqual(asked, { kind: 'start', step: 'Open the file.', line: 'You started this 65 minutes ago.' });
     assert.equal(progress.timber, 0);
     assert.deepEqual(notices, []);
     assert.notEqual(await store.loadTimer(), null);
@@ -231,6 +238,40 @@ describe('“Did you get to it?”', () => {
       const { session } = await openSession({ tasks: [URGENT, QUICK], timer: startedAgo(minutes) });
       assert.equal(session.getState().asked?.line, line);
       assert.equal(session.card?.task.id, 'urgent');
+    });
+  }
+
+  const steps: [string, Task, (session: FocusSession, store: MemoryStore) => Promise<unknown>, string][] = [
+    ['was only a look', dread, async (session) => session.start(), 'Only look. Open the file.'],
+    [
+      'was made smaller',
+      PACKING,
+      async (session) => {
+        await session.stuck('tooBig');
+        session.start();
+      },
+      'Open it and name the first part out loud. Nothing more.',
+    ],
+    [
+      'has been ticked in the note since',
+      PACKING,
+      async (session, store) => {
+        session.start();
+        await writeInNote(store, 'packing', { miniTasks: PACKING.miniTasks.map(({ text }) => ({ text, done: text !== 'Weigh the bag' })) });
+      },
+      'Fold the shirts',
+    ],
+  ];
+  for (const [what, task, begin, step] of steps) {
+    it(`names the step the timer was started on when that ${what}, and the card says another`, async () => {
+      const { session, store } = await openSession({ tasks: [task] });
+      await begin(session, store);
+      session.close();
+      const later = makeSession({ store });
+      later.clock.advance(3 * 60 * 60);
+      await later.session.open();
+      assert.equal(later.session.getState().asked?.step, step);
+      assert.notEqual(later.session.card?.step, step);
     });
   }
 
@@ -268,7 +309,7 @@ describe('“Did you get to it?”', () => {
     await session.keepGoing();
     clock.advance(KEEP_GOING_SECONDS + 20 * 60);
     session.tick();
-    assert.deepEqual(session.getState().asked, { kind: 'keep-going', line: 'You started this 45 minutes ago.' });
+    assert.deepEqual(session.getState().asked, { kind: 'keep-going', step: 'Open the file.', line: 'You started this 45 minutes ago.' });
     await session.gotToIt();
     assert.equal(session.getState().reward?.reason, 'For keeping going');
   });
@@ -296,7 +337,6 @@ describe('“Did you get to it?”', () => {
     assert.equal(session.card?.task.id, 'urgent');
   });
 
-  const dread = makeTask({ id: 'dread', title: 'Dread', due: TODAY, flaggedDread: true });
   const otherAnswers: [string, (session: FocusSession) => Promise<void>, number][] = [
     ['“Another”', (session) => session.another(), 0],
     ['“Not today”', (session) => session.notToday(), 0],

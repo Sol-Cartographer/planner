@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import type { RunCard } from '../../core/types.ts';
 import { ExpectedScale, Pencil } from '../parts.tsx';
 import type { AskedView } from './keys.ts';
-import { Anchor, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
+import { Anchor, AskedStep, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { clockForm, emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { ListLink, Step } from './Step.tsx';
@@ -94,7 +94,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
 }
 
 /**
- * "Did you get to it?", in the card's place: the task, when it was started, and the question,
+ * "Did you get to it?", in the card's place: the task and its step, when it was started, and the question,
  * which stands where the first step would so that it is the line nearest the keys. The two
  * answers are the design's own keys, so they are not drawn here. There is no status row: the
  * session's last line is from before the timer and would be stale.
@@ -109,6 +109,7 @@ function AskedFace({ model, card, asked }: { model: CalmModel; card: RunCard; as
           </TaskName>
         </h1>
       </div>
+      <AskedStep class="focus-face__why" asked={asked} />
       <div class="focus-face__step">
         <p class="focus-small">{asked.line}</p>
         <p>{asked.question}</p>

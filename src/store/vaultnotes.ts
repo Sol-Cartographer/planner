@@ -147,6 +147,7 @@ export function timerToFrontmatter(timer: SavedTimer): Fields {
   return {
     session: timer.session,
     task: timer.task,
+    step: timer.step,
     kind: timer.kind,
     started: timer.startedAt,
     ends: timer.endsAt,
@@ -181,5 +182,5 @@ export function frontmatterToTimer(fields: Fields): SavedTimer | null {
   const endsAt = readInstant(fields['ends']);
   const seconds = readCount(fields['seconds']);
   if (session === null || task === null || kind === undefined || startedAt === null || endsAt === null || seconds === 0) return null;
-  return { session, task, kind, startedAt, endsAt, seconds, reward: readReward(fields) };
+  return { session, task, step: readText(fields['step']), kind, startedAt, endsAt, seconds, reward: readReward(fields) };
 }

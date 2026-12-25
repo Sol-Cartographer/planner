@@ -59,6 +59,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   app, and on iPhone Obsidian is paused or closed meanwhile, so silence there punished real work
   (owner, 15 Dec 2026; replaces "set aside without celebration"). Under ninety minutes the
   question may say how long ago the start was; after that it says only "earlier".
+- **The question names the step the timer was started on.** Hours later nobody remembers what "it" was. That step is kept
+  with the timer, because the card may have moved on: where it asked for a look only, it asks for the work by now.
 - **Nothing pulls a timer or its win out from under the person**, midnight included: the new day begins
   when they are done with it.
 - **A running timer is written to the vault at Start**, with its real start and end times, so a

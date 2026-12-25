@@ -54,6 +54,8 @@ export interface OfferedAction {
 /** "Did you get to it?", for a timer found long ended. The yes answer is the large key, `primary`. */
 export interface AskedView {
   question: string;
+  /** What "it" is in the question. */
+  step: string | null;
   /** When the start was: "You started this 32 minutes ago." or "You started this earlier." */
   line: string;
   /** The same action as `primary`, for a design that draws the two answers side by side. */
@@ -154,6 +156,7 @@ export function askedView(state: SessionState, session: FocusSession): AskedView
   if (state.phase !== 'asked' || state.asked === null) return null;
   return {
     question: ASKED.question,
+    step: state.asked.step,
     line: state.asked.line,
     yes: { ...ASKED.yes, run: () => void session.gotToIt() },
     no: { ...ASKED.no, run: () => void session.notYet() },

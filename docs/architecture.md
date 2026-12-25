@@ -61,7 +61,7 @@ time set aside for tasks, one line a block;
 `appointments.md`; `island.md`; `next.md`, the one thing to do next, rewritten as the card
 changes, for Obsidian's Home Screen widget to show (`src/core/next.ts`); `tray.md` for thoughts that are not
 tasks yet, added from outside or waiting for the assistant; `timer.md` while a timer
-runs (its real start and end, so time is reckoned from the clock and survives Obsidian closing);
+runs (the step it was started on, and its real start and end, so time is reckoned from the clock and survives Obsidian closing);
 a log per month under `log/`, with a heading per day; and `Tasks.base`, the table of open tasks,
 once a person has asked for it. Settings, including the assistant's key and the answer to the tidy
 question, are in the plugin's own data file inside the vault. Two things are not in the vault but on the device: a half

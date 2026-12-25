@@ -108,7 +108,8 @@
   }
 
   .brace__lead + .brace__note,
-  .brace__lead + .brace__why {
+  .brace__lead + .brace__why,
+  .brace__why + .brace__note {
     margin-top: 6px;
   }
 

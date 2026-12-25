@@ -5,7 +5,7 @@ import { minutesText } from '../format.ts';
 import { ExpectedScale, FeelingScale, OfferedKey, Pencil } from '../parts.tsx';
 import { Braced } from './BraceMark.tsx';
 import type { AskedView } from './keys.ts';
-import { Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
+import { AskedStep, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { ListLink, Step } from './Step.tsx';
@@ -137,7 +137,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
 }
 
 /**
- * What stands above the brace while "Did you get to it?" is asked: the task,
+ * What stands above the brace while "Did you get to it?" is asked: the task and its step,
  * so the question's "it" has a name, and when it was started. They take the
  * place of the status line, which is from before the timer and would be stale.
  */
@@ -149,6 +149,7 @@ function AskedAbout({ model, card, asked }: { model: CalmModel; card: RunCard; a
           <span class="focus-start-of">{card.task.title}</span>
         </TaskName>
       </h1>
+      <AskedStep class="brace__why" asked={asked} />
       <p class="brace__note">{asked.line}</p>
     </div>
   );

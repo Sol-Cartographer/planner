@@ -29,7 +29,7 @@ describe('the notes besides tasks', () => {
       files.texts.get('island.md'),
       '---\ntimber: 1\nstone: 0\nlast-opened:\nenergy: normal\nenergy-day:\ncomeback-paid: true\n---\n\nFocus keeps the island here. Timber comes from starting and finishing; stone from facing something you dreaded. Nothing is ever taken away.\n',
     );
-    assert.match(files.texts.get('timer.md')!, /^---\nsession: .+\ntask: Pay\nkind: start\nstarted: 2026-12-15T12:00:00\.000Z\n[^]+\nreward-reason:\n---\n\nFocus keeps the running timer here/);
+    assert.match(files.texts.get('timer.md')!, /^---\nsession: .+\ntask: Pay\nstep:\nkind: start\nstarted: 2026-12-15T12:00:00\.000Z\n[^]+\nreward-reason:\n---\n\nFocus keeps the running timer here/);
     assert.match(files.texts.get('plan.md')!, /^Focus keeps the time set aside for tasks here, .+\n\n- 2026-12-15 14:00-14:45 \[\[Tax upload\]\]\n$/);
     assert.equal(files.texts.get('appointments.md'), `- ${TODAY} 09:30-10:15 Dentist\n`);
     assert.equal(files.texts.get('log/2026-12.md'), `## ${TODAY}\n\n- 09:01 opened\n`);

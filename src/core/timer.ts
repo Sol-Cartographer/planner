@@ -35,6 +35,8 @@ export interface SavedTimer {
   session: string;
   /** The id of the task the timer is on. */
   task: string;
+  /** The step it was started on, in the words of the card; null in a note from an older version. */
+  step: string | null;
   kind: TimerKind;
   startedAt: string;
   endsAt: string;
@@ -45,11 +47,19 @@ export interface SavedTimer {
 }
 
 /** The record of a timer begun at `start`. The session id is the start instant, the kind and the task, which no two timers share. */
-export function newSavedTimer(task: string, kind: TimerKind, start: Date, seconds: number, reward: Reward | null): SavedTimer {
+export function newSavedTimer(
+  task: string,
+  kind: TimerKind,
+  start: Date,
+  seconds: number,
+  reward: Reward | null,
+  step: string | null = null,
+): SavedTimer {
   const startedAt = start.toISOString();
   return {
     session: `${startedAt} ${kind} ${task}`,
     task,
+    step,
     kind,
     startedAt,
     endsAt: new Date(start.getTime() + seconds * MS_PER_SECOND).toISOString(),

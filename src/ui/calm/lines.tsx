@@ -6,6 +6,7 @@ import type { Task } from '../../core/types.ts';
 import { factsAsked, factsSaid, noteName } from '../format.ts';
 import { PlanLink } from '../PlanLink.tsx';
 import type { FocusSession } from '../session.ts';
+import type { AskedView } from './keys.ts';
 import { isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 
@@ -57,6 +58,16 @@ export function Facts({ model }: { model: CalmModel }) {
 export function LeftOff({ model: { card } }: { model: CalmModel }) {
   if (!card?.task.pickUp) return null;
   return <p class="focus-small focus-left-off">Where you left off: {card.task.pickUp}</p>;
+}
+
+/** What "it" is in "Did you get to it?", for under the title. The start of a long step is enough to know it again. */
+export function AskedStep({ class: name, asked }: { class: string; asked: AskedView }) {
+  if (asked.step === null) return null;
+  return (
+    <p class={name}>
+      <span class="focus-start-of">{asked.step}</span>
+    </p>
+  );
 }
 
 /** The ways past a card that is not for now: it is done already, it can wait, or it gets a time of its own. */

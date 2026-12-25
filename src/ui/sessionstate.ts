@@ -33,6 +33,8 @@ export interface Timer {
 /** What the screens need to ask "Did you get to it?". */
 export interface Asked {
   kind: TimerKind;
+  /** What the timer was started on. The card can say another step by now. */
+  step: string | null;
   /** When the start was, as far as it is kind to say. */
   line: string;
 }

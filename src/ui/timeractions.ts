@@ -96,7 +96,7 @@ export abstract class TimerActions extends SessionCore {
       void this.win('ran to zero');
     } else {
       this.stopTicking();
-      this.set({ phase: 'asked', timer: null, asked: { kind: current.kind, line: askedLine(current, now) } });
+      this.set({ phase: 'asked', timer: null, asked: { kind: current.kind, step: current.step, line: askedLine(current, now) } });
     }
   }
 
@@ -152,7 +152,7 @@ export abstract class TimerActions extends SessionCore {
   }
 
   private beginTimer(task: string, kind: TimerKind, seconds: number, reward: Reward | null): SavedTimer {
-    const timer = newSavedTimer(task, kind, this.host.now(), seconds, reward);
+    const timer = newSavedTimer(task, kind, this.host.now(), seconds, reward, this.card?.step);
     this.current = timer;
     this.written = this.store.saveTimer(timer).then(() => true, () => false);
     // Whatever goes wrong with the ring outside the app, the timer here runs on.

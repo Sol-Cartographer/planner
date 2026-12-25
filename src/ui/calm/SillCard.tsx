@@ -2,7 +2,7 @@ import type { RunCard } from '../../core/types.ts';
 import { feelingName } from '../format.ts';
 import { CaptureInPlace, ExpectedScale, OfferedKey, Pencil, StuckOptions } from '../parts.tsx';
 import type { AskedView } from './keys.ts';
-import { LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
+import { AskedStep, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { emptyMessage } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { SillLight } from './SillLight.tsx';
@@ -134,7 +134,7 @@ function Primary({ model }: { model: CalmModel }) {
 }
 
 /**
- * "Did you get to it?": the ledge keeps only the task's name, and the lit sill
+ * "Did you get to it?": the ledge keeps only the task and its step, and the lit sill
  * asks the question in the type the first step would have, under the line
  * saying when the start was. The yes is the primary bar and "Not yet" stands
  * under it. Capture can still be opened in the sill, and then borrows the bar.
@@ -150,6 +150,7 @@ function Asked({ model, card, asked }: { model: CalmModel; card: RunCard; asked:
             <span class="focus-start-of">{card.task.title}</span>
           </TaskName>
         </h1>
+        <AskedStep class="sill__why" asked={asked} />
       </section>
 
       <div class="sill__stage" data-tools={panel !== null}>
