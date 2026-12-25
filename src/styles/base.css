@@ -60,6 +60,8 @@
   container-type: inline-size;
   background: var(--ground);
   color: var(--text);
+  /* The colour of the words. Obsidian gives the caret one of its own, which can be that of the field. */
+  caret-color: auto;
   font: 400 15px/1.4 var(--font-ui);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -264,11 +266,18 @@
     min-height: var(--field-height);
     padding: 0 14px;
     border-radius: 12px;
-    background: var(--well);
-    box-shadow: inset 0 2px 4px var(--well-shade);
     color: var(--ink);
     /* 16px stops iOS zooming the page when the field takes focus. */
     font: 400 16px/1.2 var(--font-ui);
+  }
+
+  /*
+   * Named twice, because Obsidian dresses a field anew while it is pointed at, pressed or typed in, by rules that outrank a
+   * single class. A light Obsidian round a dark theme then has white words on white.
+   */
+  .focus-input.focus-input {
+    background: var(--well);
+    box-shadow: inset 0 2px 4px var(--well-shade);
   }
 
   .focus-input::placeholder {

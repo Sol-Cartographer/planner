@@ -112,7 +112,8 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in
-  `base.css` is deliberately weak (`:where`) so component classes can restyle.
+  `base.css` is deliberately weak (`:where`) so component classes can restyle. A rule for the background or the shadow of a
+  field needs three classes, or Obsidian's own win while the field is pointed at, pressed or typed in.
 - The field for a thought is as tall as a copy of its words that lies behind it (`ThoughtField.tsx`, `thought.css`), because
   not every Safari can size a field by what is in it. What changes how the words run has to change both, as `.focus-input` does.
 - Sheets sit beside the scroller, not inside it, so they stay put while the page scrolls.
