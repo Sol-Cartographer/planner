@@ -10,7 +10,8 @@
     "app": "node esbuild.config.mjs --app",
     "check": "tsc --noEmit",
     "test": "node --test \"tests/**/*.test.ts\"",
-    "kit": "ios/kit/test.sh"
+    "kit": "ios/kit/test.sh",
+    "ios": "ios/build.sh"
   },
   "dependencies": {
     "ical.js": "^2.2.1",

@@ -1,6 +1,10 @@
 node_modules/
 build/
 .build/
+# `npm run ios` makes it.
+ios/Focus.xcodeproj/
+# Who signs the app.
+ios/signing.xcconfig
 .DS_Store
 # Personal Claude Code settings; the shared launch entry in .claude/ is kept.
 .claude/settings.local.json

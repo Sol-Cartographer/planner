@@ -1,0 +1,67 @@
+# What the Xcode project of the iPhone app is made from, by `build.sh`.
+name: Focus
+options:
+  deploymentTarget: { iOS: "18.0" }
+configFiles: { Debug: shared/names.xcconfig, Release: shared/names.xcconfig }
+settings:
+  SWIFT_VERSION: "6.0"
+  MARKETING_VERSION: ${FOCUS_VERSION}
+  CURRENT_PROJECT_VERSION: 1
+packages:
+  FocusKit: { path: kit }
+
+targetTemplates:
+  # What the app and its widget have in common.
+  OnThePhone:
+    platform: iOS
+    settings:
+      TARGETED_DEVICE_FAMILY: 1
+    dependencies:
+      - package: FocusKit
+    entitlements:
+      path: ../build/ios/${target_name}.entitlements
+      properties:
+        com.apple.security.application-groups: [$(FOCUS_GROUP)]
+    info:
+      path: ../build/ios/${target_name}.plist
+      properties:
+        CFBundleDisplayName: Focus
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FocusGroup: $(FOCUS_GROUP)
+
+targets:
+  Focus:
+    templates: [OnThePhone]
+    type: application
+    scheme: {}
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: $(FOCUS_ID)
+      # There is none yet.
+      ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    sources:
+      - app
+      - shared
+      - { path: ../build/ios/page, type: folder }
+    info:
+      properties:
+        LSRequiresIPhoneOS: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UILaunchScreen: { UIColorName: Ground }
+        # So that the clock can be read on the launch screen.
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [focus]
+        # The Files app shows the notes.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSSupportsLiveActivities: true
+        NSCalendarsFullAccessUsageDescription:
+          Focus shows your appointments beside your plan and plans nothing over them. It never changes your calendar, and nothing
+          of it leaves this phone.
+        ITSAppUsesNonExemptEncryption: false
