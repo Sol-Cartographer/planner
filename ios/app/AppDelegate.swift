@@ -2,8 +2,8 @@ import FocusKit
 import UIKit
 
 /**
- * Makes the one `Phone` of the app, and the screen it shows things on. iOS also starts the app without showing it, for a key of
- * a ping.
+ * Makes the one `Phone` of the app, and the screen it shows things on. iOS also starts the app without showing it: for a key of
+ * a ping, and for a thought caught by voice.
  */
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
