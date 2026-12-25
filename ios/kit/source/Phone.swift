@@ -21,6 +21,7 @@ public final class Phone {
   let clock: WallClock
   let screen: any Screen
   let teller = Teller()
+  private let thoughts: Thoughts
   private var page: Page?
 
   /**
@@ -48,6 +49,7 @@ public final class Phone {
     folder = FolderInUse(own: notes, drawer: drawer) { [teller] paths in
       Task { @MainActor in teller.tell(.filesChanged(paths)) }
     }
+    thoughts = Thoughts(folder: folder, drawer: drawer)
     pingDelegate = PingDelegate { [teller] ping, key in
       await pings.press(ping, key)
       await teller.tell(.pressed)
@@ -85,6 +87,8 @@ public final class Phone {
 
   /// The notes that others have changed since the app left.
   private func lookAgain() async -> [String] {
-    (try? await inTime(.seconds(10)) { [folder] deadline in try await offMain { try folder.lookAgain(deadline) } }) ?? []
+    // The thoughts that had to be kept go first, so that the page hears of the tray as of any other note. It does not wait long.
+    try? await thoughts.bring(within: .seconds(2))
+    return (try? await inTime(.seconds(10)) { [folder] deadline in try await offMain { try folder.lookAgain(deadline) } }) ?? []
   }
 }

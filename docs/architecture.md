@@ -35,9 +35,9 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   pretended phone. The plugin uses none of it.
 - **`ios/kit`** is the phone's side of `phone.ts` as a Swift package, all of it that needs neither UIKit nor ActivityKit. `Phone`
   puts it together, and `Calls` answers every call by its name over the bridge. `Notes` works on the files under file coordination,
-  `Watch` notices what others change in them, `FolderInUse` knows where they are, and `Pings` holds all that rings. What takes the
-  screen, the app gives it (`Screen`). `npm run kit` runs its tests on a Mac, without Xcode; one of them reads `phone.ts` and
-  fails when a call is missing on either side.
+  `Watch` notices what others change in them, `FolderInUse` knows where they are, and `Pings` holds all that rings. `Thoughts` keeps
+  what was said by voice until it is in the tray. What takes the screen, the app gives it (`Screen`). `npm run kit` runs its tests
+  on a Mac, without Xcode; one of them reads `phone.ts` and fails when a call is missing on either side.
 - **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`; the parts of a large one have
   files beside it that begin with its name (`SillShore.tsx`, `sill-shore.css`). It receives
   a `CalmModel` and may arrange things however it likes, but every action it offers is a method

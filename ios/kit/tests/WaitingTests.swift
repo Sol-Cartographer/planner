@@ -64,10 +64,10 @@ struct WaitingTests {
     let notes = Notes(in: room, watch: Watch(root: room.url, trash: "Trash") { _ in })
     let (begun, begin) = AsyncStream.makeStream(of: Bool.self)
     let isToFinish = DispatchSemaphore(value: 0)
-    async let rewriting = notes.rewrite("a.md", Deadline()) { _ in
+    async let rewriting: Void = notes.rewrite("a.md", Deadline()) { _, write in
       begin.yield(true)
       isToFinish.wait()
-      return "new"
+      try write("new")
     }
     _ = await begun.next()
     async let isThrownAway = notes.trash("a.md", Deadline())

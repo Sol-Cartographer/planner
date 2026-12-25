@@ -160,6 +160,15 @@ struct PhoneTests {
     await leaving.value
   }
 
+  @Test func `a thought that had to be kept is in the tray once the app is back, and the page hears of it`() async throws {
+    phone.teller.leave()
+    try Thoughts(folder: phone.folder, drawer: room.at("drawer")).keep("Call the vet")
+    await phone.cameBack()
+    await page.settle()
+    #expect(room.text("own/tray.md") == "- Call the vet\n")
+    #expect(page.heard == ["filesChanged", "front"])
+  }
+
   @Test func `the page hears of a press, and finds it kept`() async throws {
     await phone.pingDelegate.pressed(Ping(id: "a", day: "2099-01-05", time: "09:00", title: "", body: "", taskId: "Paint"), .open)
     await page.settle()

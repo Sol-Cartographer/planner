@@ -32,23 +32,23 @@ struct Notes: Sendable {
   }
 
   func swap(_ path: String, was: String?, now: String, _ deadline: Deadline) async throws -> Swap {
-    // Compared by their bytes, because for Swift “é” is the same as “e” with an accent after it.
-    let expected = was.map { Data($0.utf8) }
-    let found = try await rewrite(path, deadline) { text in text.map { Data($0.utf8) } == expected ? now : nil }
-    return found.isRewritten ? .done : .says(found.text)
+    try await rewrite(path, deadline) { text, write in
+      // Compared by their bytes, because for Swift “é” is the same as “e” with an accent after it.
+      guard text.map({ Data($0.utf8) }) == was.map({ Data($0.utf8) }) else { return .says(text) }
+      try write(now)
+      return .done
+    }
   }
 
-  /// Rewrites a note in one step with reading it. `change` gets its text, nil for no note, and gives the new one, nil for none.
-  func rewrite(
-    _ path: String, _ deadline: Deadline, _ change: @escaping @Sendable (String?) -> String?
-  ) async throws -> (text: String?, isRewritten: Bool) {
+  /// Rewrites a note in one step with reading it. `change` gets its text, nil for no note, and a way to write the new one.
+  func rewrite<Answer: Sendable>(
+    _ path: String, _ deadline: Deadline,
+    _ change: @escaping @Sendable (_ text: String?, _ write: (String) throws -> Void) throws -> Answer
+  ) async throws -> Answer {
     let file = try file(path)
     try makeSureOfHaving(file)
     return try await coordinated([.writingIntent(with: file)], deadline) { _ in
-      let text = try text(of: file)
-      guard let new = change(text) else { return (text, false) }
-      try put(new, in: file, path, deadline)
-      return (text, true)
+      try change(text(of: file)) { new in try put(new, in: file, path, deadline) }
     }
   }
 
