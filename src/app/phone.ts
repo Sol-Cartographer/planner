@@ -108,8 +108,9 @@ export interface PhoneCalls {
    */
   'timer.hide': () => void;
 
-  /** The app's settings, kept outside the notes; null before anything was saved. */
+  /** The app's settings and a half typed thought, kept outside the notes; null before anything was saved. */
   'settings.load': () => string | null;
+  /** Comes with every letter of that thought, too. */
   'settings.save': (input: { text: string }) => void;
 
   /** Hands a file to the share sheet, and answers once the sheet has gone: whether the file went anywhere. */

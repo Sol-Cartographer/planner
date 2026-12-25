@@ -25,7 +25,7 @@ export async function start(phone: Phone, element: HTMLElement, now = () => new 
 
   const darkOutside = matchMedia('(prefers-color-scheme: dark)');
   const app = await PhoneApp.begin({ phone, now, version, isDark: () => darkOutside.matches });
-  // The session is the key, so that nothing half typed for the notes of one folder stays for another.
+  // The session is the key, so that nothing typed about a task stays on the screen for the notes of another folder.
   const page = () => render(<Page key={app.session} app={app} />, element);
   app.draw = () => drawKeepingKeyboard(page);
   darkOutside.addEventListener('change', app.draw);

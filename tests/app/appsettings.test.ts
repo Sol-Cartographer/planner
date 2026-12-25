@@ -5,7 +5,7 @@ import { settingsFrom } from '../../src/app/appsettings.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 
 const { look, dayStart, hardStop, tidy } = DEFAULT_SETTINGS;
-const DEFAULTS = { look, dayStart, hardStop, tidy, showsCalendar: false, pingsPutOff: false };
+const DEFAULTS = { look, dayStart, hardStop, tidy, showsCalendar: false, pingsPutOff: false, draft: '' };
 
 describe('the settings of the app', () => {
   for (const text of [null, '', '{', 'hello', 'null', '7', '[]', '{}']) {
@@ -15,7 +15,7 @@ describe('the settings of the app', () => {
   }
 
   it('come back as they were saved', () => {
-    const own = { ...DEFAULTS, look: { ...look, theme: 'paper' }, hardStop: '16:00', showsCalendar: true, pingsPutOff: true };
+    const own = { ...DEFAULTS, look: { ...look, theme: 'paper' }, hardStop: '16:00', showsCalendar: true, pingsPutOff: true, draft: 'Call mu' };
     assert.deepEqual(settingsFrom(JSON.stringify(own)), own);
   });
 

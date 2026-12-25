@@ -2,7 +2,6 @@
 
 import { HEADS_UP_MINUTES } from '../core/alerts.ts';
 import type { Outside } from '../core/types.ts';
-import { Draft } from '../ui/draft.ts';
 import type { Host } from '../ui/session.ts';
 import type { PhoneApp, PhoneAppOptions } from './phoneapp.ts';
 
@@ -18,7 +17,7 @@ export function createHost(app: PhoneApp, { isDark, version }: Pick<PhoneAppOpti
     notify: () => undefined,
     timerStarted: () => undefined,
     openTask: (id) => void app.session.openAbout('edit', id),
-    draft: new Draft('', () => undefined),
+    draft: app.draft,
     saveLook: (look) => app.changeSettings({ look }),
     assistant: () => null,
     outside: async (from, to) => {

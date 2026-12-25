@@ -4,6 +4,7 @@ import { minuteOfDay } from '../core/alerts.ts';
 import { toDay } from '../core/dates.ts';
 import { NO_TIDY_CONSENT } from '../core/tidy.ts';
 import { NoteStore } from '../store/notes.ts';
+import { Draft } from '../ui/draft.ts';
 import { FocusSession } from '../ui/session.ts';
 import type { Host } from '../ui/session.ts';
 import { Ahead } from './ahead.ts';
@@ -34,6 +35,8 @@ export class PhoneApp {
   readonly phone: Phone;
   readonly now: () => Date;
   readonly files: PhoneFiles;
+  /** The half typed thought, whichever folder is in use. */
+  readonly draft: Draft;
   /** A new one for every folder. */
   session: FocusSession;
   settings: AppSettings;
@@ -57,6 +60,7 @@ export class PhoneApp {
     this.settings = settings;
     this.phoneSays = phoneSays;
     this.files = new PhoneFiles(phone);
+    this.draft = new Draft(settings.draft, (draft) => this.keep({ draft }));
     this.store = new NoteStore(this.files, () => toDay(now()));
     this.host = createHost(this, options);
     this.ahead = new Ahead(this);
@@ -71,9 +75,7 @@ export class PhoneApp {
   }
 
   changeSettings(changes: Partial<AppSettings>): void {
-    this.settings = { ...this.settings, ...changes };
-    // All of them are saved each time, so what does not arrive now arrives with the next change.
-    void this.phone.ask('settings.save', { text: JSON.stringify(this.settings) }).catch(() => undefined);
+    this.keep(changes);
     this.changed();
   }
 
@@ -148,6 +150,13 @@ export class PhoneApp {
       putBack: () => this.changeFolder('folder.useOwn').then(() => true, () => false),
       stands: () => true,
     });
+  }
+
+  /** Draws nothing, because a field that is being typed in would get back what it said a letter ago. */
+  private keep(changes: Partial<AppSettings>): void {
+    this.settings = { ...this.settings, ...changes };
+    // All of them are saved each time, so what does not arrive now arrives with the next change.
+    void this.phone.ask('settings.save', { text: JSON.stringify(this.settings) }).catch(() => undefined);
   }
 
   private newSession(): FocusSession {

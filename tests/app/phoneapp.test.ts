@@ -64,6 +64,37 @@ describe('the settings', () => {
   });
 });
 
+describe('a half typed thought', () => {
+  async function openHalfTyped() {
+    const opened = await openApp({ notes: TAX });
+    opened.app.session.setDraft('Call mu');
+    await settle();
+    return opened;
+  }
+
+  it('is there again after the phone has ended the app', async () => {
+    const { phone } = await openHalfTyped();
+    const { settings } = phone;
+    const later = await openApp({ prepare: (next) => (next.settings = settings) });
+    assert.equal(later.state().draft, 'Call mu');
+  });
+
+  it('stays when another folder is chosen, because it is in none', async () => {
+    const { app, phone, state } = await openHalfTyped();
+    phone.folderToPick = { name: 'Focus', files: new MemoryFiles() };
+    await app.changeFolder('folder.pick');
+    assert.equal(state().draft, 'Call mu');
+  });
+
+  it('is kept without anything being drawn, because the field would get its old words back', async () => {
+    const { app } = await openApp();
+    let drawings = 0;
+    app.draw = () => (drawings += 1);
+    app.session.setDraft('C');
+    assert.equal(drawings, 0);
+  });
+});
+
 describe('the question about pings', () => {
   const askable = (notes: Record<string, string>) => openApp({ notes, prepare: (phone) => (phone.pingsAllowed = 'notAsked') });
 

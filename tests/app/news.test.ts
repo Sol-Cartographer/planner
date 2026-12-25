@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { settingsFrom } from '../../src/app/appsettings.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { newNote } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -215,18 +216,35 @@ describe('an address that opened the app', () => {
     assert.equal(state().tasks.at(-1)?.title, 'Call Sam & Ines');
   });
 
-  it('keeps a thought that cannot be saved, and saves it at the next beat', async () => {
-    const { phone, news, state } = await openApp();
+  it('has the phone keep the words of a thought as soon as it comes, also while the notes are still being read', async () => {
+    const { phone, news } = await makeApp();
+    phone.before = (name) => (name.startsWith('files.') ? new Promise(() => {}) : undefined);
+    void news.begin();
+    phone.tell({ name: 'opened', url: 'focus://open?capture=Call%20Sam' });
+    await settle();
+    assert.equal(settingsFrom(phone.settings).draft, 'Call Sam');
+  });
+
+  it('shows a thought that could not be saved where it can be saved again', async () => {
+    const { phone, state } = await openApp();
     phone.before = (name) => {
       if (name === 'files.swap') throw new Error('The phone is full.');
     };
+    phone.tell({ name: 'opened', url: 'focus://open?screen=day&capture=Call%20Sam' });
+    await settle();
+    const { mode, sheet, draft } = state();
+    assert.deepEqual({ mode, sheet, draft }, { mode: 'calm', sheet: 'capture', draft: 'Call Sam' });
+  });
+
+  it('leaves the way to another folder on the screen when the notes cannot be looked into', async () => {
+    const { phone, news, state } = await makeApp();
+    phone.files.before = () => {
+      throw new Error('The folder is not there.');
+    };
+    await news.begin();
     phone.tell({ name: 'opened', url: 'focus://open?capture=Call%20Sam' });
     await settle();
-    assert.equal(state().tasks.length, 0);
-    phone.before = () => {};
-    await news.beat();
-    await news.beat();
-    assert.deepEqual(state().tasks.map(({ title }) => title), ['Call Sam']);
+    assert.deepEqual([state().sheet, state().draft], ['settings', 'Call Sam']);
   });
 });
 

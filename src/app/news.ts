@@ -16,11 +16,9 @@ export class News {
   private readonly app: PhoneApp;
   private readonly isTyping: () => boolean;
   private lastBeat: number;
-  private turn: Promise<void> = Promise.resolve();
+  private turn: Promise<unknown> = Promise.resolve();
   /** Whether the person was away for long and the planner is not opened afresh yet. */
   private owesOpening = false;
-  /** Thoughts from an address that could not be saved yet. They last as long as the page does, because there is nowhere else to put them. */
-  private readonly unsaved: string[] = [];
 
   constructor(app: PhoneApp, isTyping: () => boolean) {
     this.app = app;
@@ -41,22 +39,25 @@ export class News {
     return this.inTurn(() => this.keepUp());
   }
 
-  hear(news: PhoneNews): Promise<void> {
-    return this.inTurn(() => this.answer(news));
+  /** A thought that comes with the news has a turn of its own, right before. */
+  async hear(news: PhoneNews): Promise<void> {
+    const saving = news.name === 'opened' ? this.saveThoughtIn(news.url) : true;
+    await this.inTurn(async () => this.answer(news, await saving));
   }
 
   /** Whatever goes wrong with one of them does not keep back the next. */
-  private inTurn(action: () => Promise<void>): Promise<void> {
+  private inTurn<Result>(action: () => Promise<Result>): Promise<Result> {
     const done = this.turn.then(action);
     this.turn = done.catch(() => undefined);
     return done;
   }
 
-  private async answer(news: PhoneNews): Promise<void> {
+  /** `isSaved` is false when a thought came with the news and could not be saved. */
+  private async answer(news: PhoneNews, isSaved: boolean): Promise<void> {
     const { app } = this;
     await this.keepUp({ mayReadMore: true });
     if (news.name === 'filesChanged') await tellOfChanges(app.session, news.paths.map((path) => ({ before: path, after: path })));
-    if (news.name === 'opened') await this.follow(news.url);
+    if (news.name === 'opened') this.follow(news.url, isSaved);
     if (news.name === 'front') {
       await app.askPhone();
       await app.session.readTray();
@@ -82,22 +83,24 @@ export class News {
       await app.open();
     }
     await app.session.beat();
-    for (const thought of this.unsaved.splice(0)) await this.capture(thought);
+  }
+
+  /** Its turn can take a while, and its words are nowhere else, so the phone keeps them from now on. */
+  private async saveThoughtIn(url: string): Promise<boolean> {
+    const thought = thoughtFromAddress(parametersOf(url));
+    return thought === null || this.app.draft.saveThought(thought, () => this.inTurn(() => this.app.session.capture(thought)));
   }
 
   /** The widget shows the card, so an address that asks for nothing in particular leads there. */
-  private async follow(url: string): Promise<void> {
+  private follow(url: string, isSaved: boolean): void {
     const { session } = this.app;
-    const parameters = Object.fromEntries(new URL(url).searchParams);
-    session.setMode(asksForDay(parameters) ? 'day' : 'calm');
-    if (asksToCapture(parameters)) session.openSheet('capture');
-    const thought = thoughtFromAddress(parameters);
-    if (thought !== null) await this.capture(thought);
-  }
-
-  /** One that cannot be saved is tried again at every beat, because its words are nowhere else. */
-  private async capture(thought: string): Promise<void> {
-    if (!(await this.app.session.capture(thought))) this.unsaved.push(thought);
+    // While the notes cannot be looked into, the way to another folder stays on the screen.
+    if (!session.getState().ready) return;
+    const parameters = parametersOf(url);
+    // A thought that could not be saved stands in the field by now.
+    const toField = asksToCapture(parameters) || !isSaved;
+    session.setMode(asksForDay(parameters) && !toField ? 'day' : 'calm');
+    if (toField) session.openSheet('capture');
   }
 
   /** Not while a note cannot be read, because a task or a block that is missing would pass for one that is gone. */
@@ -106,4 +109,8 @@ export class News {
     if (!session.getState().isWhole) return;
     await workOff(await phone.ask('pings.pressed'), session, now(), () => phone.ask('pings.done', { count: 1 }));
   }
+}
+
+function parametersOf(url: string): Record<string, string> {
+  return Object.fromEntries(new URL(url).searchParams);
 }
