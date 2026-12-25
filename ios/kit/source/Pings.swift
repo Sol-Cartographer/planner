@@ -12,6 +12,8 @@ actor Pings {
   private let centre: any NotificationCentre
   private let clock: WallClock
   private let presses: Kept<[Press]>
+  /// How many rings were set, so that `takeBackRing` notices one that was set while it looked.
+  private var rings = 0
 
   init(centre: any NotificationCentre, drawer: URL, clock: WallClock) {
     self.centre = centre
@@ -26,11 +28,11 @@ actor Pings {
     let old = await centre.waiting().filter { $0.identifier.hasPrefix(Self.planned) }
     try deadline.commit()
     // Room is made first, because a phone keeps 64 and drops the rest without a word.
-    await centre.takeBack(names(of: old, notIn: new))
+    centre.takeBack(names(of: old, notIn: new))
     do {
       for request in new { try await centre.add(request) }
     } catch {
-      await centre.takeBack(names(of: new, notIn: old))
+      centre.takeBack(names(of: new, notIn: old))
       for request in old { try? await centre.add(request) }
       throw error
     }
@@ -43,15 +45,17 @@ actor Pings {
     let trigger = UNTimeIntervalNotificationTrigger(timeInterval: left, repeats: false)
     let request = try ping?.request(named: Self.timer, trigger, end: end)
     try deadline.commit()
-    if let request { try await centre.add(request) } else { await centre.takeBack([Self.timer]) }
+    rings += 1
+    if let request { try await centre.add(request) } else { centre.takeBack([Self.timer]) }
   }
 
   /// Takes the ring of the timer back, unless it is due within two seconds: then the timer ran out, and it rings.
   func takeBackRing(_ deadline: Deadline) async throws {
-    let request = await centre.waiting().first { $0.identifier == Self.timer }
+    let before = rings
+    let ring = await centre.waiting().first { $0.identifier == Self.timer }
     try deadline.commit()
-    guard let end = request?.content.userInfo["end"] as? Date, end.timeIntervalSince(clock.now()) > 2 else { return }
-    await centre.takeBack([Self.timer])
+    guard rings == before, let end = ring?.content.userInfo["end"] as? Date, end > clock.now() + 2 else { return }
+    centre.takeBack([Self.timer])
   }
 
   /// The presses that the page is not done with, the oldest first.
@@ -75,7 +79,7 @@ actor Pings {
     let all = try pressed()
     try deadline.commit()
     try presses.save(Array(all.dropFirst(count)))
-    await centre.takeBack(all.prefix(count).map(name(of:)))
+    centre.takeBack(all.prefix(count).map(name(of:)))
   }
 
   /// What Later sets again is named after the press.

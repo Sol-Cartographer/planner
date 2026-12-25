@@ -10,6 +10,8 @@ final class PretendCentre: NotificationCentre, @unchecked Sendable {
   var categories: Set<UNNotificationCategory> = []
   /// The title of a notification that cannot be set.
   var refuses: String?
+  /// What happens once, while it looks for what still waits.
+  var meanwhile: @Sendable () async -> Void = {}
   var answer = Allowed.notAsked
 
   /// What still waits, in the order of the alphabet.
@@ -18,7 +20,13 @@ final class PretendCentre: NotificationCentre, @unchecked Sendable {
   func setNotificationCategories(_ categories: Set<UNNotificationCategory>) { self.categories = categories }
   func allowed() async -> Allowed { answer }
   func ask() async throws { if answer == .notAsked { answer = .yes } }
-  func waiting() async -> [UNNotificationRequest] { requests }
+
+  func waiting() async -> [UNNotificationRequest] {
+    let (found, happens) = (requests, meanwhile)
+    meanwhile = {}
+    await happens()
+    return found
+  }
 
   func add(_ request: UNNotificationRequest) async throws {
     if request.content.title == refuses { throw Failure("No.") }
@@ -26,7 +34,7 @@ final class PretendCentre: NotificationCentre, @unchecked Sendable {
     requests.append(request)
   }
 
-  func takeBack(_ names: [String]) async { requests.removeAll { names.contains($0.identifier) } }
+  func takeBack(_ names: [String]) { requests.removeAll { names.contains($0.identifier) } }
 }
 
 /// Calendars that hold what a test puts in.

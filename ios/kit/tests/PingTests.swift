@@ -122,6 +122,13 @@ struct PingTests {
     #expect(centre.titles.isEmpty == isTakenBack)
   }
 
+  @Test func `a ring that is set while the one before is being taken back stays`() async throws {
+    try await ring(until: "2099-01-05 14:50:00", "First")
+    centre.meanwhile = { try? await ring(until: "2099-01-05 14:55:00", "Second") }
+    try await pings.takeBackRing(Deadline())
+    #expect(centre.titles == ["Second"])
+  }
+
   // Presses
 
   @Test func `the presses are kept, the oldest first, also when the app ends`() async throws {

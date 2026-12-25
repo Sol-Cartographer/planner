@@ -8,7 +8,8 @@ protocol NotificationCentre: Sendable {
   func ask() async throws
   func waiting() async -> [UNNotificationRequest]
   func add(_ request: UNNotificationRequest) async throws
-  func takeBack(_ names: [String]) async
+  /// Not `async`, so that nothing else happens between the last look at what waits and this.
+  func takeBack(_ names: [String])
 }
 
 extension UNUserNotificationCenter: NotificationCentre {
