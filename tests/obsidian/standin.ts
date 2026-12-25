@@ -23,16 +23,28 @@ export class StandInVault extends Events {
   readonly texts: Map<string, string>;
   readonly folders = new Set(['/']);
   readonly trashed: Array<[string, boolean]> = [];
+  /** False until Obsidian has looked through the vault, which it does only once the plugins are loaded. */
+  isOpen = true;
   /** Obsidian hands out the same object for a file as long as the file is there, whatever it is called. */
   private readonly files = new Map<string, { path: string }>();
+
+  /** The files on the disk, which can be reached from the first. */
+  readonly adapter = {
+    exists: async (path: string) => this.texts.has(path),
+    process: async (path: string, change: (text: string) => string) => {
+      const text = change(this.texts.get(path) ?? '');
+      this.texts.set(path, text);
+      return text;
+    },
+  };
 
   constructor(texts: Record<string, string> = {}) {
     super();
     this.texts = new Map(Object.entries(texts));
   }
 
-  getMarkdownFiles = () => [...this.texts.keys()].filter((path) => path.endsWith('.md')).map((path) => this.fileAt(path));
-  getFileByPath = (path: string) => (this.texts.has(path) ? this.fileAt(path) : null);
+  getMarkdownFiles = () => [...this.texts.keys()].filter((path) => this.isOpen && path.endsWith('.md')).map((path) => this.fileAt(path));
+  getFileByPath = (path: string) => (this.isOpen && this.texts.has(path) ? this.fileAt(path) : null);
   getFolderByPath = (path: string) => (this.folders.has(path) ? { path } : null);
 
   async read({ path }: TFile): Promise<string> {

@@ -11,10 +11,11 @@ import { Reminders } from './obsidian/reminders.ts';
 import { FocusSettingTab } from './obsidian/settingstab.ts';
 import type { SettingsOwner } from './obsidian/settingstab.ts';
 import { TABLES_SINCE, TASK_TABLE, taskTable, withFolder } from './obsidian/tasktable.ts';
-import { VaultFiles } from './obsidian/vaultfiles.ts';
+import { VaultFiles, guardedFiles } from './obsidian/vaultfiles.ts';
 import { FocusView, VIEW_TYPE } from './obsidian/view.ts';
 import { withDefaults } from './settings.ts';
 import type { Settings } from './settings.ts';
+import type { Files } from './store/files.ts';
 import { NoteStore, taskIdAt } from './store/notes.ts';
 import { UnderWay } from './store/underway.ts';
 import type { FocusSession, Host, Mode } from './ui/session.ts';
@@ -40,6 +41,8 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   /** Named `config` because Obsidian's Plugin class has its own `settings` member. */
   config: Settings = withDefaults(null);
   private files!: VaultFiles;
+  /** The same files, for all that is written: quitting waits for it, and what is cut off is made up for. */
+  private safeFiles!: Files;
   private store!: NoteStore;
   private readonly underWay = new UnderWay();
   private host!: Host;
@@ -47,7 +50,8 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   override async onload(): Promise<void> {
     await this.readSettings();
     this.files = new VaultFiles(this.app, () => this.config.folder);
-    this.store = new NoteStore(this.underWay.counted(this.files), () => toDay(new Date()));
+    this.safeFiles = this.underWay.counted(await guardedFiles(this.app, this.files, this.manifest));
+    this.store = new NoteStore(this.safeFiles, () => toDay(new Date()));
     this.host = createHost(this.app, this.store, this.files, {
       settings: () => this.config,
       manifest: this.manifest,
@@ -132,7 +136,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     const before = this.files.fullPath('tasks');
     await this.updateSettings((settings) => (settings.folder = path));
     const after = this.files.fullPath('tasks');
-    await this.files.change(TASK_TABLE, (table) => table && withFolder(table, before, after));
+    await this.safeFiles.change(TASK_TABLE, (table) => table && withFolder(table, before, after));
   }
 
   private get folder(): string {
@@ -265,7 +269,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   /** Makes the table of open tasks, unless there is one already, and opens it. */
   private async makeTable(): Promise<void> {
     try {
-      await this.files.change(TASK_TABLE, (there) => (there === null ? taskTable(this.files.fullPath('tasks')) : null));
+      await this.safeFiles.change(TASK_TABLE, (there) => (there === null ? taskTable(this.files.fullPath('tasks')) : null));
       await openFile(this.app, this.files.fullPath(TASK_TABLE));
     } catch {
       new Notice(NO_TABLE);

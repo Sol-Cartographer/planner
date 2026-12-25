@@ -1,7 +1,9 @@
 import { normalizePath } from 'obsidian';
-import type { App, TFile } from 'obsidian';
+import type { App, PluginManifest, TFile } from 'obsidian';
 
 import type { Files } from '../store/files.ts';
+import { HalfWritten } from '../store/halfwritten.ts';
+import type { Writings } from '../store/halfwritten.ts';
 
 /** The Focus folder of an Obsidian vault. */
 export class VaultFiles implements Files {
@@ -102,4 +104,18 @@ export class VaultFiles implements Files {
     // Another device may make the same folder through sync at the same moment, and that is fine.
     await this.app.vault.createFolder(folder).catch(() => undefined);
   }
+}
+
+/**
+ * The same files, with a copy on this device of whatever is being written, as Obsidian can end in the middle of that.
+ * What was cut off the last time is written first, straight to the disk: a plugin loads before the vault is looked through.
+ */
+export async function guardedFiles(app: App, files: VaultFiles, { id }: PluginManifest): Promise<Files> {
+  const name = `${id}-half-written`;
+  const { adapter } = app.vault;
+  const halfWritten = new HalfWritten(app.loadLocalStorage(name) as Writings | null, (writings) => app.saveLocalStorage(name, writings));
+  await halfWritten.finish({
+    change: async (path, change) => ((await adapter.exists(path)) ? adapter.process(path, (text) => change(text) ?? text) : null),
+  });
+  return halfWritten.guarded(files, (path) => files.fullPath(path));
 }

@@ -24,7 +24,7 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 - **`NoteStore`** does all the reading and writing of notes over six small file actions (`Files`), so
   every bit of it is tested with files in memory. Obsidian's part (`src/obsidian/vaultfiles.ts`) only
   carries those six out. Another home for the notes is another `Files`. `UnderWay` counts what is being done
-  through them, so that Obsidian can wait for it before it quits.
+  through them, so that Obsidian can wait for it before it quits; `HalfWritten` makes up for a write that was cut off.
 - **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
   the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
   person may have typed as a value.
@@ -56,8 +56,8 @@ tasks yet, added from outside or waiting for the assistant; `timer.md` while a t
 runs (its real start and end, so time is reckoned from the clock and survives Obsidian closing);
 a log per month under `log/`, with a heading per day; and `Tasks.base`, the table of open tasks,
 once a person has asked for it. Settings, including the assistant's key and the answer to the tidy
-question, are in the plugin's own data file inside the vault. Only a half typed thought (`src/ui/draft.ts`) is not in the
-vault: the device keeps it.
+question, are in the plugin's own data file inside the vault. Two things are not in the vault but on the device: a half
+typed thought (`src/ui/draft.ts`), and what is being written into a note, for as long as that takes (`src/store/halfwritten.ts`).
 
 ## A connected calendar
 

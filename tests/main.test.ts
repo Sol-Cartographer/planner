@@ -203,6 +203,24 @@ describe('quitting Obsidian', () => {
     assert.match(app.vault.texts.get('Focus/tasks/Call mum.md') ?? '', /- \[ \] Find the number/);
   });
 
+  it('leaves no note empty when it ends in the middle of writing one, whatever folder is set by the next start', async () => {
+    const { app, run, session } = await loadPlugin({ 'Focus/tasks/Call mum.md': 'Her number is 030 5550199.\n\n- [ ] Sit down\n' });
+    await run('Open');
+    const { texts } = app.vault;
+    app.vault.process = ({ path }, change) => {
+      change(texts.get(path) ?? '');
+      texts.set(path, '');
+      return new Promise(() => undefined);
+    };
+    void session().minis.add('Call mum', ['Find the number']);
+    await settled();
+    assert.equal(texts.get('Focus/tasks/Call mum.md'), '');
+
+    const next = await loadPlugin(Object.fromEntries(texts), { folder: 'Planner' }, app.device);
+    assert.match(next.app.vault.texts.get('Focus/tasks/Call mum.md') ?? '', /Her number is 030 5550199\.[^]*- \[ \] Find the number/);
+    assert.equal(app.device.size, 0);
+  });
+
   it('waits for the settings too', async () => {
     const { app, plugin, told } = await loadPlugin();
     const { saveData } = told;

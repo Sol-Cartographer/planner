@@ -42,7 +42,9 @@ export async function loadPlugin(texts: Record<string, string> = {}, settings: P
   const told = plugin as unknown as Plugin;
   app.plugin = told;
   told.data = settings;
+  app.vault.isOpen = false;
   await plugin.onload();
+  app.vault.isOpen = true;
 
   const command = (name: string) => told.commands.find((candidate) => candidate.name === name);
   return {
