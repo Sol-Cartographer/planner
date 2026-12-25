@@ -14,7 +14,7 @@
   .brace__status {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 8px 14px;
     color: var(--text-muted);
     font-size: 14px;
     line-height: 20px;
@@ -22,7 +22,8 @@
 
   /* Undo keeps its 44 px target but gives the height back, so the line is the same height with and without it. */
   .brace__status > .focus-link:not(.focus-list-link) {
-    margin-block: -12px;
+    flex: none;
+    margin: -12px 0 -12px -6px;
   }
 
   .brace__status > .focus-list-link {

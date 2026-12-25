@@ -3,9 +3,10 @@ import { describe, it } from 'node:test';
 
 import type { Task } from '../../src/core/types.ts';
 import type { LayoutId } from '../../src/settings.ts';
+import { LAYOUTS } from '../../src/ui/layouts.ts';
 import { TODAY } from '../helpers.ts';
 import { drawFocus } from './drawn.ts';
-import { QUICK, noteOf, openSession } from './sessions.ts';
+import { QUICK, URGENT, noteOf, openSession } from './sessions.ts';
 
 async function openFocus(tasks: Task[], layout: LayoutId = 'instrument') {
   const { session, store } = await openSession({ tasks, layout });
@@ -34,6 +35,19 @@ describe('how often a task comes back', () => {
     await screen.press('Done');
     assert.equal((await noteOf(store, 'quick')).comesBack, null);
   });
+});
+
+describe('a finish', () => {
+  for (const { id, name } of LAYOUTS) {
+    it(`is taken back by the Undo beside its line in ${name}`, async () => {
+      const { store, screen, text } = await openFocus([{ ...QUICK, comesBack: 'every 3 days' }, URGENT], id);
+      await screen.press('Already done');
+      assert.match(text(), /Finished\. Back on Friday\.Undo/);
+      await screen.press('Undo');
+      assert.doesNotMatch(text(), /Finished/);
+      assert.equal((await noteOf(store, 'quick')).lastDone, null);
+    });
+  }
 });
 
 it('a finish leaves what is typed in the pencil at that moment, and the pencil leaves the date that has moved on', async () => {

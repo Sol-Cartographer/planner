@@ -50,7 +50,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
         <p class="brace__status">
           <span role="status">{won ? 'That counts' : model.status}</span>
           {state.canUndo && (
-            <button type="button" class="focus-link" onClick={() => void session.undoNotToday()}>
+            <button type="button" class="focus-link" onClick={() => void session.takeBack()}>
               Undo
             </button>
           )}

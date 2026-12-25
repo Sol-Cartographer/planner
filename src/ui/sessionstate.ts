@@ -99,7 +99,7 @@ export interface SessionState {
   sorting: boolean;
   /** A problem worth telling, in plain words. */
   problem: string | null;
-  /** True while the status line still announces a "Not today" that can be taken back. */
+  /** True while the status line still announces a "Not today" or a finish that can be taken back. */
   canUndo: boolean;
   /** What was just taken away and can be put back, in words; null when there is nothing. */
   undoLine: string | null;

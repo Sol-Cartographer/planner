@@ -106,7 +106,7 @@ describe('Not today on a ping', () => {
     const { session } = await open();
     await workOffAtNoon(session, press('quick', 'notToday'));
     assert.deepEqual(runIds(session), ['urgent']);
-    await session.undoNotToday();
+    await session.takeBack();
     assert.deepEqual(runIds(session), ['quick', 'urgent']);
   });
 

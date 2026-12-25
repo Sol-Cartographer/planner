@@ -148,7 +148,7 @@ describe('“Not today”', () => {
     const { plan } = store;
     await session.notToday();
     assert.deepEqual(session.day.rows().map((row) => row.kind), ['free']);
-    await session.undoNotToday();
+    await session.takeBack();
     assert.deepEqual(session.day.rows().map((row) => row.kind), ['free', 'block', 'free']);
     assert.equal(store.plan, plan);
   });
@@ -158,7 +158,7 @@ describe('“Not today”', () => {
       const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
       await session.notToday();
       assert.equal(session.getState().canUndo, true);
-      await session.undoNotToday();
+      await session.takeBack();
       const { reviewOn, deferrals, lastDeferred } = await noteOf(store, 'quick');
       assert.deepEqual({ reviewOn, deferrals, lastDeferred }, { reviewOn: null, deferrals: 0, lastDeferred: null });
       assert.deepEqual(runIds(session), ['quick', 'urgent']);
@@ -171,7 +171,7 @@ describe('“Not today”', () => {
       await writeInNote(store, 'quick', { title: 'Quick call', pickUp: 'Ask for Ana.' });
       await session.noteChanged('quick');
       assert.equal(session.getState().canUndo, true);
-      await session.undoNotToday();
+      await session.takeBack();
       assert.equal((await noteOf(store, 'quick')).pickUp, 'Ask for Ana.');
       assert.equal(session.card?.task.title, 'Quick call');
     });
@@ -199,7 +199,7 @@ describe('“Not today”', () => {
         await act(session);
         assert.equal(session.getState().canUndo, false);
         const run = runIds(session);
-        await session.undoNotToday();
+        await session.takeBack();
         assert.deepEqual(runIds(session), run);
         assert.equal((await noteOf(store, 'quick')).reviewOn, TOMORROW);
       });

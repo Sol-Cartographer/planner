@@ -134,6 +134,12 @@ export function broughtUp(run: readonly RunCard[], position: number, task: Task)
   return [...others.slice(0, position), waiting ?? toCard(task, 'main'), ...others.slice(position)];
 }
 
+/** The run with a card back in its place, from where it was taken out or has been dealt with. */
+export function withCardBack(run: readonly RunCard[], place: number, card: RunCard): RunCard[] {
+  const isDealtWith = run[place]?.task.id === card.task.id;
+  return [...run.slice(0, place), card, ...run.slice(isDealtWith ? place + 1 : place)];
+}
+
 /** The run without this task's card, unless the card was already dealt with. */
 export function withoutCard(run: readonly RunCard[], position: number, id: string): RunCard[] {
   return run.filter((card, index) => index < position || card.task.id !== id);

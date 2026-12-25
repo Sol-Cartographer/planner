@@ -94,8 +94,8 @@ stays under `tasks/`.
   "Open the note" on a card finished today must find it; and opening looks for a note whose `done`
   was cleared, to put it back. Ranking, the run and the put-away and waiting lists use open tasks
   only, and pick them by `done`, never by folder. The island reads `island.md` and no task at all.
-- **Who moves notes.** Only the session: at finish, at open for a reopened note, and for notes
-  from before the tidy after the person says yes (`tidy`, `tidyLater`, `offerTidy`). The stores
+- **Who moves notes.** Only the session: at finish and when that is taken back, at open for a reopened note, and for
+  notes from before the tidy after the person says yes (`tidy`, `tidyLater`, `offerTidy`). The stores
   only carry out one move or one merge at a time and report whether it worked.
 - **What cannot be tested here.** That a moved note keeps the links to it, that trash lands in the
   vault's `.trash`, and all of it on an iPhone or through iCloud: that needs a real vault. The

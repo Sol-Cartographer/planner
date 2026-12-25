@@ -12,6 +12,7 @@ import {
   runLedBy,
   toCard,
   toppedUp,
+  withCardBack,
   withTask,
   withoutCard,
   withoutIdleCards,
@@ -293,6 +294,12 @@ describe('a card brought onto the screen, or taken out', () => {
 
   it('comes back as a new card when its task was dealt with before', () => {
     assert.deepEqual(outline(broughtUp(run, 1, first)), ['warmUp:first', 'main:first', 'main:second', 'bonus:third']);
+  });
+
+  it('can be put back in its place, whether it went from there or was dealt with', () => {
+    const [, card] = run as [RunCard, RunCard, RunCard];
+    assert.deepEqual(withCardBack(run, 1, card), run);
+    assert.deepEqual(withCardBack(withoutCard(run, 1, 'second'), 1, card), run);
   });
 
   it('goes when it is on screen or still to come, and stays once it was dealt with', () => {

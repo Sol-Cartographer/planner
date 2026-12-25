@@ -21,6 +21,7 @@
     .day__finished,
     .day__start,
     .full__time-row,
+    .brace__status,
     .brace__line,
     .sill__label {
       flex-wrap: wrap;
@@ -127,6 +128,7 @@
       justify-content: center;
     }
 
+    .focus-face__status,
     .focus-face__step-head,
     .folio__masthead {
       flex-wrap: wrap;

@@ -83,7 +83,7 @@ function StatusLine({ model }: { model: CalmModel }) {
     <p class="sill__status">
       <span role="status">{model.status}</span>
       {model.state.canUndo && (
-        <button type="button" class="focus-link sill__undo" onClick={() => void model.session.undoNotToday()}>
+        <button type="button" class="focus-link sill__undo" onClick={() => void model.session.takeBack()}>
           Undo
         </button>
       )}

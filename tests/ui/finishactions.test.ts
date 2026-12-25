@@ -181,8 +181,8 @@ describe('finishing a task that comes back', () => {
         await tell(session);
         await session.finish(null, '');
         assert.deepEqual(await noteOf(store, 'rent'), inNote);
-        const { progress, status } = session.getState();
-        assert.deepEqual([progress.timber, status], [1, 'Finished. Back on 14 Jan.']);
+        const { progress, status, canUndo } = session.getState();
+        assert.deepEqual([progress.timber, status, canUndo], [1, 'Finished. Back on 14 Jan.', false]);
       });
     }
   });

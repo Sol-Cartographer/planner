@@ -68,7 +68,7 @@ describe('the note that says what is next', () => {
     ['“Already done”', (session) => session.alreadyDone(), noteFor(INVOICE)],
     ['“Another”', (session) => session.another(), noteFor(LETTER)],
     ['“Not today”', (session) => session.notToday(), noteFor(INVOICE)],
-    ['“Not today” and its Undo', (session) => session.notToday().then(() => session.undoNotToday()), noteFor(RENT)],
+    ['“Not today” and its Undo', (session) => session.notToday().then(() => session.takeBack()), noteFor(RENT)],
     ['the choice of a later card', (session) => session.show(1), noteFor(INVOICE)],
     ['a thought that does not move the card', (session) => session.capture('Call Sam'), noteFor(RENT)],
     ['a new title', editTitle('Pay it'), noteFor({ ...RENT, title: 'Pay it' })],

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { finishTask } from '../../src/core/finishing.ts';
+import { finishTask, undoChange } from '../../src/core/finishing.ts';
 import type { Finish } from '../../src/core/finishing.ts';
 import { deferTask, putAway } from '../../src/core/tasks.ts';
 import type { Task } from '../../src/core/types.ts';
@@ -86,5 +86,30 @@ describe('finishTask', () => {
   it('counts for one that was put away elsewhere, and not finished', () => {
     const putOff = putAway(deferTask(PLANTS, TODAY), TODAY);
     assert.equal(finishTask(putOff, FINISH).due, '2026-12-22');
+  });
+});
+
+describe('undoChange', () => {
+  const after = finishTask(PLANTS, FINISH);
+
+  it('puts back all that a finish changed, the ticks among it', () => {
+    assert.deepEqual(undoChange(after, PLANTS, after), PLANTS);
+  });
+
+  it('puts back all that “Not today” changed', () => {
+    const putOff = putAway(deferTask(PLANTS, TODAY), TODAY);
+    assert.deepEqual(undoChange(putOff, PLANTS, putOff), PLANTS);
+  });
+
+  it('keeps whatever was written since, in the very fields it changed too', () => {
+    const written = { ...after, title: 'Water the ferns', due: '2026-12-30', pickUp: 'Ask Ana.' };
+    assert.deepEqual(undoChange(written, PLANTS, after), { ...PLANTS, title: 'Water the ferns', due: '2026-12-30', pickUp: 'Ask Ana.' });
+  });
+
+  it('finds the ticks by their words, on a list that was changed since', () => {
+    const [can, hall] = after.miniTasks as [Task['miniTasks'][number], Task['miniTasks'][number]];
+    const written = { ...after, miniTasks: [{ text: 'Take the key', done: false }, { ...hall, done: true }, can] };
+    const ticks = undoChange(written, PLANTS, after).miniTasks.map(({ text, done }) => [text, done]);
+    assert.deepEqual(ticks, [['Take the key', false], ['The hall', true], ['Fill the can', true]]);
   });
 });

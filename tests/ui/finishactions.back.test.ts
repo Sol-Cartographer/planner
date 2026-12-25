@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import type { Shelf } from '../../src/core/tidy.ts';
+import type { Block, Task } from '../../src/core/types.ts';
+import { MemoryStore } from '../../src/store/memory.ts';
+import { TODAY } from '../helpers.ts';
+import {
+  OPENED_TODAY,
+  PLANTS,
+  QUICK,
+  RENT,
+  StubbornStore,
+  TOMORROW,
+  URGENT,
+  logged,
+  noteOf,
+  onWinScreen,
+  openSession,
+  runIds,
+  settle,
+  writeInNote,
+} from './sessions.ts';
+
+const block = (taskId: string, time: string, day = TODAY, minutes = 30): Block => ({ day, time, minutes, taskId });
+
+/** A store that moves no note before it is told to, as a vault that has many links to follow first. */
+class SlowMove extends MemoryStore {
+  private letGo = (): void => undefined;
+  private readonly ready = new Promise<void>((resolve) => (this.letGo = resolve));
+
+  async goOn(): Promise<void> {
+    this.letGo();
+    await settle();
+  }
+
+  override async moveTask(id: string, shelf: Shelf) {
+    await this.ready;
+    return super.moveTask(id, shelf);
+  }
+}
+
+describe('taking a finish back', () => {
+  const kinds: [string, Task][] = [
+    ['for good', QUICK],
+    ['for this time', PLANTS],
+    ['for this time, with a date', RENT],
+  ];
+  for (const [how, task] of kinds) {
+    it(`has the note, the card and the plan as they were when it was finished ${how}`, async () => {
+      const blocks = [block(task.id, '14:00'), block(task.id, '09:00', TOMORROW)];
+      const { session, store } = await openSession({ tasks: [task, URGENT], blocks });
+      session.showCard(task.id);
+      await session.alreadyDone();
+      assert.equal(session.getState().canUndo, true);
+      await session.takeBack();
+      assert.deepEqual(await noteOf(store, task.id), task);
+      assert.deepEqual((await store.loadShelves()).archive, []);
+      assert.deepEqual(await store.loadBlocks(TODAY, TOMORROW), blocks);
+      assert.deepEqual([runIds(session), session.card?.task], [[task.id, 'urgent'], task]);
+      assert.deepEqual([session.getState().status, session.getState().canUndo], ['Next up', false]);
+      assert.equal(logged(store).at(-1), `took back that “${task.title}” was finished`);
+    });
+  }
+
+  it('leads to the card and not to its win, with what was said there', async () => {
+    const { session } = await onWinScreen({ tasks: [PLANTS] });
+    await session.finish(4, 'Less for the fern.');
+    await session.takeBack();
+    const { felt, pickUp } = session.card!.task;
+    assert.deepEqual([session.getState().phase, felt, pickUp], ['card', 4, 'Less for the fern.']);
+  });
+
+  it('gives a card that was made smaller its step back', async () => {
+    const { session } = await openSession({ tasks: [PLANTS] });
+    await session.stuck('tooBig');
+    const { step } = session.card!;
+    await session.alreadyDone();
+    await session.takeBack();
+    assert.equal(session.card?.step, step);
+  });
+
+  it('keeps what was written in the note since', async () => {
+    const { session, store } = await openSession({ tasks: [RENT] });
+    await session.alreadyDone();
+    await writeInNote(store, 'rent', { title: 'Pay the new rent', due: '2027-01-20' });
+    await session.takeBack();
+    const { title, due, lastDone, reviewOn } = await noteOf(store, 'rent');
+    assert.deepEqual({ title, due, lastDone, reviewOn }, { title: 'Pay the new rent', due: '2027-01-20', lastDone: null, reviewOn: null });
+  });
+
+  it('leaves what was paid, and finishing it again pays nothing', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK] });
+    for (let count = 0; count < 3; count += 1) {
+      await session.alreadyDone();
+      await session.takeBack();
+    }
+    assert.equal((await store.loadProgress()).timber, 2);
+  });
+
+  it('waits for the note when that is still on its way to the archive', async () => {
+    const store = new SlowMove({ tasks: [QUICK], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    void session.alreadyDone();
+    await settle();
+    void session.takeBack();
+    await settle();
+    await store.goOn();
+    assert.deepEqual([(await noteOf(store, 'quick')).done, (await store.loadShelves()).archive], [null, []]);
+    assert.equal(session.card?.task.id, 'quick');
+  });
+
+  it('puts the card behind the others when the next one was started meanwhile', async () => {
+    const store = new SlowMove({ tasks: [QUICK, URGENT], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    void session.alreadyDone();
+    await settle();
+    void session.takeBack();
+    session.start();
+    await store.goOn();
+    assert.deepEqual([session.getState().phase, session.card?.task.id], ['running', 'urgent']);
+    assert.equal(runIds(session).at(-1), 'quick');
+  });
+
+  it('can be tried again when it could not be saved', async () => {
+    const store = new StubbornStore({ tasks: [QUICK], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    await session.alreadyDone();
+    store.refusing = true;
+    await session.takeBack();
+    assert.deepEqual([session.card, session.getState().canUndo], [null, true]);
+    store.refusing = false;
+    await session.takeBack();
+    assert.equal(session.card?.task.id, 'quick');
+  });
+
+  it('is offered only while the line about it is on screen', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK, URGENT] });
+    await session.alreadyDone();
+    session.start();
+    assert.equal(session.getState().canUndo, false);
+    await session.takeBack();
+    assert.equal((await noteOf(store, 'quick')).done, TODAY);
+  });
+});

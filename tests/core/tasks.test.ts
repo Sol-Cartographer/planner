@@ -18,7 +18,6 @@ import {
   receiveWaiting,
   sameTask,
   startTask,
-  undoPutOff,
   withWinAnswers,
   workMinutes,
 } from '../../src/core/tasks.ts';
@@ -261,14 +260,6 @@ describe('every change', () => {
     ];
     for (const result of changed) assert.notEqual(result, task);
     assert.deepEqual(task, before);
-  });
-});
-
-describe('undoPutOff', () => {
-  it('puts back what “Not today” changed, and keeps what was written since', () => {
-    const before = makeTask({ deferrals: 1, lastDeferred: '2026-12-10' });
-    const putOff = putAway(deferTask(before, TODAY), TODAY);
-    assert.deepEqual(undoPutOff({ ...putOff, pickUp: 'Page two.' }, before), { ...before, pickUp: 'Page two.' });
   });
 });
 

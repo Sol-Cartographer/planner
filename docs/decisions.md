@@ -33,8 +33,11 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Start starts, on the Day as well.** Whoever got as far as pressing it is not asked to press it again.
 - **Choosing a later card brings it forward; it never skips the others.** A card passed over is
   still waiting, not done.
-- **Undo is offered only while the line that announced "Not today" is still on screen.** Once the
+- **Undo is offered only while the line that announced "Not today" or a finish is still on screen.** Once the
   status or the run has changed, an Undo would undo something else.
+- **A finish can be taken back** (replaces "there is no Undo for finishing"). Whoever has no Obsidian had no way back at
+  all from a press by mistake. What was paid stays paid, and a task pays for being finished once a day, so that Undo is
+  no mill.
 - **A task that comes back is one card, however long it was left.** Nothing says that it was missed, or how often. When
   it was done last stands in the pencil and never on the card.
 - **Without a date the next time counts from the day it was done, and with one the date moves on.** Plants need water a
@@ -162,10 +165,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **The note moves at the moment of finishing**, whole and under the same name, so its id and the
   links to it hold. "`tasks/` is what is open" is then true at once, not from tomorrow. If the
   move fails the finish still stands and the note stays where it was.
-- **Reopening is done in the note: clear `done`, and Focus puts the note back under `tasks/` the
-  next time it reads the vault**, without asking, because the person has already said so in the
-  note. There is no Undo for finishing on the screens; the Undo there belongs to "Not today",
-  which never finishes anything.
+- **A task can be opened again in its note, too: clear `done`, and Focus puts the note back under `tasks/` the
+  next time it reads the vault**, without asking, because the person has already said so in the note.
 - **Another folder in settings moves nothing.** When there are no tasks in it while the old one has some, one notice
   says that Focus begins anew there and where the notes still are, also when the setting came from another device. Words
   that could not be saved do not come along, because a task of the same name is another one there. A folder that is

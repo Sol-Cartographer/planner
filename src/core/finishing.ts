@@ -1,11 +1,12 @@
 /**
- * Finishing a task.
+ * Finishing a task, and taking that back.
  *
  * In a note `done` means finished for good. A task that comes back is finished only for this time: `done` stays empty, and
  * it is put away until the next time, when it is as new.
  */
 
 import { nextTime } from './comingback.ts';
+import { findMiniTask, tickMiniTask } from './minitasks.ts';
 import { isAvailable, isOpen } from './rank.ts';
 import type { Day, Moment, Task } from './types.ts';
 
@@ -44,4 +45,15 @@ export function finishTask(task: Task, finish: Finish): Task {
     expected: null,
     starts: 0,
   };
+}
+
+/** Takes a change of the task back. What it made different is as it was `before`, unless somebody has changed that again since. */
+export function undoChange(task: Task, before: Task, after: Task): Task {
+  const fields = (Object.keys(before) as (keyof Task)[]).filter((field) => task[field] === after[field]);
+  const undone: Task = { ...task, ...Object.fromEntries(fields.map((field) => [field, before[field]])), miniTasks: task.miniTasks };
+  return before.miniTasks.reduce((now, { text, done }, index) => {
+    const lostItsTick = done && !after.miniTasks[index]?.done;
+    const place = lostItsTick ? findMiniTask(now, text, index) : null;
+    return place === null ? now : tickMiniTask(now, place, true);
+  }, undone);
 }

@@ -118,13 +118,13 @@ function AskedFace({ model, card, asked }: { model: CalmModel; card: RunCard; as
   );
 }
 
-/** What has just become of the card, read out as it changes, and beside "Not today" the way back from it. */
+/** What has just become of the last card, read out as it changes, and the way back while there is one. */
 function Status({ model }: { model: CalmModel }) {
   return (
     <span>
       <span role="status">{model.status}</span>
       {model.state.canUndo && (
-        <button type="button" class="focus-link focus-face__undo" onClick={() => void model.session.undoNotToday()}>
+        <button type="button" class="focus-link focus-face__undo" onClick={() => void model.session.takeBack()}>
           Undo
         </button>
       )}

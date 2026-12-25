@@ -138,7 +138,7 @@ describe('two things taken away', () => {
     const run = runIds(session);
     await session.minis.remove('packing', 1);
     await session.notToday();
-    await session.undoNotToday();
+    await session.takeBack();
     assert.deepEqual(runIds(session), run);
     assert.notEqual(session.getState().undoLine, null);
   });

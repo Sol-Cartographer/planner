@@ -2,20 +2,31 @@
 
 import { smallerStep } from '../ai/assistant.ts';
 import { currentBlock } from '../core/dayrows.ts';
+import { undoChange } from '../core/finishing.ts';
 import { isAvailable, isOpen, rankTasks } from '../core/rank.ts';
 import { setEnergy } from '../core/rewards.ts';
-import { broughtUp, buildRun, toCard, toppedUp, withNewest, withoutCard, withoutIdleCards } from '../core/run.ts';
+import { broughtUp, buildRun, toCard, toppedUp, withCardBack, withNewest, withTask, withoutCard, withoutIdleCards } from '../core/run.ts';
 import { respondToStuck } from '../core/stuck.ts';
-import { deferTask, putAway, rateExpected, receiveWaiting, undoPutOff } from '../core/tasks.ts';
+import { deferTask, putAway, rateExpected, receiveWaiting } from '../core/tasks.ts';
 import type { Day, Energy, RunCard, StuckReason, Task } from '../core/types.ts';
 import { STATUS, closing } from './sessionstate.ts';
 import { TimerActions } from './timeractions.ts';
 
+/** The way back to a card that was put off or finished. */
+interface WayBack {
+  /** As it was right before. */
+  card: RunCard;
+  /** Where it stood in the run. */
+  place: number;
+  /** Puts back what that changed. False when it could not be saved just now. */
+  putBack: () => Promise<boolean>;
+}
+
 export abstract class CardActions extends TimerActions {
   /** Tasks passed over with "Another", so that they are not offered straight back. */
   private readonly passedOver = new Set<string>();
-  /** The run and the task as the last "Not today" found them. */
-  private putOff: { run: RunCard[]; position: number; before: Task } | null = null;
+  /** The card that the line over this one is about, while that can be taken back. */
+  protected wayBack: WayBack | null = null;
 
   /** Whether "Another" has a different card to show. A key that would change nothing is not drawn. */
   get canSwitch(): boolean {
@@ -47,13 +58,16 @@ export abstract class CardActions extends TimerActions {
 
   /** Puts the task away until tomorrow. This is the one explicit "not now", so it is what counts towards dread. */
   notToday(): Promise<void> {
-    return this.withCard(async ({ task: { id } }) => {
+    return this.withCard(async (card) => {
+      const { id } = card.task;
       const { today } = this.state;
       const changed = await this.changeTask(id, (task) => putAway(deferTask(task, today), today));
       if (!changed) return;
       await this.abandonTimer();
+      const { before, after } = changed;
       const { run, position } = this.state;
-      this.putOff = { run, position, before: changed.before };
+      const putBack = async () => (await this.changeTask(id, (task) => undoChange(task, before, after))) !== null;
+      this.wayBack = { card: { ...card, task: before }, place: position, putBack };
       this.set({
         run: withoutCard(run, position, id),
         phase: 'card',
@@ -77,19 +91,22 @@ export abstract class CardActions extends TimerActions {
     if (changed && phase === 'card') this.set({ run: withoutIdleCards(run, position, today) });
   }
 
-  /** Takes the last "Not today" back: the run is as it was, and what was written in the note since stays. */
-  async undoNotToday(): Promise<void> {
-    const { putOff } = this;
-    if (!putOff || !this.state.canUndo) return;
-    const { run, position, before } = putOff;
-    if (await this.changeTask(before.id, (task) => undoPutOff(task, before))) {
-      this.set({ run: withNewest(run, this.state.tasks), position, status: STATUS.next });
-    } else if (this.taskById(before.id)) {
-      // It could not be saved just now, and can be tried again.
-      this.set({ canUndo: true });
-    } else {
-      this.set({ status: STATUS.gone });
-    }
+  /** Takes back what the line over the card says of the last one, "Not today" or a finish. That card is on screen again. */
+  async takeBack(): Promise<void> {
+    const { wayBack } = this;
+    if (!wayBack || !this.state.canUndo) return;
+    const { card, place, putBack } = wayBack;
+    const { position } = this.state;
+    this.set({ canUndo: false });
+    const isBack = await putBack();
+    const task = this.taskById(this.nameNow(card.task.id));
+    const { run, phase, position: positionNow } = this.state;
+    if (!task) this.set({ status: STATUS.gone });
+    // It could not be saved just now, and can be tried again.
+    else if (!isBack) this.set({ canUndo: true });
+    // The person has gone on to the next card meanwhile.
+    else if (phase !== 'card' || positionNow !== position) this.joinRun(task);
+    else this.set({ run: withCardBack(run, place, withTask(card, task)), position: place, status: STATUS.next });
   }
 
   /** How bad a dreaded task is expected to feel, asked before it is started. */
@@ -209,7 +226,7 @@ export abstract class CardActions extends TimerActions {
   }
 
   /** Adds a card at the end of the run, unless the task has one there that is still to come, or was finished elsewhere meanwhile. */
-  private joinRun(task: Task): void {
+  protected joinRun(task: Task): void {
     const { run, position, today } = this.state;
     if (!isAvailable(task, today) || run.slice(position).some((card) => card.task.id === task.id)) return;
     // With no card before it, it is on screen at once, and what was said of the last one is over.

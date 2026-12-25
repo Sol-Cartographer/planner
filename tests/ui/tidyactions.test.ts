@@ -169,7 +169,7 @@ describe('“Yes, tidy”', () => {
     assert.equal(session.getState().tasks, tasks);
     assert.equal(session.getState().status, status);
     assert.equal(session.getState().canUndo, true);
-    await session.undoNotToday();
+    await session.takeBack();
     assert.deepEqual(runIds(session), ['quick', 'urgent']);
   });
 

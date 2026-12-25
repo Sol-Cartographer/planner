@@ -58,8 +58,9 @@ describe('what the person writes in a note while Focus is open', () => {
     ['finishing', win, (session) => session.finish(4, ''), { ...started, felt: 4, ...finished }],
     ['keeping', win, (session) => session.keep(4, ''), { ...started, felt: 4 }],
     ['“Already done”', ready, (session) => session.alreadyDone(), finished],
+    ['the Undo of a finish', (session) => session.alreadyDone(), (session) => session.takeBack(), {}],
     ['“Not today”', ready, (session) => session.notToday(), { reviewOn: TOMORROW, deferrals: 1, lastDeferred: TODAY }],
-    ['the Undo of “Not today”', (session) => session.notToday(), (session) => session.undoNotToday(), {}],
+    ['the Undo of “Not today”', (session) => session.notToday(), (session) => session.takeBack(), {}],
     ['“I’m scared of it”', ready, (session) => session.stuck('scared'), { flaggedDread: true }],
     ['how bad it is expected to feel', ready, (session) => session.expect(8), { expected: 8 }],
     ['an edit', ready, editTitle('Pack'), { title: 'Pack' }],
@@ -144,10 +145,10 @@ describe('a note that cannot be saved', () => {
     const { session } = await openSession({ store });
     await session.notToday();
     store.refusing = true;
-    await session.undoNotToday();
+    await session.takeBack();
     assert.equal(session.getState().canUndo, true);
     store.refusing = false;
-    await session.undoNotToday();
+    await session.takeBack();
     assert.deepEqual(runIds(session), ['quick', 'urgent']);
   });
 
@@ -266,7 +267,7 @@ describe('a note that is gone', () => {
     const { session, store } = await openSession({ tasks: [QUICK, URGENT] });
     await session.notToday();
     await store.trashTask('quick');
-    await session.undoNotToday();
+    await session.takeBack();
     assert.deepEqual(runIds(session), ['urgent']);
     assert.equal(session.getState().status, GONE);
     assert.equal(session.getState().canUndo, false);

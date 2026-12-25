@@ -47,7 +47,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 ## What it does
 
 - **Calm:** one card at a time, with a Start key for five minutes, "I'm stuck", "Another" and "Capture".
-  "Already done" and "Not today" (back tomorrow, with an Undo) leave a card without a timer.
+  "Already done" and "Not today" (back tomorrow) leave a card without a timer, and both have an Undo.
 - **Mini tasks:** a task can hold a list of small ones. The card shows only the next, with a box to
   tick, and the whole list is one tap away.
 - **Things that come back:** the plants, the bins, the rent. A task can come back every day, week or month, and without a

@@ -116,12 +116,6 @@ export function startTask(task: Task, today: Day): Task {
   return { ...task, starts: task.starts + 1, lastStarted: today };
 }
 
-/** Takes "Not today" back. Only what it changed goes back to how it was `before`, so words written since stay. */
-export function undoPutOff(task: Task, before: Task): Task {
-  const { reviewOn, deferrals, lastDeferred } = before;
-  return { ...task, reviewOn, deferrals, lastDeferred };
-}
-
 /**
  * Clears who the task was waiting on.
  * Getting what you waited for makes the task active again; it does not finish it.

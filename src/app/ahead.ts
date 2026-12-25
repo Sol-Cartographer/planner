@@ -51,7 +51,7 @@ export class Ahead {
   keepUp = (): void => queueMicrotask(() => this.lookAgain());
 
   /** For when the notes it was about are no longer the ones in use. */
-  undoNotToday(): void {
+  takeBack(): void {
     this.hasPings = false;
     this.timer.replace(null);
     this.pings.replace([]);
