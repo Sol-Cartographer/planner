@@ -25,6 +25,7 @@ Do not read the whole of `src/` to get oriented. Open the file you are changing 
 | `src/core` | the rules, as pure functions with no Obsidian and no screen |
 | `src/store` | where data is kept: the interface, the vault, an in-memory one |
 | `src/ai` | the optional assistant: one interface, one file per provider |
+| `src/calendar` | reading a calendar the person has published as an `.ics` address |
 | `src/ui` | the screens, the session that drives them, themes, shapes, fonts |
 | `src/ui/calm` | one file per home-screen design |
 | `src/styles` | one stylesheet per design, plus the shared ones |

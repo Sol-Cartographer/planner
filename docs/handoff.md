@@ -12,9 +12,9 @@ Keep this file current and short; replace it, do not append to it.
   `src/store/taskbody.ts`, `vaultnotes.ts`), and a reader for published calendars
   (`src/calendar`). **None of it can be seen yet**: the session and the screens do not use it.
 - Next, in this order: the session; the card, the Day screen and the Obsidian settings; a cold
-  review by another model (the owner asked for Fable); release 0.6.0; then an app outside
-  Obsidian. The design and the contracts for all of it are in the file named in the next chat's
-  brief, in the shared notes on this machine, because this repo is public.
+  review by another model (the owner asked for Fable); release 0.6.0; then an iPhone app, tried in
+  the simulator with Xcode. The design and the contracts for all of it are in
+  `council/design-app.md`, which is on this machine only. 1192 tests pass.
 - **Fix first:** with the Focus tab open, a change made to a task's note in Obsidian is
   overwritten by Focus's next save. This is in 0.5.0 too. The design says how.
 - What the owner reports from real use comes before anything else.

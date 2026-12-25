@@ -40,6 +40,15 @@ runs (its real start and end, so time is reckoned from the clock and survives Ob
 a log per month under `log/`, with a heading per day. Settings, including the assistant's key and
 the answer to the tidy question, are in the plugin's own data file inside the vault.
 
+## A connected calendar
+
+`src/calendar` turns the text at a private `.ics` address into appointments and all-day lines for a
+span of days. It is given its network and its clock, keeps what it read in memory only, and never
+puts any of it, or the address, in a note, a log line or an error. Repeating events and time zones
+go through `ical.js` (MPL-2.0), with its mistakes worked around in `repeats.ts` and `zones.ts`: some
+rules make it loop for ever, so nothing else may call it directly. `read` goes through the whole
+text each time, so call it when the days change and not on every draw.
+
 ## The two shelves
 
 A task's `done` property says whether it is finished; the folder only follows (`src/core/tidy.ts`).
