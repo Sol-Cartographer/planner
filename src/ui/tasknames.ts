@@ -8,17 +8,17 @@ export class TaskNames {
   private last = 0;
 
   numberOf(name: string): number {
-    const number = this.numbers.get(name) ?? (this.last += 1);
-    this.numbers.set(name, number);
-    return number;
+    return this.numbers.get(name) ?? this.renumber(name);
   }
 
   renamed(from: string, to: string): void {
     this.numbers.set(to, this.numberOf(from));
   }
 
-  /** For a new note, which may have a name that another had before. */
-  isNew(name: string): void {
-    this.numbers.delete(name);
+  /** Has this name mean another task from now on than the one that may have had it before. */
+  renumber(name: string): number {
+    this.last += 1;
+    this.numbers.set(name, this.last);
+    return this.last;
   }
 }

@@ -64,6 +64,8 @@ export class FocusSession extends TidyActions {
     const planned = tasks.find((task) => task.id === block?.taskId);
     const run = buildRun(tasks, progress.energy, today);
     const { problem } = this.state;
+    // A name that no task here had until now means another task, even if one of them had it earlier.
+    for (const { id } of tasks) if (!this.taskById(id)) this.names.renumber(id);
     this.set({
       ready: true,
       problem: isWhole ? (problem === CANNOT_READ ? null : problem) : CANNOT_READ,

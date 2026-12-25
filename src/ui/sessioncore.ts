@@ -149,7 +149,6 @@ export abstract class SessionCore {
 
   /** What a note is called by now that had this name when somebody last looked. */
   private nameNow(name: string): string {
-    if (this.taskById(name)) return name;
     return this.state.tasks.find(({ id }) => this.keyOf(id) === this.keyOf(name))?.id ?? name;
   }
 
@@ -234,7 +233,7 @@ export abstract class SessionCore {
     const { run, progress, today } = this.state;
     // The app may have told of a new note before the store had answered.
     const added = created.filter((task) => !this.taskById(task.id));
-    for (const { id } of added) this.names.isNew(id);
+    for (const { id } of added) this.names.renumber(id);
     const tasks = [...this.state.tasks, ...added];
     this.set({ tasks, run: toppedUp(run, tasks, progress.energy, today) });
   }

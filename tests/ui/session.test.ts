@@ -327,7 +327,7 @@ describe('a note that was renamed', () => {
     assert.equal((await noteOf(store, 'Quick call')).done, TODAY);
   });
 
-  it('is the same task to the screens as before, and another note that gets the old name is not', async () => {
+  it('is the same task to the screens as before', async () => {
     const { session, store } = await openSession({ tasks: [QUICK] });
     const key = session.keyOf('quick');
     for (const [from, to] of [['quick', 'Quick call'], ['Quick call', 'quick'], ['quick', 'Call']] as const) {
@@ -335,11 +335,24 @@ describe('a note that was renamed', () => {
       await session.noteRenamed(from, to);
       assert.equal(session.keyOf(to), key);
     }
-    await store.createTask({ title: 'quick' }, TODAY);
-    await session.noteChanged('quick');
-    assert.deepEqual(session.getState().tasks.map(({ id }) => id), ['Call', 'quick']);
-    assert.notEqual(session.keyOf('quick'), key);
   });
+
+  const arrivals: [string, (session: FocusSession) => Promise<void>][] = [
+    ['the app tells of that one', (session) => session.noteChanged('quick')],
+    ['Focus opens afresh', (session) => session.open()],
+  ];
+  for (const [when, arrive] of arrivals) {
+    it(`is not the same task to the screens as another that has its old name when ${when}`, async () => {
+      const { session, store } = await openSession({ tasks: [QUICK] });
+      const key = session.keyOf('quick');
+      await renameNote(store, 'quick', 'Quick call');
+      await session.noteRenamed('quick', 'Quick call');
+      await store.createTask({ title: 'quick' }, TODAY);
+      await arrive(session);
+      assert.equal(session.keyOf('Quick call'), key);
+      assert.notEqual(session.keyOf('quick'), key);
+    });
+  }
 
   it('gets nothing that is meant for another that has its old name when Focus opens afresh', async () => {
     const { session, store } = await openSession({ tasks: [QUICK] });
