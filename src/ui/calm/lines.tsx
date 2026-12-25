@@ -72,14 +72,14 @@ export function AskedStep({ class: name, asked }: { class: string; asked: AskedV
 
 /** The ways past a card that is not for now: it is done already, it can wait, or it gets a time of its own. */
 export function WaysPast({ model }: { model: CalmModel }) {
-  const { session, card } = model;
+  const { session, card, waysPast } = model;
   if (!card) return null;
   return (
     <>
-      <button type="button" class="focus-link" onClick={() => void session.alreadyDone()}>
+      <button type="button" class="focus-link" onClick={waysPast.alreadyDone}>
         Already done
       </button>
-      <button type="button" class="focus-link" onClick={() => void session.notToday()}>
+      <button type="button" class="focus-link" onClick={waysPast.notToday}>
         Not today
       </button>
       <PlanLink task={card.task} session={session} />

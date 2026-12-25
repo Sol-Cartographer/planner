@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 
 import type { FocusSession } from '../session.ts';
 import { keyMeaning, takesPress } from './keys.ts';
-import type { KeyMeaning, PrimaryKind } from './keys.ts';
+import type { KeyMeaning } from './keys.ts';
 
 /** A mini task as it stood on the card: its words, and its place in the list then. */
 export interface MiniOnCard {
@@ -55,8 +55,8 @@ export function useFocusBackFromSheet(open: boolean, page: Document): void {
   }, [opener]);
 }
 
-/** Holds back a press that comes too soon after the large key took on another meaning. No `kind` is no key on screen. */
-export function useSettled(kind: PrimaryKind | null): (press: () => void) => () => void {
+/** Holds back a press that comes too soon after a key took on another meaning. No `kind` is no key on screen. */
+export function useSettled(kind: KeyMeaning['kind'] | null): (press: () => void) => () => void {
   const meaning = useRef<KeyMeaning | null>(null);
   if (kind !== null) meaning.current = keyMeaning(meaning.current, kind, performance.now());
   return (press) => () => {

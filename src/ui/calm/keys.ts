@@ -24,22 +24,23 @@ export interface PrimaryAction {
   run: () => void;
 }
 
-/** What the large key means, and since when, in milliseconds. */
+/** What a key means, and since when, in milliseconds. */
 export interface KeyMeaning {
-  kind: PrimaryKind;
+  /** For the large key what it does, and for a small one on the card which card that is. */
+  kind: PrimaryKind | number;
   since: number;
 }
 
 const SETTLING_MS = 1000;
 
-export function keyMeaning(last: KeyMeaning | null, kind: PrimaryKind, now: number): KeyMeaning {
+export function keyMeaning(last: KeyMeaning | null, kind: KeyMeaning['kind'], now: number): KeyMeaning {
   // The first one took no other's place, and typing made the key one that saves: neither came under a finger.
   if (last === null || kind === 'catch') return { kind, since: -Infinity };
   return last.kind === kind ? last : { kind, since: now };
 }
 
 /**
- * Whether a press on the large key counts. In the first second of a new meaning it was meant for what stood there
+ * Whether a press on a key counts. In the first second of a new meaning it was meant for what stood there
  * before: it is the second half of a double tap, or was on its way as the timer ran out.
  */
 export function takesPress({ since }: KeyMeaning, now: number): boolean {

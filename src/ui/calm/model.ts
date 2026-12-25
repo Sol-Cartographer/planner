@@ -67,6 +67,8 @@ export interface CalmModel {
   /** How long until the next fixed thing today, for example "2 h 10 min until Lunch (13:00)"; null when nothing is ahead. */
   anchor: string | null;
   island: { stars: number; nextLine: string };
+  /** The ways past the card without a timer. */
+  waysPast: { alreadyDone: () => void; notToday: () => void };
   /** What the win screen has collected so far, and the ways to leave it. */
   win: {
     felt: number | null;
@@ -113,13 +115,16 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
   const primary = primaryAction(state, session, card, felt, pickUp);
   // The keys offered beside the large one wait with it, because a card that changes its height moves them to where it was.
   const settled = useSettled(state.ready ? primary.kind : null);
+  // The next card has the same keys, and the second half of a double tap on the last one can find them.
+  const cardSettled = useSettled(card && session.keyOf(card.task.id));
   const whenSettled = (action: OfferedAction): OfferedAction => ({ ...action, run: settled(action.run) });
 
   return {
     state,
     session,
     card,
-    primary: { ...primary, run: settled(primary.run) },
+    // Start would take the Undo of the last card away.
+    primary: { ...primary, run: settled(state.canUndo ? cardSettled(primary.run) : primary.run) },
     settled,
     status: statusLine(state),
     stepLabel: stepLabel(state, card),
@@ -140,6 +145,10 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     island: {
       stars: stars(state.progress.stone),
       nextLine: nextLine(state.progress.timber),
+    },
+    waysPast: {
+      alreadyDone: cardSettled(() => void session.alreadyDone()),
+      notToday: cardSettled(() => void session.notToday()),
     },
     win: {
       felt,

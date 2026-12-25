@@ -52,6 +52,23 @@ describe('a finish', () => {
   }
 });
 
+for (const key of ['Already done', 'Not today']) {
+  it(`“${key}” leaves the next card alone when it is pressed twice`, async () => {
+    const { session, store, screen } = await openFocus([QUICK, URGENT]);
+    const next = session.getState().run[1]!.task;
+    await screen.press(key);
+    await screen.press(key);
+    assert.deepEqual(await noteOf(store, next.id), next);
+  });
+}
+
+it('Start takes no Undo away when it comes to lie under the second press on “Already done”', async () => {
+  const { session, screen } = await openFocus([QUICK, URGENT]);
+  await screen.press('Already done');
+  await screen.press('Start5 minutes, then you may stop');
+  assert.equal(session.getState().canUndo, true);
+});
+
 it('a finish leaves what is typed in the pencil at that moment, and the pencil leaves the date that has moved on', async () => {
   const { session, store, screen } = await openFocus([{ ...QUICK, comesBack: 'every month', due: TODAY }]);
   await screen.press('Edit this card');
