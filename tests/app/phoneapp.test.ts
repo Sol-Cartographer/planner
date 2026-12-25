@@ -239,6 +239,14 @@ describe('another folder', () => {
     assert.deepEqual([app.phoneSays.home.kind, app.session.card?.task.id], ['own', 'Tax']);
   });
 
+  it('can be undone until a sheet is opened there, because what is typed in it would go into the old one', async () => {
+    const { app, phone, state } = await openApp({ notes: TAX });
+    phone.folderToPick = vault();
+    await app.changeFolder('folder.pick');
+    await app.session.openAbout('edit', 'Rent');
+    assert.equal(state().undoLine, null);
+  });
+
   it('has its own question about the tidy', async () => {
     const { app, phone, state } = await openApp({ settings: { tidy: { answer: 'yes', version: '1.0.0' } } });
     const done = newNote(makeTask({ id: 'Old', title: 'Old', done: '2026-12-01' }));

@@ -154,7 +154,8 @@ export class PhoneApp {
     this.session.offerUndo({
       line: `Focus now uses the folder “${name}”`,
       putBack: () => this.changeFolder('folder.useOwn').then(() => true, () => false),
-      stands: () => true,
+      // What is typed in a sheet is saved as the sheet goes, and that would be in the other folder.
+      stands: ({ sheet }) => sheet === null,
     });
   }
 
