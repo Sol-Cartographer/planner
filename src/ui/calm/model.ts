@@ -12,6 +12,7 @@ import type { RunCard, Structure } from '../../core/types.ts';
 import type { ClockLook } from '../../settings.ts';
 import { clockText, elapsedShare, runSizeText } from '../format.ts';
 import { useOnLeaving } from '../leaving.ts';
+import { useAfterTyping } from '../saving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 import { useEscapeToCloseSheet, useFocusBackFromSheet, useLeavingWithPage, useSettled, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
@@ -102,7 +103,9 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     setFelt(null);
     setPickUp('');
   }, [state.phase]);
-  useOnLeaving(session, () => void session.noteAnswers(felt, pickUp));
+  const noteAnswers = () => void session.noteAnswers(felt, pickUp);
+  useOnLeaving(session, noteAnswers);
+  useAfterTyping([felt, pickUp], noteAnswers);
 
   const worked = useWorkedMini(session);
   const runIds = new Set(state.run.map((c) => c.task.id));

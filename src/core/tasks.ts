@@ -140,10 +140,10 @@ export function rateFelt(task: Task, value: number): Task {
   return { ...task, felt: cleanRating(value) };
 }
 
-/** The task with what the win screen asked. A feeling not given and a blank line leave what the note says. */
-export function withWinAnswers(task: Task, felt: number | null, pickUp: string): Task {
+/** The task with what the win screen asked. A feeling not given and a blank line leave what was there `before`. */
+export function withWinAnswers(task: Task, felt: number | null, pickUp: string, before = task.pickUp): Task {
   const rated = felt === null ? task : rateFelt(task, felt);
-  return { ...rated, pickUp: pickUp.trim() || task.pickUp };
+  return { ...rated, pickUp: pickUp.trim() || before };
 }
 
 /** What the edit sheet hands back. Blank text keeps what was there; null means nobody has said. */

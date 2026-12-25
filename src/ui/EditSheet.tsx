@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { spanText } from '../core/anchor.ts';
 import { MAX_RATING, editTask } from '../core/tasks.ts';
@@ -7,9 +7,9 @@ import { urgencyWords } from '../core/urgency.ts';
 import { Choices, Group } from './choices.tsx';
 import { changedFields, fieldsOf, lengthsFor, showsOwnStep } from './editing.ts';
 import { progressText } from './format.ts';
-import { useOnLeaving } from './leaving.ts';
 import { BottomSheet } from './parts.tsx';
 import { PlanLink } from './PlanLink.tsx';
+import { useSaving } from './saving.ts';
 import type { FocusSession, TaskEdit } from './session.ts';
 
 const RATINGS = Array.from({ length: MAX_RATING }, (_, place) => place + 1);
@@ -18,32 +18,30 @@ const RATINGS = Array.from({ length: MAX_RATING }, (_, place) => place + 1);
 const unsaved = new Map<string, Partial<TaskEdit>>();
 
 /**
- * Everything about a task that can be changed in one place. Nothing here has to be saved or can be
- * lost: whatever was changed is saved when the sheet goes, by any way it can go.
+ * Everything about a task that can be changed in one place. Nothing here has to be saved or can be lost: whatever
+ * is changed is saved as it is typed, and when the sheet goes, by any way it can go.
  */
 export function EditSheet({ task, session }: { task: Task; session: FocusSession }) {
   const { id } = task;
   const { parts } = session.getState().look;
-  // Its note can change while the sheet is open, and only what differs from the task as it was shown is saved.
-  const shown = useRef(task);
+  // What is left blank goes back to this, and the lengths to choose from stay the same while one chooses.
+  const opened = useRef(task).current;
   const [edit, setEdit] = useState<TaskEdit>(() => ({ ...fieldsOf(task), ...unsaved.get(id) }));
   const change = (part: Partial<TaskEdit>) => setEdit((now) => ({ ...now, ...part }));
 
-  const save = async () => {
-    unsaved.delete(id);
+  // Stands before the last saving below, which then keeps what it could not save for the next time.
+  useLayoutEffect(() => () => void unsaved.delete(id), [id]);
+  const wanted = useMemo(() => editTask(opened, opened, edit), [edit]);
+  const { saveNow } = useSaving(session, opened, wanted, async (from, to, isTyping) => {
     // Under the name it has now, because another note can have the one it was opened with.
-    const before = { ...shown.current, id };
-    // From here on this is what was shown, so that saving again saves nothing twice.
-    shown.current = editTask(before, before, edit);
-    if (await session.edit(before, edit)) return;
-    shown.current = before;
-    unsaved.set(id, changedFields(before, edit));
-  };
-  useOnLeaving(session, save);
+    const isSaved = await session.edit({ ...from, id }, fieldsOf(to), isTyping);
+    if (!isSaved && !isTyping) unsaved.set(id, changedFields(from, fieldsOf(to)));
+    return isSaved;
+  });
 
   // Saved first, so that the note says what was typed when it comes back from the trash.
   const letGo = async () => {
-    await save();
+    await saveNow();
     await session.letGo(id);
   };
 
@@ -77,7 +75,7 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
         {parts.length && (
           <Group label="About how long">
             <Choices
-              options={lengthsFor(task)}
+              options={lengthsFor(opened)}
               chosen={edit.minutes}
               name={spanText}
               onChoose={(minutes) => change({ minutes: minutes === edit.minutes ? null : minutes })}
@@ -105,7 +103,7 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
           </div>
         </div>
 
-        <Links task={task} session={session} onLeave={save} />
+        <Links task={task} session={session} onLeave={() => void saveNow()} />
         <p class="focus-edit__let-go">
           <button type="button" class="focus-link" onClick={() => void letGo()}>
             Let it go

@@ -73,7 +73,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
         if (oldPath === this.folder) void this.followFolder(path);
       }),
     );
-    // Obsidian is gone only once what is added here has come to its end.
+    // Obsidian is asked to wait until this has come to its end. An older one may not, so what is typed is saved long before.
     this.registerEvent(this.app.workspace.on('quit', (tasks) => tasks.addPromise(this.saveEverything())));
   }
 

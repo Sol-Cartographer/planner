@@ -16,6 +16,7 @@ import {
   stepFor,
   stepLine,
   tickMiniTask,
+  wordsTyped,
 } from '../../src/core/minitasks.ts';
 import type { MiniTask, Task } from '../../src/core/types.ts';
 import { makeTask } from '../helpers.ts';
@@ -143,23 +144,24 @@ describe('tickMiniTask', () => {
   });
 });
 
+describe('wordsTyped', () => {
+  const typed: [string, string, string, string][] = [
+    ['puts them on one line', 'a', ' other \n words ', 'other words'],
+    ['takes the marks off words that were pasted in', 'a', '- [x] other', 'other'],
+    ['leaves the same words as they were, even when they begin like a list', '1. Open the form', '1. Open  the form ', '1. Open the form'],
+  ];
+  for (const [what, was, text, words] of typed) {
+    it(what, () => assert.equal(wordsTyped(text, was), words));
+  }
+
+  it('leaves the words as they were when nothing is left of them', () => {
+    for (const blank of ['', '  ', '\n', '- [ ]']) assert.equal(wordsTyped(blank, 'a'), 'a');
+  });
+});
+
 describe('renameMiniTask', () => {
   it('changes the words and keeps the tick', () => {
-    assert.deepEqual(renameMiniTask(withList(done('a'), open('b')), 0, ' other \n words ').miniTasks, [done('other words'), open('b')]);
-  });
-
-  it('takes the marks off words that were pasted in, and leaves the tick to the person', () => {
-    assert.deepEqual(renameMiniTask(withList(open('a')), 0, '- [x] other').miniTasks, [open('other')]);
-  });
-
-  it('leaves it as it was when the new words are blank', () => {
-    const task = withList(open('a'));
-    for (const blank of ['', '  ', '\n', '- [ ]']) assert.equal(renameMiniTask(task, 0, blank), task);
-  });
-
-  it('leaves it as it was when the words are the same, even when they begin like a list', () => {
-    const task = withList(open('1. Open the form'));
-    assert.equal(renameMiniTask(task, 0, '1. Open  the form '), task);
+    assert.deepEqual(renameMiniTask(withList(done('a'), open('b')), 0, 'other').miniTasks, [done('other'), open('b')]);
   });
 });
 

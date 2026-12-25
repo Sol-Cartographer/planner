@@ -4,9 +4,9 @@ import { smallerStep } from '../ai/assistant.ts';
 import { currentBlock } from '../core/dayrows.ts';
 import { isOpen, rankTasks } from '../core/rank.ts';
 import { applyReward, rewardForFinish, setEnergy } from '../core/rewards.ts';
-import { broughtUp, buildRun, toCard, toppedUp, withTask, withoutCard } from '../core/run.ts';
+import { broughtUp, buildRun, toCard, toppedUp, withNewest, withoutCard } from '../core/run.ts';
 import { respondToStuck } from '../core/stuck.ts';
-import { deferTask, finishTask, putAway, rateExpected, receiveWaiting, undoPutOff, withWinAnswers } from '../core/tasks.ts';
+import { deferTask, finishTask, putAway, rateExpected, receiveWaiting, undoPutOff } from '../core/tasks.ts';
 import type { Energy, RunCard, StuckReason, Task } from '../core/types.ts';
 import { STATUS, closing } from './sessionstate.ts';
 import { TimerActions } from './timeractions.ts';
@@ -40,7 +40,8 @@ export abstract class CardActions extends TimerActions {
   finish(felt: number | null, pickUp: string): Promise<void> {
     return this.withCard(async (card) => {
       const { today, phase } = this.state;
-      const changed = await this.changeTask(card.task.id, (task) => finishTask(withWinAnswers(task, felt, pickUp), today));
+      const answered = this.answered(felt, pickUp);
+      const changed = await this.changeTask(card.task.id, (task) => finishTask(answered(task), today));
       if (!changed) return;
       const { id } = changed.after;
       // One that was finished on another device meanwhile was paid there.
@@ -63,7 +64,7 @@ export abstract class CardActions extends TimerActions {
   /** From the win screen: more to do another time. */
   keep(felt: number | null, pickUp: string): Promise<void> {
     return this.withCard(async ({ task: { id } }) => {
-      const changed = await this.changeTask(id, (task) => withWinAnswers(task, felt, pickUp));
+      const changed = await this.changeTask(id, this.answered(felt, pickUp));
       if (changed) this.advance(changed.after.id, STATUS.kept);
     });
   }
@@ -71,7 +72,7 @@ export abstract class CardActions extends TimerActions {
   /** Puts what the win screen holds into the note and leaves the screen as it is, for when the app may not come back to it. */
   async noteAnswers(felt: number | null, pickUp: string): Promise<void> {
     if (!this.card || this.state.phase !== 'won') return;
-    await this.changeTask(this.card.task.id, (task) => withWinAnswers(task, felt, pickUp));
+    await this.changeTask(this.card.task.id, this.answered(felt, pickUp), true);
   }
 
   /** Puts the task away until tomorrow. This is the one explicit "not now", so it is what counts towards dread. */
@@ -101,8 +102,7 @@ export abstract class CardActions extends TimerActions {
     if (!putOff || !this.state.canUndo) return;
     const { run, position, before } = putOff;
     if (await this.changeTask(before.id, (task) => undoPutOff(task, before))) {
-      const newest = run.map((card) => withTask(card, this.taskById(card.task.id) ?? card.task));
-      this.set({ run: newest, position, status: STATUS.next });
+      this.set({ run: withNewest(run, this.state.tasks), position, status: STATUS.next });
     } else if (this.taskById(before.id)) {
       // It could not be saved just now, and can be tried again.
       this.set({ canUndo: true });

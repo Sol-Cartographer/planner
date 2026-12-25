@@ -1,3 +1,4 @@
+import { sameBlocks } from '../core/blocks.ts';
 import { addDays, minuteAt, toDay } from '../core/dates.ts';
 import { CALENDAR_DAYS } from '../core/dayplan.ts';
 import { currentBlock } from '../core/dayrows.ts';
@@ -226,9 +227,12 @@ export class FocusSession extends TidyActions {
     const { today } = this.state;
     const lastDay = lastCalendarDay(today);
     const reading = Promise.all([this.store.loadAppointments(today, lastDay), this.store.loadBlocks(today, lastDay)]);
-    // One that cannot be read just now leaves the screen as it is.
+    // One that cannot be read just now leaves the screen as it is, and so does what Focus has written there itself.
     const read = await reading.catch(() => null);
-    if (read) this.set({ appointments: read[0], blocks: read[1] });
+    if (!read) return;
+    const [appointments, blocks] = read;
+    const isSame = sameBlocks(blocks, this.state.blocks) && JSON.stringify(appointments) === JSON.stringify(this.state.appointments);
+    if (!isSame) this.set({ appointments, blocks });
   }
 
   /** Asks the connected calendars again, for when others were connected meanwhile. */

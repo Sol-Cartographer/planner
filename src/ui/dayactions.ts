@@ -91,8 +91,11 @@ export class DayActions {
     return true;
   }
 
-  /** Moves a block or gives it another length. False when it could not be saved, or the block is no longer in the plan. */
-  async moveBlock(block: Block, { day, time, minutes }: Slot): Promise<boolean> {
+  /**
+   * Moves a block or gives it another length, and says so unless one is still choosing. False when it could not be
+   * saved, or the block is no longer in the plan.
+   */
+  async moveBlock(block: Block, { day, time, minutes }: Slot, isChoosing = false): Promise<boolean> {
     const start = minuteOfDay(time);
     if (start === null) return false;
     const moved = { ...block, day, time: timeOf(start), minutes: cleanMinutes(minutes) ?? block.minutes };
@@ -101,16 +104,14 @@ export class DayActions {
 
     // On its own day it changes in its place, so that words written beside it in the plan stay with it.
     const inPlace = (other: Block) => (staysOnDay && isIt(other) ? moved : other);
-    const planned = await this.changeDay(block.day, (blocks) => blocks.map(inPlace));
+    const planned = await this.changeDay(block.day, (blocks) => blocks.map(inPlace), isChoosing);
     if (!planned?.before.some(isIt)) return false;
     if (!staysOnDay) {
       // Put in there before it is taken out here, so that a failure half-way leaves it twice and never nowhere.
-      const isMoved = (await this.putIn(moved)) && (await this.takeOut(block));
+      const isMoved = (await this.putIn(moved, isChoosing)) && (await this.takeOut(block, isChoosing));
       if (!isMoved) return false;
     }
-    // Its sheet can still be open, and goes on from where the block is now.
-    if (this.state.blockOpen === block) this.session.set({ blockOpen: moved });
-    this.sayPlanned(moved);
+    if (!isChoosing) this.sayPlanned(moved);
     return true;
   }
 
@@ -242,21 +243,24 @@ export class DayActions {
     return laid;
   }
 
-  private putIn(block: Block): Promise<ChangedDay | null> {
+  private putIn(block: Block, isChoosing = false): Promise<ChangedDay | null> {
     // A second press on the same key plans nothing twice.
-    return this.changeDay(block.day, (blocks) => (blocks.some((other) => sameBlock(other, block)) ? blocks : [...blocks, block]));
+    const withIt = (blocks: Block[]) => (blocks.some((other) => sameBlock(other, block)) ? blocks : [...blocks, block]);
+    return this.changeDay(block.day, withIt, isChoosing);
   }
 
-  private takeOut(block: Block): Promise<ChangedDay | null> {
-    return this.changeDay(block.day, (blocks) => blocks.filter((other) => !sameBlock(other, block)));
+  private takeOut(block: Block, isChoosing = false): Promise<ChangedDay | null> {
+    return this.changeDay(block.day, (blocks) => blocks.filter((other) => !sameBlock(other, block)), isChoosing);
   }
 
-  private async changeDay(day: Day, change: (blocks: Block[]) => readonly Block[]): Promise<ChangedDay | null> {
+  private async changeDay(day: Day, change: (blocks: Block[]) => readonly Block[], isChoosing = false): Promise<ChangedDay | null> {
     let before: Block[] | null = null;
     const saving = this.session.store.changeBlocks(day, this.state.today, (blocks) => change((before = blocks)));
     const after = await this.session.save(saving);
     if (!before || !after) return null;
-    this.session.set({ blocks: [...this.state.blocks.filter((block) => block.day !== day), ...after] });
+    const blocks = [...this.state.blocks.filter((block) => block.day !== day), ...after];
+    if (isChoosing) this.session.setUntold({ blocks });
+    else this.session.set({ blocks });
     return { before, after };
   }
 

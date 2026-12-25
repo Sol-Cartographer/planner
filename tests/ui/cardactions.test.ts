@@ -107,6 +107,30 @@ describe('a win screen the app may not come back to', () => {
     assert.deepEqual([session.getState().phase, session.card?.task.id], ['won', 'quick']);
   });
 
+  it('gives the line from before back when the one that was typed is taken out again, whatever was done meanwhile', async () => {
+    const { session, store } = await onWinScreen({ tasks: [{ ...PACKING, pickUp: 'The blue bag.' }] });
+    await session.noteAnswers(null, 'The red bag.');
+    await session.minis.tick('packing', 2, true);
+    await session.keep(null, '');
+    assert.equal((await noteOf(store, 'packing')).pickUp, 'The blue bag.');
+  });
+
+  it('leaves a line that was written in the note meanwhile', async () => {
+    const { session, store } = await onWinScreen({ tasks: [QUICK] });
+    await session.noteAnswers(null, 'Page two.');
+    await writeInNote(store, 'quick', { pickUp: 'Page three.' });
+    await session.keep(null, '');
+    assert.equal((await noteOf(store, 'quick')).pickUp, 'Page three.');
+  });
+
+  it('leaves a line that was kept at an earlier win when the task is finished without another', async () => {
+    const { session, store } = await onWinScreen({ tasks: [QUICK] });
+    await session.keep(null, 'Page two.');
+    session.showCard('quick');
+    await session.alreadyDone();
+    assert.equal((await noteOf(store, 'quick')).pickUp, 'Page two.');
+  });
+
   it('is the only screen that holds any answers', async () => {
     const { session, store } = await openSession({ tasks: [QUICK] });
     await session.noteAnswers(4, 'Stopped at page two.');

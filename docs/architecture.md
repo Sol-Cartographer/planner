@@ -97,6 +97,8 @@ A task's `done` property says whether it is finished; the folder only follows (`
   which stays the same.
 - What a sheet saves on leaving (`useOnLeaving`) it may save twice: when the session is left (`session.leave()`, as the
   page is hidden or Obsidian quits), and when the sheet goes.
+- What is saved while it is typed (`src/ui/saving.ts`) changes the state without telling the screens (`setUntold`).
+  `state.tasks` has it at once, the card in `state.run` only when the sheet is left.
 - `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in

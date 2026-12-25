@@ -63,7 +63,7 @@ describe('what the person writes in a note while Focus is open', () => {
     ['how bad it is expected to feel', ready, (session) => session.expect(8), { expected: 8 }],
     ['an edit', ready, editTitle('Pack'), { title: 'Pack' }],
     ['a tick', ready, (session) => session.minis.tick('packing', 1, true), list(bag, charger, { ...shirts, done: true })],
-    ['a mini task renamed', ready, (session) => session.minis.rename('packing', 0, 'Charger'), list(bag, renamed, shirts)],
+    ['a mini task renamed', ready, (session) => session.minis.rename('packing', 0, 'Find the charger', 'Charger'), list(bag, renamed, shirts)],
     ['a mini task removed', ready, (session) => session.minis.remove('packing', 0), list(bag, shirts)],
     ['a mini task moved', ready, (session) => session.minis.move('packing', 0, 1), list(bag, shirts, charger)],
   ];

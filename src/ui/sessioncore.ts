@@ -3,7 +3,7 @@
 import { minuteAt } from '../core/dates.ts';
 import { timeOf } from '../core/dayplan.ts';
 import { plainLogLine } from '../core/logline.ts';
-import { toppedUp, withTask, withoutCard, withoutIdleCards } from '../core/run.ts';
+import { toppedUp, withNewest, withTask, withoutCard, withoutIdleCards } from '../core/run.ts';
 import { sameTask } from '../core/tasks.ts';
 import type { Progress, RunCard, Task } from '../core/types.ts';
 import type { Look } from '../settings.ts';
@@ -45,7 +45,8 @@ export interface Inner {
   host: Host;
   getState(): SessionState;
   set(patch: Partial<SessionState>): void;
-  changeTask(id: string, change: (task: Task) => Task): Promise<Changed | null>;
+  setUntold(patch: Partial<SessionState>): void;
+  changeTask(id: string, change: (task: Task) => Task, isTyping?: boolean): Promise<Changed | null>;
   save<T>(saving: Promise<T>): Promise<T | undefined>;
   offerUndo(taken: TakenAway): void;
   log(line: string): void;
@@ -79,7 +80,8 @@ export abstract class SessionCore {
       host,
       getState: this.getState,
       set: (patch) => this.set(patch),
-      changeTask: (id, change) => this.changeTask(id, change),
+      setUntold: (patch) => this.setUntold(patch),
+      changeTask: (id, change, isTyping) => this.changeTask(id, change, isTyping),
       save: (saving) => this.save(saving),
       offerUndo: (taken) => this.offerUndo(taken),
       log: (line) => this.log(line),
@@ -121,6 +123,9 @@ export abstract class SessionCore {
     const was = this.state;
     const next: SessionState = { ...was, ...(patch.sheet !== undefined && ABOUT_NOTHING), ...patch };
 
+    // What was saved while it was typed is on its card from the moment that its sheet goes.
+    if (patch.sheet !== undefined) next.run = withNewest(next.run, next.tasks);
+
     // The Undo of "Not today" and the word "Tidied" stand until the person does something else.
     const movesOn = patch.status !== undefined || patch.phase === 'running' || patch.run !== undefined || patch.tasks !== undefined;
     next.canUndo = patch.canUndo ?? (was.canUndo && !movesOn);
@@ -143,6 +148,16 @@ export abstract class SessionCore {
     if (next.ready) this.nextNote.keepUp(next);
   }
 
+  /** For what is saved while it is still being typed: no screen is told, and all that hangs on it waits until the sheet is left. */
+  private setUntold(patch: Partial<SessionState>): void {
+    this.state = { ...this.state, ...patch };
+  }
+
+  /** Draws what was saved while it was typed, for when all is as it was in the end and there is nothing to say. */
+  showTyped(): void {
+    this.setQuietly({ run: withNewest(this.state.run, this.state.tasks) });
+  }
+
   protected taskById(id: string): Task | null {
     return this.state.tasks.find((task) => task.id === id) ?? null;
   }
@@ -154,9 +169,10 @@ export abstract class SessionCore {
 
   /**
    * The one way a task changes: at once on the screen, and in its note, which is handed the change and
-   * never a copy, so nothing written there is lost. Null when the action must stop there.
+   * never a copy, so nothing written there is lost. Null when the action must stop there. While the person
+   * `isTyping` the card keeps the task as it was.
    */
-  protected async changeTask(name: string, change: (task: Task) => Task): Promise<Changed | null> {
+  protected async changeTask(name: string, change: (task: Task) => Task, isTyping = false): Promise<Changed | null> {
     const id = this.nameNow(name);
     const held = this.taskById(id);
     let before: Task | null = null;
@@ -166,12 +182,13 @@ export abstract class SessionCore {
         return change(task);
       }),
     );
-    if (held) this.set(this.withTask(change(held)));
+    if (held && isTyping) this.setUntold({ tasks: this.withTask(change(held)).tasks });
+    else if (held) this.set(this.withTask(change(held)));
     const after = await this.save(saving);
     if (before && after) return { before, after };
     // Its note may have got another name while this was on its way, and then the change belongs there.
     const now = this.nameNow(id);
-    return now === id ? null : this.changeTask(now, change);
+    return now === id ? null : this.changeTask(now, change, isTyping);
   }
 
   /**

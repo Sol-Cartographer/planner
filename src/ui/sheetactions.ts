@@ -36,13 +36,13 @@ export abstract class SheetActions extends CardActions {
   }
 
   /**
-   * Saves what was changed on the edit sheet, `shown` being the task as the sheet opened with it, under the name it has
-   * now. False when it could not be saved.
+   * Saves what was changed on the edit sheet, `shown` being the task as the sheet last saved it, under the name it has
+   * now. The card shows and says it once the person is done typing. False when it could not be saved.
    */
-  async edit(shown: Task, changes: TaskEdit): Promise<boolean> {
-    if (editTask(shown, shown, changes) === shown) return true;
-    const changed = await this.changeTask(shown.id, (task) => editTask(task, shown, changes));
+  async edit(shown: Task, changes: TaskEdit, isTyping = false): Promise<boolean> {
+    const changed = await this.changeTask(shown.id, (task) => editTask(task, shown, changes), isTyping);
     if (!changed) return false;
+    if (isTyping) return true;
     const { id } = changed.after;
     // Drawn anew, so that a step "I'm stuck" made smaller gives way to the one on the sheet.
     const run = this.state.run.map((card) => (card.task.id === id ? toCard(card.task, card.role) : card));

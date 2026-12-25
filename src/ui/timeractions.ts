@@ -19,6 +19,9 @@ export abstract class TimerActions extends SessionCore {
   private readonly owed = new Map<string, Reward>();
   /** Whether that copy could be written. It is waited for, so that the copy is never looked for too early. */
   private written: Promise<boolean> = Promise.resolve(true);
+  /** Where to pick the card up, as it was before the win on screen, and all that was typed for that on win screens. */
+  private lineBefore = '';
+  private readonly typedLines = new Set<string>();
   private interval: ReturnType<typeof setInterval> | null = null;
 
   /** Starts the card's timer, which runs whatever becomes of the note. */
@@ -49,11 +52,23 @@ export abstract class TimerActions extends SessionCore {
     return this.withCard(async ({ task: { id } }) => {
       const { phase, today } = this.state;
       if (phase !== 'won') return;
-      const changed = await this.changeTask(id, (task) => startTask(withWinAnswers(task, felt, pickUp), today));
+      const answered = this.answered(felt, pickUp);
+      const changed = await this.changeTask(id, (task) => startTask(answered(task), today));
       if (!changed) return;
       this.log(`kept going on “${changed.after.title}”`);
       this.beginTimer(changed.after.id, 'keep-going', KEEP_GOING_SECONDS, rewardForKeepingGoing());
     });
+  }
+
+  /**
+   * Puts what the win screen asks into the task. A line that was saved while it was typed, and is taken out again,
+   * gives way to the one from before the win.
+   */
+  protected answered(felt: number | null, pickUp: string): (task: Task) => Task {
+    const isWon = this.state.phase === 'won';
+    if (isWon && pickUp.trim() !== '') this.typedLines.add(pickUp.trim());
+    const isTyped = (line: string) => isWon && this.typedLines.has(line);
+    return (task) => withWinAnswers(task, felt, pickUp, isTyped(task.pickUp) ? this.lineBefore : task.pickUp);
   }
 
   /** Counts down from the clock on the wall, so that a sleeping phone cannot stretch the timer. */
@@ -168,7 +183,9 @@ export abstract class TimerActions extends SessionCore {
         return win.progress;
       });
       this.log(`${how} · “${title}”`);
-      if (this.card?.task.id === id) this.set({ phase: 'won', timer: null, asked: null, reward: paid ? reward : null });
+      if (this.card?.task.id !== id) return;
+      this.lineBefore = this.card.task.pickUp;
+      this.set({ phase: 'won', timer: null, asked: null, reward: paid ? reward : null });
     });
   }
 

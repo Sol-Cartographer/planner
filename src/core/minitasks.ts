@@ -94,14 +94,17 @@ export function tickMiniTask(task: Task, index: number, done: boolean): Task {
 }
 
 /**
- * Gives a mini task other words. Blank words leave it as it was, and so do the words it already
- * has: one written in the note as "1. Open the form" keeps its number until it is really changed.
+ * The words of a mini task after this was typed over them. Blank ones leave it as it `was`, and so do the same
+ * ones: one written in the note as "1. Open the form" keeps its number until it is really changed.
  */
-export function renameMiniTask(task: Task, index: number, text: string): Task {
-  const mini = task.miniTasks[index];
+export function wordsTyped(text: string, was: string): string {
   const words = cleanWords(lineParts(text).words);
-  if (mini === undefined || words === '' || cleanWords(text) === mini.text) return task;
-  return withMiniTask(task, index, { ...mini, text: words });
+  return words === '' || cleanWords(text) === was ? was : words;
+}
+
+export function renameMiniTask(task: Task, index: number, words: string): Task {
+  const mini = task.miniTasks[index];
+  return mini === undefined ? task : withMiniTask(task, index, { ...mini, text: words });
 }
 
 export function removeMiniTask(task: Task, index: number): Task {

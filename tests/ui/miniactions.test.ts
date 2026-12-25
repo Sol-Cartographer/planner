@@ -36,7 +36,7 @@ describe('the mini tasks of a task', () => {
 
   it('can be given other words, and another place', async () => {
     const { session, store } = await openSession({ tasks: [PACKING] });
-    await session.minis.rename('packing', 2, 'Weigh it');
+    await session.minis.rename('packing', 2, 'Weigh the bag', 'Weigh it');
     await session.minis.move('packing', 2, -1);
     assert.deepEqual(lines(await noteOf(store, 'packing')), ['x Find the charger', '- Weigh it', '- Fold the shirts']);
   });

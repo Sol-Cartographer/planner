@@ -8,21 +8,36 @@ import { BottomSheet } from './parts.tsx';
 import type { FocusSession } from './session.ts';
 import { Tick } from './Tick.tsx';
 
-/** A line that is open to be changed: where it stood, the words it had there, and what is in its field. */
+/** A line that is open to be changed. */
 interface OpenLine {
+  /** Tells it from any that was open before, which can have had the same words. */
+  number: number;
+  /** Where it stood. */
   index: number;
-  words: string;
+  /** The words it had when it was opened. */
+  opened: string;
+  /** The words it can have in the list by now: those that were saved last, and any that could not be saved since. */
+  words: readonly string[];
+  /** What is in its field. */
   typed: string;
 }
 
 /** What could not be saved when the sheet closed, by task. The next time it is open it is there again. */
 const unsaved = new Map<string, { adding: string; line: OpenLine | null }>();
 
+/** Where an open line is by now. The list can change in the note meanwhile, so it is followed by its words. */
+function placeOf(task: Task, { index, words }: OpenLine): number | null {
+  return words.flatMap((each) => findMiniTask(task, each, index) ?? [])[0] ?? null;
+}
+
 /** The mini tasks of a task: ticked, added, reworded, put in another order and taken off. */
-export function MinisSheet({ task, session }: { task: Task; session: FocusSession }) {
+export function MinisSheet({ task: drawn, session }: { task: Task; session: FocusSession }) {
+  // Asked for here, because the screens are not told of what is saved while it is typed.
+  const task = session.subject ?? drawn;
   const { id, miniTasks } = task;
   const [adding, setAdding] = useState(unsaved.get(id)?.adding ?? '');
   const [line, setLine] = useState(unsaved.get(id)?.line ?? null);
+  const openings = useRef(line?.number ?? 0);
   const isUp = useRef(true);
   // Stands before the last saving below, which then keeps what it could not save for the next time.
   useLayoutEffect(() => {
@@ -31,8 +46,13 @@ export function MinisSheet({ task, session }: { task: Task; session: FocusSessio
       isUp.current = false;
     };
   }, []);
-  // The list can change in the note while a line is open, so the line is followed by its words.
-  const place = line && findMiniTask(task, line.words, line.index);
+  const place = line && placeOf(task, line);
+  // When its mini task is gone from the note, its words can only become a new one.
+  useLayoutEffect(() => {
+    if (!line || place !== null) return;
+    setLine(null);
+    if (line.typed !== line.opened) setAdding((now) => now || line.typed);
+  }, [line, place]);
 
   /** Words that were not saved go back where they were typed, unless something new stands there by now. */
   const giveBack = (typed: { adding?: string; line?: OpenLine }) => {
@@ -51,21 +71,18 @@ export function MinisSheet({ task, session }: { task: Task; session: FocusSessio
       if (!isSaved) giveBack({ adding });
     });
   };
+  useOnLeaving(session, add);
 
-  const saveLine = () => {
-    setLine(null);
-    if (!line || line.typed === line.words) return;
-    // Its mini task is gone from the note, so its words can only become a new one.
-    if (place === null) return giveBack({ adding: line.typed });
-    void session.minis.rename(id, place, line.typed).then((isSaved) => {
-      if (!isSaved) giveBack({ line });
-    });
+  /** Saves the words of the open line, which from then on is looked for by the new ones too. */
+  const saveWords = async (line: OpenLine, from: string, to: string, isTyping: boolean): Promise<boolean> => {
+    const lookFor = (words: string[]) => setLine((now) => (now?.number === line.number ? { ...now, words } : now));
+    const words = [to, ...line.words];
+    lookFor(words);
+    const isSaved = await session.minis.rename(id, placeOf(task, line) ?? line.index, from, to, isTyping);
+    if (isSaved) lookFor([to]);
+    else if (!isTyping) giveBack({ line: { ...line, opened: from, words } });
+    return isSaved;
   };
-
-  useOnLeaving(session, () => {
-    saveLine();
-    add();
-  });
 
   return (
     <BottomSheet title={task.title} name={`Mini tasks of ${task.title}`} onClose={() => session.closeSheet()}>
@@ -75,25 +92,24 @@ export function MinisSheet({ task, session }: { task: Task; session: FocusSessio
         ) : (
           <List
             miniTasks={miniTasks}
-            open={line && place !== null ? { place, typed: line.typed } : null}
+            open={line && place !== null ? { line, place } : null}
+            session={session}
             onTick={(index, done) => void session.minis.tick(id, index, done)}
-            onOpen={(index, words) => {
-              saveLine();
-              setLine({ index, words, typed: words });
-            }}
+            onOpen={(index, words) => setLine({ number: (openings.current += 1), index, opened: words, words: [words], typed: words })}
             onType={(typed) => setLine(line && { ...line, typed })}
+            onSave={saveWords}
             onMove={(index, by) => {
               void session.minis.move(id, index, by);
               setLine(line && { ...line, index: index + by });
             }}
             onRemove={(index) => {
               setLine(null);
-              void session.minis.remove(id, index);
+              return session.minis.remove(id, index);
             }}
-            onClose={saveLine}
+            onClose={() => setLine(null)}
           />
         )}
-        <AddField value={adding} isFirst={miniTasks.length === 0} onType={setAdding} onAdd={add} onFocus={saveLine} />
+        <AddField value={adding} isFirst={miniTasks.length === 0} onType={setAdding} onAdd={add} onFocus={() => setLine(null)} />
       </div>
     </BottomSheet>
   );
@@ -156,16 +172,18 @@ function AddField({
 
 interface ListProps {
   miniTasks: readonly MiniTask[];
-  open: { place: number; typed: string } | null;
+  open: { line: OpenLine; place: number } | null;
+  session: FocusSession;
   onTick: (index: number, done: boolean) => void;
   onOpen: (index: number, words: string) => void;
   onType: (typed: string) => void;
+  onSave: (line: OpenLine, from: string, to: string, isTyping: boolean) => Promise<boolean>;
   onMove: (index: number, by: -1 | 1) => void;
-  onRemove: (index: number) => void;
+  onRemove: (index: number) => Promise<void>;
   onClose: () => void;
 }
 
-function List({ miniTasks, open, onTick, onOpen, onType, onMove, onRemove, onClose }: ListProps) {
+function List({ miniTasks, open, session, onTick, onOpen, onType, onSave, onMove, onRemove, onClose }: ListProps) {
   const list = useRef<HTMLUListElement>(null);
   const length = useRef(miniTasks.length);
   /** The line that was just closed by the keyboard, which goes back to its words. */
@@ -188,10 +206,14 @@ function List({ miniTasks, open, onTick, onOpen, onType, onMove, onRemove, onClo
           <Tick words={mini.text} done={mini.done} onTick={() => onTick(index, !mini.done)} />
           {index === open?.place ? (
             <OpenMini
-              typed={open.typed}
+              key={open.line.number}
+              session={session}
+              opened={open.line.opened}
+              typed={open.line.typed}
               place={index}
               isLast={index === miniTasks.length - 1}
               onType={onType}
+              onSave={(...change) => onSave(open.line, ...change)}
               onMove={(by) => onMove(index, by)}
               onRemove={() => onRemove(index)}
               onClose={() => {

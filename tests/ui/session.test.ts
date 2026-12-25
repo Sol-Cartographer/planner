@@ -385,6 +385,16 @@ describe('a note that was renamed', () => {
     assert.equal(session.getState().problem, null);
   });
 
+  it('gets what is being typed under its old name, and the card says nothing of it yet', async () => {
+    const store = new RenamesMeanwhile({ tasks: [QUICK], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    store.renameNext(session, 'quick', 'Quick call');
+    const edit = { title: 'Call Ana', step: QUICK.step, due: '', minutes: QUICK.minutes, urgency: null };
+    assert.equal(await session.edit(QUICK, edit, true), true);
+    assert.equal((await noteOf(store, 'Quick call')).title, 'Call Ana');
+    assert.equal(session.card?.task.title, 'Quick');
+  });
+
   it('is only read again when it was moved to another folder, and joins when Focus did not know it', async () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
     await settle();
@@ -402,9 +412,10 @@ describe('a plan that was changed outside Focus', () => {
     const { session, store } = await openSession({ tasks: [URGENT, makeTask({ id: 'other' })] });
     const lunch = { day: TOMORROW, time: '13:00', title: 'Lunch', minutes: null };
     await store.addAppointment(lunch);
-    await store.changeBlocks(TOMORROW, TODAY, () => [block('urgent', '14:00', TOMORROW)]);
     await session.planChanged();
     assert.deepEqual(session.getState().appointments, [lunch]);
+    await store.changeBlocks(TOMORROW, TODAY, () => [block('urgent', '14:00', TOMORROW)]);
+    await session.planChanged();
     assert.deepEqual(session.getState().blocks, [block('urgent', '14:00', TOMORROW)]);
   });
 });

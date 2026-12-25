@@ -59,6 +59,11 @@ export function withTask(card: RunCard, task: Task): RunCard {
   return { ...card, ...step, task, dreaded: isDreaded(task) };
 }
 
+/** The run with the newest copy of each task. */
+export function withNewest(run: readonly RunCard[], tasks: readonly Task[]): RunCard[] {
+  return run.map((card) => withTask(card, tasks.find(({ id }) => id === card.task.id) ?? card.task));
+}
+
 /** The shortest of the given tasks; on equal length the one listed first wins. */
 function shortest(tasks: readonly Task[]): Task | undefined {
   return tasks.reduce<Task | undefined>(

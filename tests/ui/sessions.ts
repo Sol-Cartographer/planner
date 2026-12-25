@@ -127,6 +127,31 @@ export class RenamesMeanwhile extends MemoryStore {
   }
 }
 
+/** A store that can be told to take its time. What is asked of it then waits, and is written only once it goes on. */
+export class SlowStore extends StubbornStore {
+  private ready: Promise<void> = Promise.resolve();
+  private goOnNow = (): void => undefined;
+
+  wait(): void {
+    this.ready = new Promise((resolve) => (this.goOnNow = resolve));
+  }
+
+  async goOn(): Promise<void> {
+    this.goOnNow();
+    await settle();
+  }
+
+  override async changeTask(...change: Parameters<MemoryStore['changeTask']>) {
+    await this.ready;
+    return super.changeTask(...change);
+  }
+
+  override async changeBlocks(...change: Parameters<MemoryStore['changeBlocks']>) {
+    await this.ready;
+    return super.changeBlocks(...change);
+  }
+}
+
 /** A store that takes a moment to write the timer, as a vault does. */
 export class SlowTimer extends MemoryStore {
   override async saveTimer(timer: SavedTimer) {

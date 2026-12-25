@@ -124,13 +124,6 @@ describe('editing a task', () => {
     assert.deepEqual({ title, due, step, pickUp }, { title: 'Really urgent', due: '2026-12-31', step: 'Ring them.', pickUp: 'Page two.' });
   });
 
-  it('does nothing at all when nothing was changed on the sheet', async () => {
-    const { session } = await openSession({ tasks: [URGENT] });
-    const before = session.getState();
-    await session.edit(URGENT, edited(URGENT, {}));
-    assert.equal(session.getState(), before);
-  });
-
   it('leaves the sheet as it is, since the save can come after it was closed or another was opened', async () => {
     const { session } = await openSession({ tasks: [URGENT] });
     session.openSheet('capture');
