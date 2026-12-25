@@ -26,27 +26,29 @@ export function useLeavingWithPage(session: FocusSession, page: Document): void 
  * Escape closes whatever sheet is open. Every sheet, raised from the bottom or
  * drawn in place by a design, is the session's, so listening here covers them all.
  */
-export function useEscapeToCloseSheet(session: FocusSession, open: boolean): void {
+export function useEscapeToCloseSheet(session: FocusSession, open: boolean, page: Document): void {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') session.closeSheet();
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [session, open]);
+    page.addEventListener('keydown', onKey);
+    return () => page.removeEventListener('keydown', onKey);
+  }, [session, open, page]);
 }
 
 /**
  * Gives the keyboard back to what opened a sheet once it closes, unless something else has it by then.
  * One sheet can lead to another, so this watches them all from outside.
  */
-export function useFocusBackFromSheet(open: boolean): void {
-  const opener = useMemo(() => (open ? document.activeElement : null), [open]);
+export function useFocusBackFromSheet(open: boolean, page: Document): void {
+  const opener = useMemo(() => (open ? (page.activeElement as HTMLElement | null) : null), [open]);
   useLayoutEffect(() => {
-    if (!(opener instanceof HTMLElement)) return;
+    if (!opener) return;
     return () => {
-      if (document.activeElement === document.body) opener.focus({ preventScroll: true });
+      // The tab may be in another window by now.
+      const { activeElement, body } = opener.ownerDocument;
+      if (activeElement === body) opener.focus({ preventScroll: true });
     };
   }, [opener]);
 }

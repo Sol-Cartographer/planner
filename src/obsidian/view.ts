@@ -65,10 +65,11 @@ export class FocusView extends ItemView {
   /** Redraws with the current settings, after they change. */
   draw(): void {
     if (!this.session) return;
-    render(h(App, { session: this.session, hardStop: this.context.settings().hardStop }), this.contentEl);
+    const page = this.contentEl.ownerDocument;
+    render(h(App, { session: this.session, hardStop: this.context.settings().hardStop, page }), this.contentEl);
   }
 
-  /** Follows the notes and Obsidian's theme until the tab closes. */
+  /** Follows the notes, Obsidian's theme and the tab itself, which can be moved to another window, until it closes. */
   private listen(): void {
     const { vault, workspace } = this.app;
     this.registerEvent(vault.on('create', (file) => this.report(null, file.path)));
@@ -76,6 +77,7 @@ export class FocusView extends ItemView {
     this.registerEvent(vault.on('delete', (file) => this.report(file.path, null)));
     this.registerEvent(vault.on('rename', (file, oldPath) => this.report(oldPath, file.path)));
     this.registerEvent(workspace.on('css-change', () => this.draw()));
+    this.register(this.contentEl.onWindowMigrated(() => this.draw()));
   }
 
   private report(before: string | null, after: string | null): void {

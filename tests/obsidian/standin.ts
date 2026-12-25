@@ -8,11 +8,11 @@ import type { TFile } from 'obsidian';
 import { Events, createDiv, createFragment } from './obsidian.ts';
 import type { ItemView, Plugin } from './obsidian.ts';
 
-// Outside Obsidian there is no module of that name, and Node does not read TSX, so the screens stay empty.
+// Outside Obsidian there is no module of that name, and Node does not read TSX.
 registerHooks({
   resolve: (specifier, context, next) => {
     if (specifier === 'obsidian') return { url: new URL('./obsidian.ts', import.meta.url).href, shortCircuit: true };
-    if (specifier.endsWith('/App.tsx')) return { url: 'data:text/javascript,export const App = () => null;', shortCircuit: true };
+    if (specifier.endsWith('/App.tsx')) return { url: new URL('./screens.ts', import.meta.url).href, shortCircuit: true };
     return next(specifier, context);
   },
 });

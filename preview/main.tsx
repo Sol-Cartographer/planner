@@ -103,7 +103,7 @@ const session = new FocusSession(
   look,
 );
 
-const draw = () => render(<App session={session} hardStop={DEFAULT_SETTINGS.hardStop} />, document.getElementById('app') as HTMLElement);
+const draw = () => render(<App session={session} hardStop={DEFAULT_SETTINGS.hardStop} page={document} />, document.getElementById('app') as HTMLElement);
 draw();
 deviceIsDark.addEventListener('change', draw);
 setInterval(() => void session.beat(), BEAT_MS);

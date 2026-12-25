@@ -16,7 +16,7 @@ import { Day } from './Day.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { Full } from './Full.tsx';
 import { GapSheet } from './GapSheet.tsx';
-import { drawKeepingKeyboard } from './keyboard.ts';
+import { drawKeepingKeyboard, useKeptKeyboard } from './keyboard.ts';
 import { LookSheet } from './LookSheet.tsx';
 import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
@@ -31,16 +31,20 @@ options.debounceRendering = (draw) => queueMicrotask(() => drawKeepingKeyboard(d
 /**
  * The root of the Focus view. It applies the theme and layout to one wrapping
  * element, so every style below it is scoped and nothing leaks into Obsidian.
+ * `page` is the one it is drawn on, which is another one in a window of its own.
  */
-export function App({ session, hardStop }: { session: FocusSession; hardStop: string }) {
-  const model = useCalm(session, hardStop);
+export function App({ session, hardStop, page }: { session: FocusSession; hardStop: string; page: Document }) {
+  const model = useCalm(session, hardStop, page);
   const { state } = model;
   const { attributes, style } = appearance(state.look, session.surroundings);
+  const focus = useRef<HTMLDivElement>(null);
+  useKeptKeyboard(focus);
   const scroller = useScrollerAtTopOf(state.mode);
   const tidyOffer = session.tidyQuestion;
 
   return (
     <div
+      ref={focus}
       class="focus"
       {...attributes}
       data-mode={state.mode}

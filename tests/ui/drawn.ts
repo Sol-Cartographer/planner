@@ -19,17 +19,24 @@ registerHooks({
   },
 });
 
-export const page = new TestPage();
-Object.assign(globalThis, { document: page, HTMLElement: TestElement });
+// Preact makes its elements with the page of the main window, wherever they go.
+Object.assign(globalThis, { document: new TestPage(), HTMLElement: TestElement });
 // What waits for the next frame would wait for ever here.
 options.requestAnimationFrame = queueMicrotask;
 
 const { App } = await import('../../src/ui/App.tsx');
 
 export async function drawFocus(session: FocusSession) {
-  const tab = page.body.insertBefore(new TestElement('div', page), null);
-  render(h(App, { session, hardStop: '17:30' }), tab as unknown as Element);
-  await settle();
+  let page = new TestPage();
+  const tab = new TestElement('div', page);
+  /** Draws it on a page, which can be another one than before. */
+  const drawOn = async (where: TestPage) => {
+    page = where;
+    page.body.insertBefore(tab, null);
+    render(h(App, { session, hardStop: '17:30', page: page as unknown as Document }), tab as unknown as Element);
+    await settle();
+  };
+  await drawOn(page);
 
   const find = (what: string, isIt: (element: TestElement) => boolean): TestElement => {
     // What is behind a sheet cannot be reached.
@@ -43,6 +50,8 @@ export async function drawFocus(session: FocusSession) {
     find(words, ({ localName, attributes, textContent }) => localName === 'button' && [textContent, attributes.get('aria-label')].includes(words));
 
   return {
+    page: () => page,
+    moveToOwnWindow: () => drawOn(new TestPage()),
     field,
     type: async (name: string, text: string) => {
       const typedIn = field(name);

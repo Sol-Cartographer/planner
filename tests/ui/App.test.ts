@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { drawFocus, page } from './drawn.ts';
+import { drawFocus } from './drawn.ts';
 import { QUICK, noteOf, openSession, settle } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
@@ -26,7 +26,7 @@ type Opened = Awaited<ReturnType<typeof typeInPencil>>;
 describe('what is typed in a sheet', () => {
   const ways: [string, (opened: Opened) => unknown][] = [
     ['by its key', ({ screen }) => screen.press('Done')],
-    ['by Escape', () => page.pressKey('Escape')],
+    ['by Escape', ({ screen }) => screen.page().pressKey('Escape')],
     ['for another sheet', ({ session }) => session.openSheet('look')],
     ['with its tab', ({ screen }) => screen.close()],
   ];
@@ -40,7 +40,7 @@ describe('what is typed in a sheet', () => {
   }
 
   const leaves: [string, (opened: Opened) => void][] = [
-    ['the page is hidden', () => page.hide()],
+    ['the page is hidden', ({ screen }) => screen.page().hide()],
     ['the app says that it is about to quit', ({ session }) => session.leave()],
   ];
   for (const [when, leave] of leaves) {
@@ -52,6 +52,36 @@ describe('what is typed in a sheet', () => {
       assert.equal(opened.screen.field(TITLE).value, 'Call Ana');
     });
   }
+});
+
+describe('a sheet that was open when its tab was moved to a window of its own', () => {
+  async function moveWithPencil() {
+    const opened = await typeInPencil();
+    await opened.screen.moveToOwnWindow();
+    return { ...opened, keyboardIsAt: (selector: string) => opened.screen.page().activeElement.matches(selector) };
+  }
+
+  it('is saved when that window is hidden', async () => {
+    const { screen, saved } = await moveWithPencil();
+    screen.page().hide();
+    await settle();
+    assert.equal(await saved(), 'Call Ana');
+  });
+
+  it('closes at Escape, and gives the keyboard back to the key that opened it', async () => {
+    const { session, screen, keyboardIsAt } = await moveWithPencil();
+    screen.page().pressKey('Escape');
+    await settle();
+    assert.equal(session.getState().sheet, null);
+    assert.ok(keyboardIsAt('.focus-face__pencil'));
+  });
+
+  it('keeps the keyboard when a key goes away with its own press', async () => {
+    const { screen, keyboardIsAt } = await moveWithPencil();
+    await screen.type('focus-edit-due', '2026-12-20');
+    await screen.press('No date');
+    assert.ok(keyboardIsAt('.focus-sheet__panel'));
+  });
 });
 
 describe('what is typed on the win screen', () => {

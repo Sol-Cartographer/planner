@@ -3,6 +3,7 @@ import { beforeEach, describe, it, mock } from 'node:test';
 
 import type { TFile } from 'obsidian';
 
+import { TestPage } from '../ui/page.ts';
 import { loadPlugin, settled } from './plugin.ts';
 
 const TWO_TASKS = { 'Focus/tasks/Call mum.md': '', 'Focus/tasks/Tax.md': '' };
@@ -70,6 +71,23 @@ describe('the Focus tab', () => {
     await vault.process(fileAt('Focus/plan.md'), () => `- ${session.getState().today} 23:00-23:30 [[Tax]]\n`);
     await aMomentLater();
     assert.deepEqual(session.getState().blocks.map(({ taskId }) => taskId), ['Tax']);
+  });
+
+  it('has what is typed saved when its page is hidden, also after it was moved to a window of its own', async () => {
+    const { app, session } = await openWith(TWO_TASKS);
+    let saved = 0;
+    session.onLeaving(() => (saved += 1));
+    const hide = (page: TestPage) => {
+      page.hidden = true;
+      page.dispatchEvent(new Event('visibilitychange'));
+      return saved;
+    };
+    const { contentEl } = app.workspace.leaves[0]!.view!;
+    const { ownerDocument: main } = contentEl;
+    assert.equal(hide(main), 1);
+    const own = new TestPage();
+    contentEl.moveTo(own);
+    assert.deepEqual([hide(main), hide(own)], [1, 2]);
   });
 
   it('listens to nothing any more once it is closed', async () => {

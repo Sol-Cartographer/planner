@@ -10,27 +10,32 @@ const PAGE = '.focus__scroll';
 
 interface Place {
   name: string;
-  closest(selector: string): object | null;
+  isInFocus: boolean;
   focus(): void;
 }
 
 /** A page with a key inside Focus and an editor beside it. After a drawing only `left` is there in Focus. */
 function pageWith(left: string[]) {
-  const body = { name: 'nowhere', closest: () => null, focus: () => undefined };
+  const body = { name: 'nowhere', isInFocus: false, focus: () => undefined };
   const page = { body, activeElement: body as Place };
   const place = (name: string, isInFocus = true): Place => ({
     name,
-    closest: () => (isInFocus ? focus : null),
+    isInFocus,
     focus() {
       page.activeElement = this;
     },
   });
-  const focus = { querySelector: (selector: string) => (left.includes(selector) ? place(selector) : null) };
+  const focus = {
+    ownerDocument: page,
+    contains: (element: Place) => element.isInFocus,
+    querySelector: (selector: string) => (left.includes(selector) ? place(selector) : null),
+  } as unknown as HTMLElement;
   return {
+    focus,
     key: place('key'),
     field: place('field'),
     editor: place('editor', false),
-    draw: (drawing: () => void) => drawKeepingKeyboard(drawing, page as unknown as Document),
+    draw: (drawing: () => void) => drawKeepingKeyboard(drawing, [focus]),
     takeAway: () => (page.activeElement = body),
     holder: () => page.activeElement.name,
   };
@@ -66,5 +71,13 @@ describe('the keyboard, when the key that was pressed goes away with the press',
     assert.equal(holder(), 'editor');
     draw(takeAway);
     assert.equal(holder(), 'nowhere');
+  });
+
+  it('is looked after on the page of each Focus, since one can be in a window of its own', () => {
+    const [main, own] = [pageWith([PAGE]), pageWith([PAGE, SWITCH])];
+    main.editor.focus();
+    own.key.focus();
+    drawKeepingKeyboard(own.takeAway, [main.focus, own.focus]);
+    assert.deepEqual([main.holder(), own.holder()], ['editor', SWITCH]);
   });
 });

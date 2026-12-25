@@ -1,5 +1,7 @@
 /** What Focus uses of the `obsidian` module, doing only what the tests need. What Obsidian really does is not proven by it. */
 
+import { TestPage } from '../ui/page.ts';
+
 type Callback = (...args: never[]) => unknown;
 
 export interface EventRef {
@@ -34,9 +36,14 @@ class Component {
   readonly app: AppLike;
   private readonly refs: EventRef[] = [];
   private readonly intervals: Array<ReturnType<typeof setInterval>> = [];
+  private readonly stops: Array<() => void> = [];
 
   constructor(app: AppLike) {
     this.app = app;
+  }
+
+  register(stop: () => void): void {
+    this.stops.push(stop);
   }
 
   registerEvent(ref: EventRef): void {
@@ -48,6 +55,7 @@ class Component {
   }
 
   unload(): void {
+    this.stops.forEach((stop) => stop());
     this.intervals.forEach(clearInterval);
     for (const ref of this.refs) {
       this.app.vault.offref(ref);
@@ -110,9 +118,28 @@ export class Plugin extends Component {
   }
 }
 
+/** The element a view draws in. */
+class Pane {
+  ownerDocument = new TestPage();
+  private hear: (() => void) | null = null;
+
+  addClass(): void {}
+
+  onWindowMigrated(listener: () => void): () => void {
+    this.hear = listener;
+    return () => (this.hear = null);
+  }
+
+  /** What happens as the person moves the tab to another window. */
+  moveTo(page: TestPage): void {
+    this.ownerDocument = page;
+    this.hear?.();
+  }
+}
+
 export class ItemView extends Component {
   readonly leaf: Leaf;
-  readonly contentEl = { addClass: () => undefined };
+  readonly contentEl = new Pane();
 
   constructor(leaf: Leaf) {
     super(leaf.app);

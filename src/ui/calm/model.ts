@@ -94,11 +94,11 @@ export function useSession(session: FocusSession): SessionState {
   return state;
 }
 
-export function useCalm(session: FocusSession, hardStop: string): CalmModel {
+export function useCalm(session: FocusSession, hardStop: string, page: Document): CalmModel {
   const state = useSession(session);
-  useLeavingWithPage(session, document);
-  useEscapeToCloseSheet(session, state.sheet !== null);
-  useFocusBackFromSheet(state.sheet !== null);
+  useLeavingWithPage(session, page);
+  useEscapeToCloseSheet(session, state.sheet !== null, page);
+  useFocusBackFromSheet(state.sheet !== null, page);
   const [felt, setFelt] = useState<number | null>(null);
   const [pickUp, setPickUp] = useState('');
   const [draft, setDraft] = useState('');
