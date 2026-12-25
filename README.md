@@ -134,11 +134,12 @@ npm run check       # type-check
 npm run preview     # builds the browser preview into build/preview
 npm run build       # builds the plugin into build/plugin
 npm run app         # builds the page of the iPhone app into build/app
-tools/install.sh "<path to the vault>"
+tools/install.sh "<path to the vault>"          # puts the newest release into a vault
+tools/install.sh --build "<path to the vault>"  # puts this folder there as it is, to try a change
 ```
 
 After `tools/install.sh`, Obsidian goes on running the copy it already loaded. Turn Focus off
-and on again under Settings, Community plugins, or reopen the vault's window, to run the new one.
+and on again under Settings, Community plugins, or quit Obsidian and open it again, to run the new one.
 
 [docs/architecture.md](docs/architecture.md) says how the code is laid out, and
 [docs/decisions.md](docs/decisions.md) why Focus works the way it does.

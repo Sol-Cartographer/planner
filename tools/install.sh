@@ -1,18 +1,26 @@
 #!/bin/bash
-# Builds Focus and copies it into an Obsidian vault's plugin folder.
+# Puts Focus into an Obsidian vault.
 #
-#   tools/install.sh "<path to the vault>"
+#   tools/install.sh "<path to the vault>"            the newest release
+#   tools/install.sh --build "<path to the vault>"    this folder as it is now, to try a change
 #
-# The vault path can also come from OBSIDIAN_VAULT. Only main.js, manifest.json
-# and styles.css are copied, so the plugin's saved settings in the vault are
-# left alone. Run it again after any change to update the installed copy.
+# This folder can hold work that is not finished, so nobody gets it without asking for it. The vault's
+# path can also come from OBSIDIAN_VAULT. Focus's saved settings in the vault are left alone.
 set -euo pipefail
 
+release="https://github.com/Sol-Cartographer/planner/releases/latest/download"
+files=(main.js manifest.json styles.css)
 root="$(cd "$(dirname "$0")/.." && pwd)"
+
+builds=false
+if [ "${1:-}" = "--build" ]; then
+  builds=true
+  shift
+fi
 vault="${1:-${OBSIDIAN_VAULT:-}}"
 
 if [ -z "$vault" ]; then
-  echo "Usage: tools/install.sh \"<path to the vault>\"" >&2
+  echo "Usage: tools/install.sh [--build] \"<path to the vault>\"" >&2
   exit 1
 fi
 # A folder that is not there is said so, with its name in brackets: a vault's
@@ -27,13 +35,29 @@ if [ ! -d "$vault/.obsidian" ]; then
   exit 1
 fi
 
-# The plugin's name is said once, in manifest.json.
-id="$(node -p 'require(process.argv[1]).id' "$root/manifest.json")"
-destination="$vault/.obsidian/plugins/$id"
+# All three files are there before the first one goes into the vault, so that it never holds half of a version.
+if $builds; then
+  (cd "$root" && npm run build --silent)
+  from="$root/build/plugin"
+  version="as it is in this folder ($(git -C "$root" describe --tags --dirty))"
+else
+  from="$(mktemp -d)"
+  trap 'rm -rf "$from"' EXIT
+  for file in "${files[@]}"; do
+    if ! curl --fail --silent --show-error --location --output "$from/$file" "$release/$file"; then
+      echo "The newest release could not be fetched, so nothing was changed." >&2
+      exit 1
+    fi
+  done
+  version="$(node -p 'require(process.argv[1]).version' "$from/manifest.json")"
+fi
 
-(cd "$root" && npm run build --silent)
+destination="$vault/.obsidian/plugins/$(node -p 'require(process.argv[1]).id' "$from/manifest.json")"
 mkdir -p "$destination"
-cp "$root/build/plugin/main.js" "$root/build/plugin/manifest.json" "$root/build/plugin/styles.css" "$destination/"
+for file in "${files[@]}"; do
+  cp "$from/$file" "$destination/"
+done
 
-echo "Installed into: $destination"
-echo "In Obsidian: Settings, Community plugins, turn on Focus (reload the app if it was already on)."
+echo "Focus $version is now in: $destination"
+echo "Quit Obsidian and open it again, because it goes on running the copy it has loaded."
+echo "The first time, turn Focus on under Settings, Community plugins."

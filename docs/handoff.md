@@ -43,8 +43,9 @@ Keep it current and short; replace it, do not append to it.
 
 ## Installing into a vault
 
-`tools/install.sh "<vault path>"`. macOS may ask to let the terminal reach iCloud Drive. Obsidian goes on
-running the old copy until Focus is turned off and on under Settings, Community plugins, or Obsidian is started
+`tools/install.sh "<vault path>"` puts the newest release there, whatever is in this folder; with `--build` it puts
+this folder there as it is, which nobody has tried yet. macOS may ask to let the terminal reach iCloud Drive. Obsidian
+goes on running the old copy until Focus is turned off and on under Settings, Community plugins, or Obsidian is started
 again; on every device, because a copy before 0.6.0 can write over mini tasks.
 
 ## Known rough edges
