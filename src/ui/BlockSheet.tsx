@@ -15,6 +15,7 @@ const unsaved = new Map<string, Block>();
 /** Time set aside for a task: the way to its card, and what can be changed about it. What was changed is saved when the sheet goes. */
 export function BlockSheet({ block, session }: { block: Block; session: FocusSession }) {
   const { today, tasks, look } = useSession(session);
+  const title = tasks.find((task) => task.id === block.taskId)?.title ?? block.taskId;
   const name = `${block.day} ${block.time} ${block.taskId}`;
   const [chosen, setChosen] = useState(unsaved.get(name) ?? block);
   const choose = (part: Partial<Block>) => setChosen({ ...chosen, ...part });
@@ -38,7 +39,7 @@ export function BlockSheet({ block, session }: { block: Block; session: FocusSes
   };
 
   return (
-    <BottomSheet title={tasks.find((task) => task.id === block.taskId)?.title ?? block.taskId} hasDone onClose={() => session.closeSheet()}>
+    <BottomSheet title={title} name={`Planned: ${title}`} hasDone onClose={() => session.closeSheet()}>
       <div class="focus-edit">
         <div class="day-block">
           <p>{slotText(wanted, today)}</p>

@@ -28,7 +28,7 @@ export function PlanSheet({ task, session, hardStop }: { task: Task; session: Fo
   };
 
   return (
-    <BottomSheet title={task.title} onClose={() => session.closeSheet()}>
+    <BottomSheet title={task.title} name={`Plan ${task.title}`} onClose={() => session.closeSheet()}>
       <DayChoice chosen={day} today={today} onChoose={setDay} />
       {look.parts.length && <LengthChoice chosen={minutes} onChoose={setMinutes} />}
 

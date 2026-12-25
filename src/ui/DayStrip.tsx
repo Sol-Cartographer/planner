@@ -1,11 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import type { Day } from '../core/types.ts';
 import { calendarDays, dayName } from './dayformat.ts';
+import { useOwnId } from './ownid.ts';
 import type { FocusSession, SessionState } from './session.ts';
-
-/** Radio buttons of one name are one choice, so each strip gets a name of its own. `useId` begins anew in every tab. */
-let strips = 0;
 
 /**
  * The days that can be looked at and planned, in a strip that scrolls inside itself. They are radio
@@ -13,7 +11,8 @@ let strips = 0;
  */
 export function DayStrip({ state, session }: { state: SessionState; session: FocusSession }) {
   const { today, dayShown } = state;
-  const [name] = useState(() => `focus-day-${(strips += 1)}`);
+  // Radio buttons of one name are one choice, also across two tabs.
+  const name = useOwnId();
   const strip = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     strip.current?.querySelector(':checked')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

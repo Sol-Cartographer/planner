@@ -27,13 +27,16 @@ export function useEscapeToCloseSheet(session: FocusSession, open: boolean): voi
 }
 
 /**
- * Gives the keyboard back to what opened a sheet once it closes. One sheet can lead to another, so
- * this watches them all from outside.
+ * Gives the keyboard back to what opened a sheet once it closes, unless something else has it by then.
+ * One sheet can lead to another, so this watches them all from outside.
  */
 export function useFocusBackFromSheet(open: boolean): void {
   const opener = useMemo(() => (open ? document.activeElement : null), [open]);
   useLayoutEffect(() => {
-    if (opener instanceof HTMLElement) return () => opener.focus({ preventScroll: true });
+    if (!(opener instanceof HTMLElement)) return;
+    return () => {
+      if (document.activeElement === document.body) opener.focus({ preventScroll: true });
+    };
   }, [opener]);
 }
 

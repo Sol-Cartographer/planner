@@ -1,11 +1,10 @@
-import { useId } from 'preact/hooks';
-
 import { spanText } from '../core/anchor.ts';
 import { timeOf } from '../core/dayplan.ts';
 import type { DayRow as RowOfDay } from '../core/dayrows.ts';
 import { toCard } from '../core/run.ts';
 import { lengthOfRow, placeOf, rowHeight, taskNote } from './dayformat.ts';
 import type { Place } from './dayformat.ts';
+import { useOwnId } from './ownid.ts';
 import { RUN_CARD_WORDS } from './runcards.ts';
 import type { FocusSession, SessionState } from './session.ts';
 
@@ -22,7 +21,7 @@ interface RowProps<R = RowOfDay> {
 
 /** One line of the day: its time at the left, and what it is. */
 export function DayRow({ row, now, state, session }: { row: RowOfDay; now: number | null; state: SessionState; session: FocusSession }) {
-  const timeId = useId();
+  const timeId = useOwnId();
   const place = placeOf(row, now);
   const props = { place, timeId, state, session };
   const height = place === 'behind' ? undefined : { minHeight: `${rowHeight((row.end ?? row.start) - row.start)}px` };

@@ -92,7 +92,7 @@ function Ledge({ model, card }: { model: CalmModel; card: RunCard }) {
 function StatusLine({ model }: { model: CalmModel }) {
   return (
     <p class="sill__status">
-      {model.status}
+      <span role="status">{model.status}</span>
       {model.state.canUndo && (
         <button type="button" class="focus-link sill__undo" onClick={() => void model.session.undoNotToday()}>
           Undo

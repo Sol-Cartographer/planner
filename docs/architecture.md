@@ -96,6 +96,7 @@ A task's `done` property says whether it is finished; the folder only follows (`
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in
   `base.css` is deliberately weak (`:where`) so component classes can restyle.
 - Sheets sit beside the scroller, not inside it, so they stay put while the page scrolls.
+- A key may go away with its own press: `src/ui/keyboard.ts` watches every drawing and finds the keyboard another place.
 - Imports use explicit `.ts` and `.tsx` extensions and `import type`, because the tests run by
   type stripping.
 - A component that subscribes to the session must read its state once after subscribing; the

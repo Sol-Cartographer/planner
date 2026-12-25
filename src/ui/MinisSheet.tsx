@@ -67,7 +67,7 @@ export function MinisSheet({ task, session }: { task: Task; session: FocusSessio
   });
 
   return (
-    <BottomSheet title={task.title} onClose={() => session.closeSheet()}>
+    <BottomSheet title={task.title} name={`Mini tasks of ${task.title}`} onClose={() => session.closeSheet()}>
       <div class="minis">
         {miniTasks.length === 0 ? (
           <p>What are the pieces? Small ones are good.</p>
@@ -128,6 +128,7 @@ function AddField({
     >
       <textarea
         ref={field}
+        data-keyboard
         class="focus-input"
         rows={value.split('\n').length}
         value={value}

@@ -22,10 +22,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
     return (
       <div class="focus-face">
         <div class="focus-face__status">
-          <span>
-            {state.status}
-            <UndoNotToday model={model} />
-          </span>
+          <Status model={model} />
         </div>
         <h1 class="focus-face__title">{empty.title}</h1>
         <p class="focus-face__why">{empty.line}</p>
@@ -48,10 +45,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
   return (
     <div class="focus-face" data-running={running}>
       <div class="focus-face__status">
-        <span>
-          {model.status}
-          <UndoNotToday model={model} />
-        </span>
+        <Status model={model} />
         <span class="focus-face__aside" aria-live="off">
           {clockInStatus ? clock : position}
         </span>
@@ -131,17 +125,17 @@ function AskedFace({ model, card, asked }: { model: CalmModel; card: RunCard; as
   );
 }
 
-/**
- * The way back from "Not today", beside the status line that announces it.
- * It is drawn with or without a card, because putting off the last card of
- * the run leaves no card on screen and would otherwise leave no way back.
- */
-function UndoNotToday({ model }: { model: CalmModel }) {
-  if (!model.state.canUndo) return null;
+/** What has just become of the card, read out as it changes, and beside "Not today" the way back from it. */
+function Status({ model }: { model: CalmModel }) {
   return (
-    <button type="button" class="focus-link focus-face__undo" onClick={() => void model.session.undoNotToday()}>
-      Undo
-    </button>
+    <span>
+      <span role="status">{model.status}</span>
+      {model.state.canUndo && (
+        <button type="button" class="focus-link focus-face__undo" onClick={() => void model.session.undoNotToday()}>
+          Undo
+        </button>
+      )}
+    </span>
   );
 }
 

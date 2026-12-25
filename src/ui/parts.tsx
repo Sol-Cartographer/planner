@@ -192,11 +192,14 @@ function useOnlyThisSheet(sheet: RefObject<HTMLElement>): void {
  */
 export function BottomSheet({
   title,
+  name = title,
   hasDone = false,
   onClose,
   children,
 }: {
   title: string;
+  /** What a screen reader calls it, where several sheets have the same title. */
+  name?: string;
   hasDone?: boolean;
   onClose: () => void;
   children: ComponentChildren;
@@ -205,8 +208,8 @@ export function BottomSheet({
   useOnlyThisSheet(panel);
   return (
     <div class="focus-sheet">
-      <button type="button" class="focus-sheet__backdrop" aria-label={hasDone ? 'Done' : 'Close'} onClick={onClose} />
-      <div ref={panel} class="focus-sheet__panel" role="dialog" aria-label={title} tabIndex={-1}>
+      <div class="focus-sheet__backdrop" aria-hidden="true" onClick={onClose} />
+      <div ref={panel} class="focus-sheet__panel" role="dialog" aria-label={name} tabIndex={-1}>
         <div class="focus-sheet__head">
           <h2 class="focus-sheet__title">{title}</h2>
           {!hasDone && (

@@ -16,7 +16,9 @@ export function WinPanel({ model }: { model: CalmModel }) {
   const { state, card, win, island, keepGoing } = model;
   return (
     <div class="focus-win">
-      <span class="focus-legend">That counts</span>
+      <span class="focus-legend" role="status">
+        That counts
+      </span>
       <p class="focus-win__reward">{winTitle(state)}</p>
       {state.look.parts.island && (
         <p class="focus-small">

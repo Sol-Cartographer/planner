@@ -1,3 +1,4 @@
+import { options } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { Brace } from './calm/Brace.tsx';
@@ -15,6 +16,7 @@ import { Day } from './Day.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { Full } from './Full.tsx';
 import { GapSheet } from './GapSheet.tsx';
+import { drawKeepingKeyboard } from './keyboard.ts';
 import { LookSheet } from './LookSheet.tsx';
 import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
@@ -22,6 +24,9 @@ import { PlanSheet } from './PlanSheet.tsx';
 import type { FocusSession, Mode } from './session.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 import { UndoLine } from './UndoLine.tsx';
+
+// Preact hands every change of the screen to this function.
+options.debounceRendering = (draw) => queueMicrotask(() => drawKeepingKeyboard(draw));
 
 /**
  * The root of the Focus view. It applies the theme and layout to one wrapping
@@ -41,7 +46,7 @@ export function App({ session, hardStop }: { session: FocusSession; hardStop: st
       data-mode={state.mode}
       style={style}
     >
-      <div class="focus__scroll" ref={scroller}>
+      <div class="focus__scroll" ref={scroller} tabIndex={-1}>
         {/* Inside the scroller and above the page, in every mode, so it moves with the page and covers nothing. */}
         {tidyOffer && <TidyQuestion offer={tidyOffer} onYes={() => void session.tidy()} onLater={() => void session.tidyLater()} />}
         {session.saysTidied && <TidiedLine />}
