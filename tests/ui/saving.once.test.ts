@@ -182,18 +182,43 @@ describe('a mini task that is being reworded', () => {
     assert.equal(screen.field('Add one').value, '');
   });
 
-  it('leaves its words to a new one when it is gone from the note, and never gives them to another', async () => {
+  const writtenSince: [string, MiniTask[]][] = [
+    ['the old ones again', [CHARGER, SHIRTS, WEIGH]],
+    ['other ones', [CHARGER, SHIRTS, { ...WEIGH, text: 'Weigh both bags and the box' }]],
+    ['none of them', [CHARGER, SHIRTS]],
+  ];
+  for (const [what, miniTasks] of writtenSince) {
+    it(`adds no new one when its words were saved and the note has ${what} since`, async () => {
+      const { session, store, type, close } = await openAt(OPEN_MINI);
+      await type('Weigh both bags');
+      await pause();
+      await writeInNote(store, 'packing', { miniTasks });
+      await session.noteChanged('packing');
+      await settle();
+      await close();
+      assert.deepEqual(await words(store), miniTasks.map(({ text }) => text));
+    });
+  }
+
+  it('leaves words that were never saved to a new one when it is gone from the note', async () => {
     const { session, store, screen, type } = await openAt(OPEN_MINI);
     await type('Weigh both bags');
+    // The keyboard is in the note, which is open beside Focus.
+    screen.page().activeElement = screen.page().body;
+    await writeInNote(store, 'packing', { miniTasks: [CHARGER, SHIRTS] });
+    await session.noteChanged('packing');
+    await settle();
+    assert.equal(screen.field('Add one').value, 'Weigh both bags');
+  });
+
+  it('closes when it is gone from the note, and is not taken for one with the words that it had before', async () => {
+    const { session, store, screen, type } = await openAt(OPEN_MINI);
+    await session.minis.add('packing', [WEIGH.text]);
+    await type('Weigh both bags');
     await pause();
-    // In its place is one that says what this one said before.
     await writeInNote(store, 'packing', { miniTasks: [CHARGER, SHIRTS, WEIGH] });
     await session.noteChanged('packing');
-    await pause();
-    assert.deepEqual(await words(store), [CHARGER.text, SHIRTS.text, WEIGH.text]);
-    assert.equal(screen.field('Add one').value, 'Weigh both bags');
-    await screen.press('Add');
-    assert.deepEqual((await words(store)).slice(3), ['Weigh both bags']);
+    await settle();
     assert.throws(() => screen.field(OPEN_MINI.field));
   });
 

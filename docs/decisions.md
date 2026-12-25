@@ -42,7 +42,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   seconds and when they go. An app can end without a word: a phone ends it once its page is hidden, and when Obsidian
   quits, Focus asks it to wait until all is saved, for five seconds at most, but an older one may not. The card, the words
   over it, the log and an Undo change once, when the sheet closes. A field left blank goes back to what it said before.
-  A half typed new mini task becomes one only by Enter or when its sheet goes.
+  A half typed new mini task becomes one by Enter, when its sheet goes, or when the app is left. An open one that is gone
+  from the note leaves its words to a new one only if they were never saved.
 - **Asking for help never costs the reward.** A start given up through "I'm stuck", "Another" or "Not yet" is paid at
   the next start on that task that day. Whoever asked for help and then did the work was the one who got nothing.
 - **Where the person left off stays in sight while the timer runs**, because that is when it is needed.

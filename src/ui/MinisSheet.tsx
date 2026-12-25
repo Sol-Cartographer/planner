@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { findMiniTask } from '../core/minitasks.ts';
+import { findMiniTask, wordsTyped } from '../core/minitasks.ts';
 import type { MiniTask, Task } from '../core/types.ts';
 import { useOnLeaving } from './leaving.ts';
 import { OpenMini } from './OpenMini.tsx';
@@ -47,11 +47,11 @@ export function MinisSheet({ task: drawn, session }: { task: Task; session: Focu
     };
   }, []);
   const place = line && placeOf(task, line);
-  // When its mini task is gone from the note, its words can only become a new one.
+  // When its mini task is gone from the note, its words can only become a new one, and only when they were never saved.
   useLayoutEffect(() => {
     if (!line || place !== null) return;
     setLine(null);
-    if (line.typed !== line.opened) setAdding((now) => now || line.typed);
+    if (wordsTyped(line.typed, line.opened) !== line.words.at(-1)) setAdding((now) => now || line.typed);
   }, [line, place]);
 
   /** Words that were not saved go back where they were typed, unless something new stands there by now. */
