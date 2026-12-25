@@ -1,0 +1,74 @@
+/** Puts the app together for one phone and one element of a page. */
+
+import { render } from 'preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+
+import { version } from '../../manifest.json';
+import { App } from '../ui/App.tsx';
+import { shownThemeId, themeColours } from '../ui/appearance.ts';
+import { useSession } from '../ui/calm/model.ts';
+import { drawKeepingKeyboard } from '../ui/keyboard.ts';
+import { isDark } from '../ui/madethemes.ts';
+import { AppSettings } from './AppSettings.tsx';
+import { News } from './news.ts';
+import type { Phone, PhoneNews } from './phone.ts';
+import { PhoneApp } from './phoneapp.ts';
+import { PingQuestion } from './PingQuestion.tsx';
+
+/** How often the app keeps up with the clock. */
+const BEAT_MS = 30_000;
+
+export async function start(phone: Phone, element: HTMLElement, now = () => new Date()): Promise<void> {
+  // What opened the app may be told before there is anything here to hear it.
+  const early: PhoneNews[] = [];
+  phone.listen((news) => early.push(news));
+
+  const darkOutside = matchMedia('(prefers-color-scheme: dark)');
+  const app = await PhoneApp.begin({ phone, now, version, isDark: () => darkOutside.matches });
+  // The session is the key, so that nothing half typed for the notes of one folder stays for another.
+  const page = () => render(<Page key={app.session} app={app} />, element);
+  app.draw = () => drawKeepingKeyboard(page);
+  darkOutside.addEventListener('change', app.draw);
+  app.draw();
+
+  const news = new News(app, isTyping);
+  const opened = news.begin();
+  phone.listen((piece) => void news.hear(piece));
+  for (const piece of early) void news.hear(piece);
+  setInterval(() => void news.beat(), BEAT_MS);
+  await opened;
+}
+
+/** Whether the keyboard is in a field that something is written in. */
+function isTyping(): boolean {
+  return document.activeElement?.matches('[type="text"], [type="date"], [type="time"], textarea') ?? false;
+}
+
+function Page({ app }: { app: PhoneApp }) {
+  const { phone, session, settings } = app;
+  const { look, phase, sheet } = useSession(session);
+  const around = session.surroundings;
+  const colours = themeColours(shownThemeId(look, around), look, around);
+  const { ground } = colours;
+  const dark = isDark(colours);
+  const page = useRef<HTMLDivElement>(null);
+
+  // The page for the notes of another folder is a new one, and the keyboard would be left nowhere.
+  useLayoutEffect(() => page.current?.querySelector<HTMLElement>('.focus__scroll')?.focus({ preventScroll: true }), []);
+  useEffect(() => void phone.ask('phone.dress', { ground, dark }), [ground, dark]);
+  useEffect(() => {
+    if (phase === 'won') void phone.ask('phone.feel', { what: 'win' });
+  }, [phase]);
+  const feelTick = ({ target }: Event) => {
+    if (target instanceof HTMLInputElement && target.type === 'checkbox') void phone.ask('phone.feel', { what: 'tick' });
+  };
+
+  return (
+    <div ref={page} class="app" style={{ background: ground }} onChange={feelTick}>
+      <App session={session} hardStop={settings.hardStop} page={document}>
+        <PingQuestion app={app} />
+        {sheet === 'settings' && <AppSettings app={app} />}
+      </App>
+    </div>
+  );
+}

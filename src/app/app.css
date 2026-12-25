@@ -1,0 +1,87 @@
+/* The page of the iPhone app: the screens as they are everywhere, and round them what only a phone needs. */
+
+@import '../styles/index.css';
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+/* The page itself never moves: it does not bounce, and does not grow at a double tap. */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The theme's ground goes on behind the clock and the home bar. Everything else keeps clear of them. */
+.app {
+  box-sizing: border-box;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+}
+
+.app > .focus {
+  overflow: visible;
+
+  button,
+  summary,
+  label {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  /* What stands at the foot goes on behind the home bar, further than any is high. A pixel more hides the seam. */
+  &:has(> :is(.focus-sheet, .app-ask:not(:empty), .focus-undo:not(:empty)))::after {
+    position: absolute;
+    inset: calc(100% - 1px) 0 -100px;
+    z-index: 5;
+    background: var(--body);
+    content: '';
+  }
+
+  /* And the shade over the page goes on behind the clock. */
+  .focus-sheet__backdrop {
+    top: -100px;
+  }
+
+  /* --- The question about pings ---------------------------------------------- */
+
+  /* A row of its own under the page, which is that much lower for it, so that it lies over no key. */
+  &:has(> .app-ask:not(:empty)) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  &:has(> .app-ask:not(:empty)) > .focus__scroll {
+    height: auto;
+  }
+
+  .app-ask > section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: var(--undo-strip, 0px);
+    padding: 6px 10px 6px 16px;
+    border-top: 1px solid var(--rule);
+    background: var(--body);
+    color: var(--ink);
+    font: 400 14px/1.3 var(--font-ui);
+  }
+
+  .app-ask p {
+    flex: 1;
+  }
+
+  .app-ask .focus-link {
+    padding: 0 8px;
+    color: var(--ink);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}

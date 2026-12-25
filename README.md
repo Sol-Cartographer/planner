@@ -133,6 +133,7 @@ npm test            # the rules, the notes, the session, the plugin over a stand
 npm run check       # type-check
 npm run preview     # builds the browser preview into build/preview
 npm run build       # builds the plugin into build/plugin
+npm run app         # builds the page of the iPhone app into build/app
 tools/install.sh "<path to the vault>"
 ```
 
