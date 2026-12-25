@@ -101,6 +101,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 | `next.md` | what is next, in two lines, kept up to date for a Home Screen widget |
 | `timer.md` | the timer that is running, with its real start and end; removed when it ends |
 | `log/<month>.md` | what happened, a heading per day, in plain words with no links |
+| `Tasks.base` | the table of open tasks, once you have asked for it |
 
 ## Keeping your graph and search your own
 

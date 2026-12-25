@@ -146,7 +146,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   wanted: Obsidian then follows the note when it is renamed.
 - **A connected calendar is only read, and none of it is kept.** What it holds stays in memory: not
   in a note, not in the log, not in an error message. Its address is a key to the calendar, so only
-  `https` addresses are used. Focus sends no reminders for its events; that calendar already does.
+  `https` addresses are used, a `webcal` one as `https`, and `http` only on this machine itself. Focus sends
+  no reminders for its events; that calendar already does.
 - **Focus keeps one note, `next.md`, that says what is next**, so Obsidian's own Home Screen
   widget ("View a note") can show the card in hand without the app being opened. A plugin cannot
   make a widget of its own (owner said yes, 18 Dec 2026). The note is read stale, sometimes days
@@ -155,9 +156,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   no links to notes, and its last line is the address that opens Focus, because tapping the
   widget opens the note and that line is then the one tap back. It is always kept; there is no
   switch for it.
-- **No separate app or server for now.** Shortcuts, shared Reminders and the address above cover
-  the need; both advisors agreed. Task ids stay stable and rules stay in `src/core` so a later
-  one can reuse them.
+- **An iPhone app over the same notes is begun** (owner, 24 Dec 2026; replaces "no separate app or server for
+  now"), for people without Obsidian and to ring while it is closed, which a plugin cannot. There is still no
+  server. Task ids stay stable and rules stay in `src/core`, because the app uses them too.
 - **Advisors' proposals that were declined:** cutting the modes, designs, themes and the island
   (the owner asked for all of them); importing every `- [ ]` checkbox in the vault (it would bury
   the planner in old lists).

@@ -29,7 +29,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   person may have typed as a value.
 - **`src/app`** is the beginning of an iPhone app over the same rules, session and screens: what the page and the
   phone say to each other (`phone.ts`), and the notes as files on the phone (`phonefiles.ts`). The plugin uses none of it.
-- **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`. It receives
+- **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`; the parts of a large one have
+  files beside it that begin with its name (`SillShore.tsx`, `sill-shore.css`). It receives
   a `CalmModel` and may arrange things however it likes, but every action it offers is a method
   the session already has. Adding a design means: those two files, its id in `LayoutId`
   (`src/settings.ts`), a case in `src/ui/App.tsx`, an entry in `src/ui/layouts.ts`, and an
@@ -38,7 +39,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   which parts are drawn. A theme is eleven colours, from the list (`src/ui/themes.ts`) or worked out from
   Obsidian's theme or three of the person's own (`src/ui/madethemes.ts`); tests hold all of them to the same
   contrast rules. `src/ui/appearance.ts` turns a look into what the root element wears. Shape, font and size
-  are applied by `src/styles/options.css`, the one place `!important` is allowed.
+  are applied by `src/styles/options.css`. `!important` is allowed there and, against Obsidian's own padding and
+  for reduced motion, in `base.css`; nowhere else.
 - **Only `src/main.ts` and `src/obsidian`** import from `obsidian`.
 
 ## What is stored where
@@ -50,8 +52,9 @@ time set aside for tasks, one line a block;
 `appointments.md`; `island.md`; `next.md`, the one thing to do next, rewritten as the card
 changes, for a Home Screen widget to show (`src/core/next.ts`); `tray.md` for lines added from outside; `timer.md` while a timer
 runs (its real start and end, so time is reckoned from the clock and survives Obsidian closing);
-a log per month under `log/`, with a heading per day. Settings, including the assistant's key and
-the answer to the tidy question, are in the plugin's own data file inside the vault.
+a log per month under `log/`, with a heading per day; and `Tasks.base`, the table of open tasks,
+once a person has asked for it. Settings, including the assistant's key and the answer to the tidy
+question, are in the plugin's own data file inside the vault.
 
 ## A connected calendar
 
