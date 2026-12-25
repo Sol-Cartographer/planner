@@ -28,3 +28,18 @@ final class PretendCentre: NotificationCentre, @unchecked Sendable {
 
   func takeBack(_ names: [String]) async { requests.removeAll { names.contains($0.identifier) } }
 }
+
+/// Calendars that hold what a test puts in.
+final class PretendCalendars: Calendars, @unchecked Sendable {
+  var answer = Allowed.yes
+  var happenings: [Happening] = []
+  var askedFor: [Date] = []
+
+  func allowed() -> Allowed { answer }
+  func ask() async throws { if answer == .notAsked { answer = .yes } }
+
+  func happenings(from start: Date, to end: Date) -> [Happening] {
+    askedFor = [start, end]
+    return happenings
+  }
+}
