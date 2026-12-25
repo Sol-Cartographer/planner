@@ -59,6 +59,9 @@ switch (product) {
   case 'preview':
     await make('src/styles/index.css', 'styles.css');
     await make('preview/main.tsx', 'app.js', { format: 'iife' });
-    for (const page of ['index.html', 'all.html']) await copy(`preview/${page}`, page);
+    // The app on a pretended phone, with the app's own styles.
+    await make('src/app/app.css', 'phone.css');
+    await make('preview/phone.tsx', 'phone.js', { format: 'iife' });
+    for (const page of ['index.html', 'all.html', 'phone.html']) await copy(`preview/${page}`, page);
     break;
 }

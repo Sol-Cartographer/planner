@@ -31,7 +31,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 - **`src/app`** is the page of an iPhone app over the same rules, session and screens. What the page and the phone say to
   each other is in `phone.ts`: `webphone.ts` is the real phone, `pretendphone.ts` one for tests and the browser. `PhoneApp`
   holds the session, the app's settings and what the phone allows; `ahead.ts` hands over what has to ring and show while the
-  app is closed; `news.ts` acts on what the phone tells. `npm run app` builds it. The plugin uses none of it.
+  app is closed; `news.ts` acts on what the phone tells. `npm run app` builds it, and `preview/phone.html` shows it on a
+  pretended phone. The plugin uses none of it.
 - **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`; the parts of a large one have
   files beside it that begin with its name (`SillShore.tsx`, `sill-shore.css`). It receives
   a `CalmModel` and may arrange things however it likes, but every action it offers is a method

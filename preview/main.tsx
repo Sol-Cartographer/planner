@@ -20,7 +20,6 @@
  */
 import { render } from 'preact';
 
-import { minuteOfDay } from '../src/core/alerts.ts';
 import { NO_TIDY_CONSENT } from '../src/core/tidy.ts';
 import type { Outside } from '../src/core/types.ts';
 import { obsidianSurroundings } from '../src/obsidian/surroundings.ts';
@@ -33,6 +32,7 @@ import { lookFromText } from '../src/ui/looktext.ts';
 import { PARTS } from '../src/ui/lookwords.ts';
 import { FocusSession } from '../src/ui/session.ts';
 import { pretendObsidian } from './around.ts';
+import { shiftTo } from './clock.ts';
 import { sampleCalendar, sampleSeed } from './samples.ts';
 
 /** As often as Obsidian does it. */
@@ -50,13 +50,6 @@ const calendar = query.get('calendar') ?? (isEmpty ? 'none' : 'sample');
 const clockShift = shiftTo(query.get('at'));
 const now = () => new Date(Date.now() + clockShift);
 const openedAt = now();
-
-/** How far ahead of the real clock the preview's is, in milliseconds. */
-function shiftTo(at: string | null): number {
-  const minute = minuteOfDay(at ?? '');
-  const realNow = new Date();
-  return minute === null ? 0 : new Date(realNow).setHours(0, minute, 0, 0) - realNow.getTime();
-}
 
 const store = new MemoryStore(isEmpty ? {} : sampleSeed(openedAt, { timer: query.get('timer'), untidy: query.has('tidy') }));
 

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus on a pretended phone</title>
+    <link rel="stylesheet" href="./phone.css" />
+    <style>
+      html, body { height: auto; overflow: visible; }
+      body { display: flex; flex-wrap: wrap; gap: 24px; padding: 16px; background: #e8e8ea; color: #1b1b1d; font: 14px/1.4 system-ui; }
+      #app { flex: none; overflow: hidden; border-radius: 44px; box-shadow: 0 0 0 8px #1b1b1d; }
+      #app[data-away] { opacity: 0.25; pointer-events: none; }
+      /* Room for the clock and the home bar, as a phone of this height has them. */
+      #app .app { padding: 59px 0 34px; }
+      #app[data-small] .app { padding: 20px 0 0; }
+
+      #beside { flex: 1 1 340px; max-width: 520px; }
+      #beside h2 { margin: 18px 0 6px; font-size: 15px; }
+      #beside p { margin: 4px 0; }
+      #beside ul { margin: 0; padding: 0; list-style: none; }
+      #beside li { padding: 8px 0; border-top: 1px solid #c9c9cf; }
+      #beside button { margin: 4px 6px 4px 0; padding: 6px 12px; border: 1px solid #a0a0a8; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+      #beside button[aria-pressed='true'] { background: #1b1b1d; color: #fff; }
+      .widget { display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; width: 158px; height: 158px; padding: 14px; overflow: hidden; border-radius: 22px; background: #fff; }
+      .widget small { color: #62626a; }
+      .widget small:last-child { margin-top: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <aside id="beside"></aside>
+    <script src="./phone.js"></script>
+  </body>
+</html>
