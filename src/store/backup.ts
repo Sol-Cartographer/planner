@@ -1,10 +1,17 @@
 /** One text that holds every note of the planner, to keep somewhere safe and to bring everything back from. */
 
+import { parseDay } from '../core/dates.ts';
 import type { Day } from '../core/types.ts';
 import type { Files } from './files.ts';
 
 /** The texts of notes by their paths in the Focus folder. */
 export type Notes = Readonly<Record<string, string>>;
+
+/** A copy as it is read back. */
+export interface Backup {
+  made: Day;
+  notes: Notes;
+}
 
 const FOLDERS = ['tasks', 'archive', 'log'];
 
@@ -33,18 +40,19 @@ export function backupText(notes: Notes, made: Day): string {
   return `${JSON.stringify({ focus: FORMAT, made, notes }, null, 2)}\n`;
 }
 
-/** The notes in a text made by `backupText`; null for any other text, and for a copy with nothing in it. */
-export function notesInBackup(text: string): Notes | null {
-  let copy: { focus?: unknown; notes?: unknown } | null;
+/** The copy in a text made by `backupText`; null for any other text, and for a copy with nothing in it. */
+export function backupIn(text: string): Backup | null {
+  let copy: { focus?: unknown; made?: unknown; notes?: unknown } | null;
   try {
     copy = JSON.parse(text);
   } catch {
     return null;
   }
   if (copy?.focus !== FORMAT || typeof copy.notes !== 'object' || copy.notes === null) return null;
+  const made = parseDay(String(copy.made));
   const entries = Object.entries(copy.notes);
   const isSound = entries.every(([path, note]) => isNotePath(path) && typeof note === 'string');
-  return isSound && entries.length > 0 ? (copy.notes as Notes) : null;
+  return isSound && entries.length > 0 && made !== null ? { made, notes: copy.notes as Notes } : null;
 }
 
 /**

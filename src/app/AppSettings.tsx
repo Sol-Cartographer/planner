@@ -1,0 +1,148 @@
+import { useState } from 'preact/hooks';
+
+import { HEADS_UP_MINUTES } from '../core/alerts.ts';
+import { TimeField } from '../ui/dayparts.tsx';
+import { Section, Toggle } from '../ui/lookcontrols.tsx';
+import { BottomSheet } from '../ui/parts.tsx';
+import { CopySection } from './CopySection.tsx';
+import type { Allowed } from './phone.ts';
+import type { PhoneApp } from './phoneapp.ts';
+
+const TO_PHONE_SETTINGS = 'Open the phone’s settings';
+
+const SAID_OF_PINGS: Record<Allowed, string> = {
+  notAsked: 'They are off until you allow them.',
+  yes: 'They are on. Your phone’s settings can change that, and how they sound.',
+  no: 'They are off. Your phone’s settings can turn them on.',
+};
+
+/** The app's own page of settings. Whatever is changed here is saved at once. */
+export function AppSettings({ app }: { app: PhoneApp }) {
+  return (
+    <BottomSheet title="Settings" name="Settings of Focus" onClose={() => app.session.closeSheet()}>
+      <div>
+        <PingsSection app={app} />
+        <DaySection app={app} />
+        <CalendarSection app={app} />
+        <NotesSection app={app} />
+        <CopySection app={app} />
+        <PrivacySection />
+      </div>
+    </BottomSheet>
+  );
+}
+
+function PingsSection({ app }: { app: PhoneApp }) {
+  const { pings } = app.phoneSays;
+  return (
+    <Section title="Pings" chosen={pings === 'yes' ? 'On' : 'Off'} open>
+      <p class="focus-small">
+        Your phone can ring when a timer ends, when it is time for something you planned, {HEADS_UP_MINUTES} minutes before your own
+        appointments and at their time, and at your hard stop, the end of your day. It does so while Focus is closed, too.
+      </p>
+      <p class="focus-small" role="status">
+        {SAID_OF_PINGS[pings]}
+      </p>
+      {pings === 'notAsked' ? (
+        <button type="button" class="focus-key" onClick={() => void app.allowPings()}>
+          Allow pings
+        </button>
+      ) : (
+        <button type="button" class="focus-key" onClick={() => openPhoneSettings(app)}>
+          {TO_PHONE_SETTINGS}
+        </button>
+      )}
+    </Section>
+  );
+}
+
+function DaySection({ app }: { app: PhoneApp }) {
+  const { dayStart, hardStop } = app.settings;
+  const [isRefused, setRefused] = useState(false);
+  const change = (which: 'dayStart' | 'hardStop') => (time: string) => setRefused(!app.setTime(which, time));
+  return (
+    <Section title="Your day" chosen={`${dayStart} to ${hardStop}`}>
+      <p class="focus-small">
+        Focus plans nothing outside these two times. The second is your hard stop: after it, nothing more is asked of the day.
+      </p>
+      <TimeField id="focus-day-from" label="From" time={dayStart} onChange={change('dayStart')} />
+      <TimeField id="focus-day-until" label="Until" time={hardStop} onChange={change('hardStop')} />
+      <p role="status">{isRefused && 'Until has to be later than From, on the same day. Your times are as they were.'}</p>
+    </Section>
+  );
+}
+
+function CalendarSection({ app }: { app: PhoneApp }) {
+  const { showsCalendar } = app.settings;
+  const isRefused = app.phoneSays.calendar === 'no';
+  return (
+    <Section title="My calendar" chosen={showsCalendar ? 'Shown' : 'Off'} open={isRefused}>
+      <Toggle
+        label="Show it on the Day screen"
+        note="What is in it stands beside your plan."
+        on={showsCalendar}
+        onChange={(on) => void app.showCalendar(on)}
+      />
+      <p class="focus-small" role="status">
+        {isRefused ? 'Your phone does not let Focus read it. Your phone’s settings can change that.' : 'Focus only reads it, and keeps nothing of it.'}
+      </p>
+      {isRefused && (
+        <button type="button" class="focus-key" onClick={() => openPhoneSettings(app)}>
+          {TO_PHONE_SETTINGS}
+        </button>
+      )}
+    </Section>
+  );
+}
+
+function NotesSection({ app }: { app: PhoneApp }) {
+  const { session } = app;
+  const { kind, name } = app.phoneSays.home;
+  const isPicked = kind === 'picked';
+  const isRead = session.getState().ready;
+  return (
+    <Section title="Your notes" chosen={isPicked ? name : 'On this phone'} open={!isRead}>
+      <p class="focus-small">
+        Your tasks are small files, and they are yours.{' '}
+        {isPicked
+          ? `They are in “${name}”, the folder you chose.`
+          : 'You find them in the Files app, under On My iPhone, in the folder Focus. What you let go is in the folder Trash there.'}
+      </p>
+      {!isRead && <p>They cannot be read just now. Open Focus again in a moment, or choose their folder once more.</p>}
+      {session.isBusy ? (
+        <p>The folder stays as it is while a timer runs or its win is on screen. After that you can change it.</p>
+      ) : (
+        <>
+          <p class="focus-small">
+            Choose another folder only if your tasks already live somewhere else, such as the Focus folder of an Obsidian vault. Nothing is moved.
+            What is here now is back when you return.
+          </p>
+          <button type="button" class="focus-key" onClick={() => void app.changeFolder('folder.pick')}>
+            Choose another folder
+          </button>
+          {isPicked && (
+            <button type="button" class="focus-key" onClick={() => void app.changeFolder('folder.useOwn')}>
+              Back to the app’s own folder
+            </button>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function PrivacySection() {
+  return (
+    <Section title="Privacy" chosen="">
+      <p class="focus-small">
+        There is no account and no server, and Focus sends nothing anywhere. Your notes leave this phone only through you: when you choose a
+        folder that is in iCloud, back up the phone, or send a copy to someone.
+      </p>
+    </Section>
+  );
+}
+
+/** Only there can the person take back what they told the phone. */
+function openPhoneSettings({ phone }: PhoneApp): void {
+  void phone.ask('phone.openSettings');
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { backupText, bringBack, notesIn, notesInBackup } from '../../src/store/backup.ts';
+import { backupIn, backupText, bringBack, notesIn } from '../../src/store/backup.ts';
 import { MemoryFiles } from '../../src/store/memoryfiles.ts';
 import { TODAY } from '../helpers.ts';
 
@@ -19,9 +19,9 @@ function copyOf(notes: Record<string, unknown>): string {
 }
 
 describe('a copy of the planner', () => {
-  it('holds every note of it, word for word', async () => {
+  it('holds every note of it, word for word, and the day it was made', async () => {
     const text = backupText(await notesIn(new MemoryFiles(PLANNER)), TODAY);
-    assert.deepEqual(notesInBackup(text), PLANNER);
+    assert.deepEqual(backupIn(text), { made: TODAY, notes: PLANNER });
   });
 
   it('leaves out a running timer, the note for the widget, and what is not a note of the planner', async () => {
@@ -38,10 +38,12 @@ describe('a copy of the planner', () => {
   });
 });
 
-describe('notesInBackup', () => {
+describe('backupIn', () => {
   it('refuses a text that is no copy of a planner', () => {
-    for (const text of ['', 'hello', 'null', '7', '[]', '{}', '{"focus":1}', '{"focus":2,"notes":{"island.md":""}}', copyOf({})]) {
-      assert.equal(notesInBackup(text), null, text);
+    const wrongFormat = `{"focus":2,"made":"${TODAY}","notes":{"island.md":""}}`;
+    const withoutDay = '{"focus":1,"notes":{"island.md":""}}';
+    for (const text of ['', 'hello', 'null', '7', '[]', '{}', '{"focus":1}', wrongFormat, withoutDay, copyOf({})]) {
+      assert.equal(backupIn(text), null, text);
     }
   });
 
@@ -60,11 +62,11 @@ describe('notesInBackup', () => {
       'Ideas.md',
       'other/a.md',
     ];
-    for (const path of paths) assert.equal(notesInBackup(copyOf({ 'island.md': '', [path]: '' })), null, path);
+    for (const path of paths) assert.equal(backupIn(copyOf({ 'island.md': '', [path]: '' })), null, path);
   });
 
   it('refuses a note that is not a text', () => {
-    assert.equal(notesInBackup(copyOf({ 'island.md': 7 })), null);
+    assert.equal(backupIn(copyOf({ 'island.md': 7 })), null);
   });
 });
 
