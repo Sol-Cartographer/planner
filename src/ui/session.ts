@@ -22,11 +22,11 @@ export type { Asked, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, Su
 
 /**
  * Everything the screens do, in one place: they read `state` and call these methods. Each kind of
- * action has a file of its own. `sessioncore`, `timeractions`, `cardactions`, `sheetactions` and
- * `tidyactions` stand one on top of the other, because each uses what is below it: leaving a card gives
- * up its timer, and letting go of a task in a sheet moves the cards. `session.day` and `session.minis`
- * need only the core, so they stand beside them. Here are opening, keeping up with the clock, and
- * keeping up with notes that change outside Focus.
+ * action has a file of its own. `sessioncore`, `timeractions`, `cardactions`, `sheetactions`,
+ * `thoughtactions` and `tidyactions` stand one on top of the other, because each uses what is below it:
+ * leaving a card gives up its timer, and letting go of a task in a sheet moves the cards. `session.day` and
+ * `session.minis` need only the core, so they stand beside them. Here are opening, keeping up with the clock,
+ * and keeping up with notes that change outside Focus.
  */
 export class FocusSession extends TidyActions {
   private readonly leaving = new Set<() => void>();
