@@ -45,6 +45,11 @@
     .day__start > .focus-key {
       flex: 1 0 auto;
     }
+
+    /* Of the finished islands only the nearest is in sight, so that the one in front keeps its size. */
+    .sill__far + .sill__far {
+      display: none;
+    }
   }
 
   /*

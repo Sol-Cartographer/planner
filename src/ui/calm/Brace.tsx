@@ -54,7 +54,7 @@ export function Brace({ model }: { model: CalmModel }) {
 
       {state.look.parts.island && (
         <section class="brace__island">
-          <IslandScene structures={model.island.structures} stars={model.island.stars} />
+          <IslandScene progress={state.progress} />
           <p class="brace__tally">
             Timber {state.progress.timber} · Stone {state.progress.stone} · Stars {model.island.stars}
           </p>

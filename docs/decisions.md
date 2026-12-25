@@ -6,6 +6,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 
 - **No streaks, no overdue counts, nothing that decays.** Returning after a bad stretch must not
   be met with evidence of it, nor with how much is put away. Progress (the island) only grows.
+- **After a finished island comes another, without end.** Daily use finishes one in a week, and while there was only
+  one, nothing a person did after that was answered any more. The finished ones stay in sight on the horizon, a handful
+  at most. There is no level and no number to reach: all of it follows from the total of timber, which is kept as before.
 - **What is put away, and what a free time could hold, is shown eight at a time.** "Show more" brings the next eight, so
   that all of it can be reached and none of it reads as a backlog.
 - **Rewards arrive after work, and pay most for starting, for facing something dreaded, and for

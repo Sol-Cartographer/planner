@@ -65,4 +65,21 @@
     fill: var(--accent);
     stroke: var(--accent);
   }
+
+  /* The finished islands on the horizon. */
+  .focus-far {
+    fill: var(--text-muted);
+    stroke: none;
+  }
+
+  .focus-far__light {
+    fill: var(--accent);
+  }
+
+  /* In a line drawing the hill is a line too. It gets finer with the distance, also where a design keeps its lines at one weight. */
+  .focus-island .focus-far .focus-far__hill {
+    fill: none;
+    stroke: var(--text-muted);
+    vector-effect: none;
+  }
 }

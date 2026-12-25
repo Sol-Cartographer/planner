@@ -2,13 +2,13 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { anchorText, nextAnchor } from '../../core/anchor.ts';
 import { blocksAsAppointments } from '../../core/dayrows.ts';
-import { nextLine, stars, structures } from '../../core/island.ts';
+import { nextLine, stars } from '../../core/island.ts';
 import { LIST_DONE_STEP } from '../../core/minitasks.ts';
 import { whyNow } from '../../core/reason.ts';
 import { isOpen } from '../../core/rank.ts';
 import { LOOK_ONLY_SECONDS, RUN_SIZE } from '../../core/run.ts';
 import type { TimerKind } from '../../core/timer.ts';
-import type { RunCard, Structure } from '../../core/types.ts';
+import type { RunCard } from '../../core/types.ts';
 import type { ClockLook } from '../../settings.ts';
 import { clockText, elapsedShare, runSizeText } from '../format.ts';
 import { useOnLeaving } from '../leaving.ts';
@@ -66,7 +66,7 @@ export interface CalmModel {
   why: string;
   /** How long until the next fixed thing today, for example "2 h 10 min until Lunch (13:00)"; null when nothing is ahead. */
   anchor: string | null;
-  island: { structures: Structure[]; stars: number; nextLine: string };
+  island: { stars: number; nextLine: string };
   /** What the win screen has collected so far. */
   win: {
     felt: number | null;
@@ -137,7 +137,6 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     why: card ? whyLine(state, card) : '',
     anchor: anchorLine(state, hardStop),
     island: {
-      structures: structures(state.progress.timber),
       stars: stars(state.progress.stone),
       nextLine: nextLine(state.progress.timber),
     },

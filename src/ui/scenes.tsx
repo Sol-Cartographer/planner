@@ -1,40 +1,53 @@
-import type { Structure } from '../core/types.ts';
-import { HILL } from './hills.ts';
+import { islandInWords, islandNumber, stars, structures } from '../core/island.ts';
+import type { Progress, Structure } from '../core/types.ts';
+import { hillOf } from './hills.ts';
 import type { Place } from './hills.ts';
 
 /**
- * The drawings: the island, the boat crossing and the burning rim.
+ * The drawings: the islands, the boat crossing and the burning rim.
  *
  * All three are inline SVG coloured from the theme, so they follow every
  * theme and need no image files.
  */
 
-/** Where the first twelve stars sit in the island's sky. Stone earned lights them in this order. */
+/** Where the first twelve stars sit in the sky. Stone earned lights them in this order. */
 const STAR_POSITIONS: readonly Place[] = [
   [28, 26], [74, 14], [120, 34], [236, 18], [288, 40], [262, 12],
   [52, 52], [152, 16], [206, 38], [304, 20], [96, 44], [18, 60],
 ];
 
+const HORIZON = 126;
+
+/** Where the finished islands stand on the horizon and how large they look, the nearest first. The rest are out of sight. */
+const FAR_PLACES = [
+  { x: 21, size: 1 },
+  { x: 48, size: 0.78 },
+  { x: 70, size: 0.6 },
+  { x: 87, size: 0.46 },
+];
+
 const at = ([x, y]: Place) => `translate(${x} ${y})`;
 
-function builtStages(structures: readonly Structure[], id: Structure['id']): number {
-  return structures.find((structure) => structure.id === id)?.built ?? 0;
+function builtStages(buildings: readonly Structure[], id: Structure['id']): number {
+  return buildings.find((building) => building.id === id)?.built ?? 0;
 }
 
-/** The island. Each building appears a stage at a time and is never taken away. */
-export function IslandScene({ structures, stars }: { structures: readonly Structure[]; stars: number }) {
-  const lighthouse = builtStages(structures, 'lighthouse');
-  const hut = builtStages(structures, 'hut');
-  const dock = builtStages(structures, 'dock');
-  const garden = builtStages(structures, 'garden');
-  const observatory = builtStages(structures, 'observatory');
-  const builtNames = structures.filter((s) => s.built > 0).map((s) => s.name.toLowerCase());
+/** The island in front, and the finished ones on the horizon. Each building appears a stage at a time and is never taken away. */
+export function IslandScene({ progress: { timber, stone } }: { progress: Progress }) {
+  const number = islandNumber(timber);
+  const hill = hillOf(number);
+  const buildings = structures(timber);
+  const lighthouse = builtStages(buildings, 'lighthouse');
+  const hut = builtStages(buildings, 'hut');
+  const dock = builtStages(buildings, 'dock');
+  const garden = builtStages(buildings, 'garden');
+  const observatory = builtStages(buildings, 'observatory');
 
   return (
     <svg
       class="focus-island"
       role="img"
-      aria-label={builtNames.length > 0 ? `Your island, with ${builtNames.join(', ')}` : 'Your island, waiting to be built'}
+      aria-label={islandInWords(timber)}
       viewBox="0 0 320 170"
       fill="none"
       stroke-width="1.75"
@@ -42,33 +55,41 @@ export function IslandScene({ structures, stars }: { structures: readonly Struct
       stroke-linejoin="round"
     >
       <g class="focus-island__quiet">
-        {STAR_POSITIONS.slice(0, stars).map(([x, y]) => (
+        {STAR_POSITIONS.slice(0, stars(stone)).map(([x, y]) => (
           <path d={`M${x} ${y}h.01`} stroke-width="2.5" />
         ))}
         <path d="M8 150h46M70 150h84M172 150h60M250 150h62" />
         <path d="M30 162h70M124 162h96M240 162h50" />
+        {number > 1 && <path d={`M4 ${HORIZON}h96`} stroke-width="1" />}
       </g>
 
-      <g transform={at([160, 138])}>
-        <path d={HILL.line} />
+      {FAR_PLACES.slice(0, number - 1).map(({ x, size }, nth) => (
+        <g transform={`translate(${x} ${HORIZON}) scale(${size})`}>
+          <FarIsland number={number - 1 - nth} />
+        </g>
+      ))}
 
-        <g transform={at(HILL.dock)}>
+      {/* The first island lies in the middle. The later ones lie to the side, so that the horizon is in sight. */}
+      <g transform={at([number === 1 ? 160 : 206, 138])}>
+        <path d={hill.line} />
+
+        <g transform={at(hill.dock)}>
           {dock >= 1 && <path d="M-10 0v10M10 0v10" />}
           {dock >= 2 && <path d="M-20 0h38" />}
         </g>
 
-        <g transform={at(HILL.hut)}>
+        <g transform={at(hill.hut)}>
           {hut >= 1 && <path d="M-14 0v-16h28v16" />}
           {hut >= 2 && <path d="M-18-15l18-13 18 13M-4 0v-9h8v9" />}
         </g>
 
-        <g transform={at(HILL.observatory)}>
+        <g transform={at(hill.observatory)}>
           {observatory >= 1 && <path d="M-12 0v-10h24v10" />}
           {observatory >= 2 && <path d="M-12-10a12 12 0 0 1 24 0" />}
           {observatory >= 3 && <path d="M0-19l11-10" />}
         </g>
 
-        <g transform={at(HILL.lighthouse)}>
+        <g transform={at(hill.lighthouse)}>
           {lighthouse >= 1 && <path d="M-12 0l2.5-22h19l2.5 22" />}
           {lighthouse >= 2 && <path d="M-9.5-22l2.5-22h14l2.5 22M-9-22h18" />}
           {lighthouse >= 3 && (
@@ -80,7 +101,7 @@ export function IslandScene({ structures, stars }: { structures: readonly Struct
           )}
         </g>
 
-        {HILL.garden.slice(0, garden).map((tree) => (
+        {hill.garden.slice(0, garden).map((tree) => (
           <g transform={at(tree)}>
             <path d="M0 0v-16" />
             <circle cy="-24" r="9" />
@@ -88,9 +109,26 @@ export function IslandScene({ structures, stars }: { structures: readonly Struct
         ))}
 
         {/* The camp fire is always lit: a quiet week leaves it burning, nothing more. */}
-        <path class="focus-island__glow" transform={at(HILL.fire)} d="M-4 0l4-9 4 9" />
+        <path class="focus-island__glow" transform={at(hill.fire)} d="M-4 0l4-9 4 9" />
       </g>
     </svg>
+  );
+}
+
+/**
+ * A finished island from afar: its own hill, a little taller than it would look, and its lighthouse, lit.
+ * It is 28 wide and 14 high, around the middle of its foot.
+ */
+export function FarIsland({ number }: { number: number }) {
+  const { line, lighthouse } = hillOf(number);
+  return (
+    <g class="focus-far" transform="scale(0.11 0.16)">
+      <path class="focus-far__hill" d={line} stroke-width="9" />
+      <g transform={at(lighthouse)}>
+        <path d="M-10 0l4-36h12l4 36z" />
+        <ellipse class="focus-far__light" cy="-46" rx="12.7" ry="8.75" />
+      </g>
+    </g>
   );
 }
 

@@ -130,7 +130,7 @@ export function Folio({ model }: { model: CalmModel }) {
         {/* Drawn also when nothing is built: the camp fire is always lit, and there is always a next line. */}
         {parts.island && (
           <Section title="The island">
-            <IslandScene structures={island.structures} stars={island.stars} />
+            <IslandScene progress={progress} />
             <p class="focus-small">{island.nextLine}</p>
           </Section>
         )}

@@ -16,12 +16,21 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  /* The island in front, and past it the finished ones. */
+  .sill__sea {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: flex-end;
+    gap: 5px;
+    min-width: 0;
+    margin-right: auto;
+  }
+
   /* In a narrow pane it is the drawing that gives way, scaled down whole, so the totals beside it stay on their lines. */
-  .sill__island {
+  .sill__sea > svg {
     flex: 0 1 auto;
     min-width: 0;
     height: auto;
-    margin-right: auto;
   }
 
   .sill__ghost {

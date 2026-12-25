@@ -1,5 +1,5 @@
 import { dreadRecord } from '../core/dread.ts';
-import { nextStage, stars, structures } from '../core/island.ts';
+import { nextLine } from '../core/island.ts';
 import { LIST_LIMIT, Module } from './fullparts.tsx';
 import { IslandScene } from './scenes.tsx';
 import type { SessionState } from './session.ts';
@@ -50,15 +50,11 @@ function Bar({ label, value, accent = false }: { label: string; value: number; a
   );
 }
 
-function IslandModule({ state }: { state: SessionState }) {
-  const next = nextStage(state.progress.timber);
+function IslandModule({ state: { progress } }: { state: SessionState }) {
   return (
-    <Module title="The island" note={`Timber ${state.progress.timber} · Stone ${state.progress.stone}`} glass>
-      <IslandScene structures={structures(state.progress.timber)} stars={stars(state.progress.stone)} />
-      <p class="focus-small">
-        {next ? `${next.timberNeeded} timber to the next part of the ${next.structure.name.toLowerCase()}. ` : ''}
-        Nothing here decays. A quiet week just leaves the fire lit.
-      </p>
+    <Module title="The island" note={`Timber ${progress.timber} · Stone ${progress.stone}`} glass>
+      <IslandScene progress={progress} />
+      <p class="focus-small">{nextLine(progress.timber)} Nothing here decays. A quiet week just leaves the fire lit.</p>
     </Module>
   );
 }

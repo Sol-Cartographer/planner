@@ -1,24 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import {
-  MAX_STARS,
-  TIMBER_PER_STAGE,
-  nextLine,
-  nextStage,
-  stars,
-  structures,
-} from '../../src/core/island.ts';
+import { MAX_STARS, TIMBER_PER_STAGE, islandInWords, islandNumber, nextLine, stars, structures } from '../../src/core/island.ts';
 
-/** Thirteen stages in all: 3 + 2 + 2 + 3 + 3. */
-const TIMBER_FOR_EVERYTHING = 13 * TIMBER_PER_STAGE;
+/** Thirteen stages an island: 3 + 2 + 2 + 3 + 3. */
+const STAGES_PER_ISLAND = 13;
+
+/** More than a year of daily use brings. */
+const A_LOT_OF_TIMBER = 2000;
 
 function builtStages(timber: number): number[] {
   return structures(timber).map((structure) => structure.built);
 }
 
-describe('structures', () => {
-  it('lists the five buildings in order, with nothing built at the start', () => {
+describe('the first island', () => {
+  it('has five buildings in order, with nothing built at the start', () => {
     assert.deepEqual(structures(0), [
       { id: 'lighthouse', name: 'Lighthouse', stages: 3, built: 0 },
       { id: 'hut', name: 'Hut', stages: 2, built: 0 },
@@ -28,85 +24,94 @@ describe('structures', () => {
     ]);
   });
 
-  it('builds one stage for every two timber', () => {
-    assert.deepEqual(builtStages(1), [0, 0, 0, 0, 0]);
-    assert.deepEqual(builtStages(2), [1, 0, 0, 0, 0]);
-    assert.deepEqual(builtStages(3), [1, 0, 0, 0, 0]);
-    assert.deepEqual(builtStages(4), [2, 0, 0, 0, 0]);
+  const stages: [number, number[]][] = [
+    [-4, [0, 0, 0, 0, 0]],
+    [1, [0, 0, 0, 0, 0]],
+    [2, [1, 0, 0, 0, 0]],
+    [3, [1, 0, 0, 0, 0]],
+    [6, [3, 0, 0, 0, 0]],
+    [8, [3, 1, 0, 0, 0]],
+    [15, [3, 2, 2, 0, 0]],
+    [25, [3, 2, 2, 3, 2]],
+    [26, [3, 2, 2, 3, 3]],
+  ];
+  for (const [timber, built] of stages) {
+    it(`has ${built.join(', ')} stages with ${timber} timber`, () => assert.deepEqual(builtStages(timber), built));
+  }
+});
+
+describe('the island in front', () => {
+  const numbers: [number, number][] = [
+    [0, 1],
+    [26, 1],
+    [27, 1],
+    [28, 2],
+    [53, 2],
+    [54, 3],
+    [300, 12],
+  ];
+  for (const [timber, number] of numbers) {
+    it(`is number ${number} with ${timber} timber`, () => assert.equal(islandNumber(timber), number));
+  }
+
+  it('comes there with its first stage built', () => {
+    assert.deepEqual(builtStages(28), [1, 0, 0, 0, 0]);
   });
 
-  it('finishes a building before starting the next', () => {
-    assert.deepEqual(builtStages(6), [3, 0, 0, 0, 0]);
-    assert.deepEqual(builtStages(8), [3, 1, 0, 0, 0]);
-    assert.deepEqual(builtStages(15), [3, 2, 2, 0, 0]);
-  });
-
-  it('stops at a finished island however much timber there is', () => {
-    assert.deepEqual(builtStages(TIMBER_FOR_EVERYTHING), [3, 2, 2, 3, 3]);
-    assert.deepEqual(builtStages(TIMBER_FOR_EVERYTHING + 500), [3, 2, 2, 3, 3]);
-  });
-
-  it('never has fewer stages with more timber', () => {
-    for (let timber = 0; timber < TIMBER_FOR_EVERYTHING; timber += 1) {
-      const now = builtStages(timber);
-      const later = builtStages(timber + 1);
-      now.forEach((built, index) => assert.ok((later[index] ?? 0) >= built));
-    }
-  });
-
-  it('treats a negative total as nothing', () => {
-    assert.deepEqual(builtStages(-4), [0, 0, 0, 0, 0]);
+  it('begins with the lighthouse, and goes on with another building than the one before it', () => {
+    const firstTwo = [28, 54, 80].map((timber) => structures(timber).slice(0, 2).map(({ id }) => id));
+    assert.deepEqual(firstTwo, [['lighthouse', 'dock'], ['lighthouse', 'garden'], ['lighthouse', 'observatory']]);
   });
 });
 
-describe('nextStage', () => {
-  it('starts with the lighthouse, a full stage away', () => {
-    assert.deepEqual(nextStage(0), {
-      structure: { id: 'lighthouse', name: 'Lighthouse', stages: 3, built: 0 },
-      timberNeeded: 2,
-    });
+describe('as timber grows', () => {
+  it('every two of it build one more stage, and none that was built is lost', () => {
+    for (let timber = 0; timber <= A_LOT_OF_TIMBER; timber += 1) {
+      const onHorizon = (islandNumber(timber) - 1) * STAGES_PER_ISLAND;
+      const inFront = builtStages(timber).reduce((sum, built) => sum + built, 0);
+      assert.equal(onHorizon + inFront, Math.floor(timber / TIMBER_PER_STAGE));
+    }
   });
 
-  it('counts timber already put towards the stage', () => {
-    assert.equal(nextStage(1)?.timberNeeded, 1);
-    assert.equal(nextStage(2)?.timberNeeded, 2);
-    assert.equal(nextStage(5)?.timberNeeded, 1);
-  });
-
-  it('moves to the next building when one is finished', () => {
-    assert.deepEqual(nextStage(6), {
-      structure: { id: 'hut', name: 'Hut', stages: 2, built: 0 },
-      timberNeeded: 2,
-    });
-  });
-
-  it('names the last stage of the last building just before the end', () => {
-    assert.deepEqual(nextStage(TIMBER_FOR_EVERYTHING - 1), {
-      structure: { id: 'observatory', name: 'Observatory', stages: 3, built: 2 },
-      timberNeeded: 1,
-    });
-  });
-
-  it('is null when everything is built', () => {
-    assert.equal(nextStage(TIMBER_FOR_EVERYTHING), null);
-    assert.equal(nextStage(TIMBER_FOR_EVERYTHING + 7), null);
+  it('no building of the island in front ever has fewer stages', () => {
+    for (let timber = 0; timber < A_LOT_OF_TIMBER; timber += 1) {
+      if (islandNumber(timber + 1) > islandNumber(timber)) continue;
+      const later = builtStages(timber + 1);
+      builtStages(timber).forEach((built, index) => assert.ok((later[index] ?? 0) >= built));
+    }
   });
 });
 
 describe('nextLine', () => {
-  it('names a building that is not begun as the next one', () => {
-    assert.equal(nextLine(0), 'Next on the island: the lighthouse, 2 timber away.');
-    assert.equal(nextLine(6), 'Next on the island: the hut, 2 timber away.');
-  });
+  const lines: [number, string][] = [
+    [0, 'Next on the island: the lighthouse, 2 timber away.'],
+    [6, 'Next on the island: the hut, 2 timber away.'],
+    [9, 'Next on the island: more of the hut, 1 timber away.'],
+    [25, 'Next on the island: more of the observatory, 1 timber away.'],
+    [26, 'This island is finished, and a new one is 2 timber away.'],
+    [27, 'This island is finished, and a new one is 1 timber away.'],
+    [28, 'Next on the new island: more of the lighthouse, 2 timber away.'],
+    [32, 'Next on the new island: the dock, 2 timber away.'],
+    [52, 'This island is finished, and a new one is 2 timber away.'],
+  ];
+  for (const [timber, line] of lines) {
+    it(`is “${line}” with ${timber} timber`, () => assert.equal(nextLine(timber), line));
+  }
+});
 
-  it('asks for more of a building that is begun, which already stands in the picture', () => {
-    assert.equal(structures(9).find((structure) => structure.id === 'hut')?.built, 1);
-    assert.equal(nextLine(9), 'Next on the island: more of the hut, 1 timber away.');
-  });
-
-  it('says so when everything is built', () => {
-    assert.equal(nextLine(TIMBER_FOR_EVERYTHING), 'Everything on the island is built.');
-  });
+describe('islandInWords', () => {
+  const words: [number, string][] = [
+    [1, 'Your island, waiting to be built'],
+    [2, 'Your island, with a lighthouse'],
+    [9, 'Your island, with a lighthouse and a hut'],
+    [27, 'Your island, with a lighthouse, a hut, a dock, a garden and an observatory'],
+    [28, 'Your 2nd island, with a lighthouse. 1 finished island on the horizon.'],
+    [60, 'Your 3rd island, with a lighthouse and a garden. 2 finished islands on the horizon.'],
+    [300, 'Your 12th island, with a lighthouse, an observatory and a hut. 11 finished islands on the horizon.'],
+  ];
+  for (const [timber, said] of words) {
+    it(`is “${said}” with ${timber} timber`, () => assert.equal(islandInWords(timber), said));
+  }
 });
 
 describe('stars', () => {
