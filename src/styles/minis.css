@@ -223,11 +223,6 @@
     resize: none;
     field-sizing: content;
   }
-
-  .minis__add > textarea:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
 }
 
 @keyframes focus-next-step {

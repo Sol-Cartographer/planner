@@ -73,9 +73,11 @@
     padding-left: 8px;
   }
 
-  .full__capture .focus-input {
+  .full__capture > .focus-thought {
     flex: 999 1 220px;
-    min-width: 0;
+  }
+
+  .full__capture .focus-input {
     background: color-mix(in srgb, var(--well) 70%, var(--key));
   }
 

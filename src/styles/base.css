@@ -91,13 +91,15 @@
   }
 
   /* :where keeps this reset weaker than .focus-input, which must be able to restyle the field. */
-  input:where([type='text']) {
+  input:where([type='text']),
+  textarea:where(.focus-thought > *) {
     all: unset;
     box-sizing: border-box;
   }
 
   button:focus-visible,
-  input:focus-visible {
+  input:focus-visible,
+  textarea:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
@@ -255,8 +257,11 @@
   }
 
   .focus-input {
+    /* How tall it is with one line in it. */
+    --field-height: 46px;
+
     width: 100%;
-    min-height: 46px;
+    min-height: var(--field-height);
     padding: 0 14px;
     border-radius: 12px;
     background: var(--well);

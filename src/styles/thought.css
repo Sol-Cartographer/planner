@@ -1,0 +1,50 @@
+/* The field a thought is typed in, which is as tall as the words in it (`src/ui/ThoughtField.tsx`). */
+
+.focus {
+  /* The field and the copy of its words lie on each other in the same dress, and the taller of the two makes the height. */
+  .focus-thought {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  /*
+   * It grows up to four lines, and then it scrolls. They have two whole pixels more air than the line of any other field,
+   * and a single one still stands where it does there.
+   */
+  .focus-thought > * {
+    --line: calc(1.2em + 2px);
+    --room: calc((var(--field-height) - var(--line)) / 2);
+
+    grid-area: 1 / 1;
+    max-height: calc(4 * var(--line) + 2 * var(--room));
+    padding-block: var(--room);
+    scroll-padding-block: var(--room);
+    line-height: var(--line);
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  .focus-thought > div {
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  /* A scrollbar that takes room would come with every new line, before the field has grown for it, and then stay. */
+  .focus-thought > textarea {
+    scrollbar-width: none;
+  }
+
+  /* The same for an older Obsidian. */
+  .focus-thought > textarea::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* It keeps to one line, and ends where the words do. Safari sets it wider or narrower at other text sizes. */
+  .focus-thought > textarea::placeholder {
+    min-width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}

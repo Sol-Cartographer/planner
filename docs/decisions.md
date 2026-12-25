@@ -20,6 +20,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **A half typed thought is kept, and becomes no task by itself.** There is one for every place where a thought is
   caught: whichever opens next has it, also in another tab or after Obsidian was closed. It is kept on this device
   and in no note, until it is caught or taken out by hand. A thought that could not be saved is in it again.
+- **A thought can be read whole while it is typed.** Its field grows with it, up to four lines, because whoever loses the
+  beginning of a thought while typing its end needs to see both. It is a field of one line all the same: Enter catches the
+  thought, and pasted line breaks become spaces, because it will be one title. The box of the command "Catch a thought" is
+  Obsidian's own and keeps its single line.
 - **While something is being typed, the largest key saves it.** A big key that discards is a trap.
   Where capture opens in a sheet, the sheet's own Save is that key and the key beneath keeps its
   ordinary words; it never promises a save it cannot perform.

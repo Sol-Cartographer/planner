@@ -17,8 +17,9 @@ export class TestElement extends EventTarget {
   readonly attributes = new Map<string, string>();
   readonly style = { setProperty: () => undefined };
   data: unknown = '';
-  value = '';
   scrollTop = 0;
+  /** Where the caret stands in a field. */
+  selectionEnd = 0;
   /** A test says it, because nothing is laid out. */
   place: Place = { left: 0, top: 0, right: 0, bottom: 0 };
   /** Who is told when `resizeTo` gives it another size. */
@@ -31,11 +32,22 @@ export class TestElement extends EventTarget {
   readonly onsubmit = null;
   readonly onfocus = null;
   private readonly page: TestPage;
+  private words = '';
 
   constructor(localName: string, page: TestPage) {
     super();
     this.localName = localName;
     this.page = page;
+  }
+
+  get value(): string {
+    return this.words;
+  }
+
+  /** As in a browser, the caret goes to the end of what is new. */
+  set value(words: string) {
+    if (words !== this.words) this.selectionEnd = words.length;
+    this.words = words;
   }
 
   /** The page it is on, which need not be the one that made it. */
@@ -87,6 +99,10 @@ export class TestElement extends EventTarget {
 
   removeAttribute(name: string): void {
     this.attributes.delete(name);
+  }
+
+  setSelectionRange(_start: number, end: number): void {
+    this.selectionEnd = end;
   }
 
   focus(): void {

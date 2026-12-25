@@ -59,7 +59,8 @@
   }
 
   .sill .focus-input {
-    min-height: 44px;
+    --field-height: 44px;
+
     border-radius: 8px;
     box-shadow: none;
   }

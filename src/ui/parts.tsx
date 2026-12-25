@@ -7,6 +7,7 @@ import type { OfferedAction, SmallKey } from './calm/keys.ts';
 import type { CalmModel } from './calm/model.ts';
 import { FEELINGS } from './format.ts';
 import type { FocusSession, Sheet } from './session.ts';
+import { ThoughtField } from './ThoughtField.tsx';
 
 /**
  * Small pieces shared by every layout. Each layout arranges and styles them
@@ -60,9 +61,9 @@ export function StuckOptions({ onChoose }: { onChoose: (reason: StuckReason) => 
 
 /** One field and a Save key. Catching a thought asks for no decisions. */
 export function CaptureForm({ model: { state, session } }: { model: CalmModel }) {
-  const input = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   // A layout effect focuses the field before the next paint, so typing straight after the press loses nothing.
-  useLayoutEffect(() => input.current?.focus(), []);
+  useLayoutEffect(() => field.current?.focus(), []);
 
   const submit = (event: Event) => {
     event.preventDefault();
@@ -75,16 +76,7 @@ export function CaptureForm({ model: { state, session } }: { model: CalmModel })
         Catch a thought
       </label>
       <div class="focus-capture__row">
-        <input
-          id="focus-capture-input"
-          ref={input}
-          class="focus-input"
-          type="text"
-          value={state.draft}
-          placeholder="Anything on your mind"
-          autocomplete="off"
-          onInput={(event) => session.setDraft(event.currentTarget.value)}
-        />
+        <ThoughtField id="focus-capture-input" draft={state.draft} session={session} field={field} />
         <button type="submit" class="focus-key focus-key--accent">
           Save
         </button>

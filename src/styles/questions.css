@@ -39,15 +39,16 @@
     gap: 10px;
   }
 
+  /* Where the key would leave the field no room for a word, it goes under it. */
   .focus-capture__row {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: 8px;
   }
 
-  .focus-capture__row .focus-input {
-    flex: 1;
-    min-width: 0;
+  .focus-capture__row > .focus-thought {
+    flex: 1 1 90px;
   }
 
   /* The way out of capture drawn in place. It starts level with the form's own text. */

@@ -38,6 +38,11 @@
     border-radius: var(--shape) !important;
   }
 
+  /* A pill as tall as several lines would cut off their first letters, so it keeps the corners it has with one. */
+  &[data-shape='pill'] textarea {
+    border-radius: calc(var(--field-height) / 2) !important;
+  }
+
   /* Folio's secondary keys are words between hairlines; a corner would only bend the hairlines. */
   .folio .focus-actions > .focus-key {
     border-radius: 0 !important;

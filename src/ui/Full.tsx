@@ -4,6 +4,7 @@ import { FullLists } from './FullLists.tsx';
 import { FullToday } from './FullToday.tsx';
 import { Head } from './Head.tsx';
 import type { FocusSession } from './session.ts';
+import { ThoughtField } from './ThoughtField.tsx';
 
 /** Full mode: today, looking back, and the lists, in the order they are read and tabbed. */
 export function Full({ session, hardStop }: { session: FocusSession; hardStop: string }) {
@@ -37,15 +38,7 @@ function QuickCapture({ draft, session }: { draft: string; session: FocusSession
       <label class="focus-legend" for="focus-quick-capture">
         Catch
       </label>
-      <input
-        id="focus-quick-capture"
-        class="focus-input"
-        type="text"
-        value={draft}
-        placeholder="Anything on your mind"
-        autocomplete="off"
-        onInput={(event) => session.setDraft(event.currentTarget.value)}
-      />
+      <ThoughtField id="focus-quick-capture" draft={draft} session={session} />
       <button type="submit" class="focus-key focus-key--accent">
         Catch it
       </button>
