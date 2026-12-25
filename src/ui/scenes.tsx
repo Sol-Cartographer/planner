@@ -1,4 +1,6 @@
 import type { Structure } from '../core/types.ts';
+import { HILL } from './hills.ts';
+import type { Place } from './hills.ts';
 
 /**
  * The drawings: the island, the boat crossing and the burning rim.
@@ -8,10 +10,12 @@ import type { Structure } from '../core/types.ts';
  */
 
 /** Where the first twelve stars sit in the island's sky. Stone earned lights them in this order. */
-const STAR_POSITIONS: ReadonlyArray<readonly [number, number]> = [
+const STAR_POSITIONS: readonly Place[] = [
   [28, 26], [74, 14], [120, 34], [236, 18], [288, 40], [262, 12],
   [52, 52], [152, 16], [206, 38], [304, 20], [96, 44], [18, 60],
 ];
+
+const at = ([x, y]: Place) => `translate(${x} ${y})`;
 
 function builtStages(structures: readonly Structure[], id: Structure['id']): number {
   return structures.find((structure) => structure.id === id)?.built ?? 0;
@@ -45,37 +49,47 @@ export function IslandScene({ structures, stars }: { structures: readonly Struct
         <path d="M30 162h70M124 162h96M240 162h50" />
       </g>
 
-      <path d="M36 138c28-22 62-32 124-32s96 10 124 32" />
+      <g transform={at([160, 138])}>
+        <path d={HILL.line} />
 
-      {dock >= 1 && <path d="M40 141v10M60 141v10" />}
-      {dock >= 2 && <path d="M30 141h38" />}
-
-      {hut >= 1 && <path d="M96 113v-16h28v16" />}
-      {hut >= 2 && <path d="M92 98l18-13 18 13M106 113v-9h8v9" />}
-
-      {observatory >= 1 && <path d="M140 108v-10h24v10" />}
-      {observatory >= 2 && <path d="M140 98a12 12 0 0 1 24 0" />}
-      {observatory >= 3 && <path d="M152 89l11-10" />}
-
-      {lighthouse >= 1 && <path d="M178 106l2.5-22h19l2.5 22" />}
-      {lighthouse >= 2 && <path d="M180.5 84l2.5-22h14l2.5 22M181 84h18" />}
-      {lighthouse >= 3 && (
-        <g>
-          <path d="M183 62v-9h14v9M181 53l9-8 9 8" />
-          <circle class="focus-island__glow" cx="190" cy="57.5" r="2.5" />
-          <path class="focus-island__glow" d="M203 55l16-5M203 60l16 5M177 55l-16-5M177 60l-16 5" />
+        <g transform={at(HILL.dock)}>
+          {dock >= 1 && <path d="M-10 0v10M10 0v10" />}
+          {dock >= 2 && <path d="M-20 0h38" />}
         </g>
-      )}
 
-      {[246, 268, 226].slice(0, garden).map((x, index) => (
-        <g>
-          <path d={`M${x} ${118 + index}v-16`} />
-          <circle cx={x} cy={94 + index} r="9" />
+        <g transform={at(HILL.hut)}>
+          {hut >= 1 && <path d="M-14 0v-16h28v16" />}
+          {hut >= 2 && <path d="M-18-15l18-13 18 13M-4 0v-9h8v9" />}
         </g>
-      ))}
 
-      {/* The camp fire is always lit: a quiet week leaves it burning, nothing more. */}
-      <path class="focus-island__glow" d="M70 124l4-9 4 9" />
+        <g transform={at(HILL.observatory)}>
+          {observatory >= 1 && <path d="M-12 0v-10h24v10" />}
+          {observatory >= 2 && <path d="M-12-10a12 12 0 0 1 24 0" />}
+          {observatory >= 3 && <path d="M0-19l11-10" />}
+        </g>
+
+        <g transform={at(HILL.lighthouse)}>
+          {lighthouse >= 1 && <path d="M-12 0l2.5-22h19l2.5 22" />}
+          {lighthouse >= 2 && <path d="M-9.5-22l2.5-22h14l2.5 22M-9-22h18" />}
+          {lighthouse >= 3 && (
+            <g>
+              <path d="M-7-44v-9h14v9M-9-53l9-8 9 8" />
+              <circle class="focus-island__glow" cy="-48.5" r="2.5" />
+              <path class="focus-island__glow" d="M13-51l16-5M13-46l16 5M-13-51l-16-5M-13-46l-16 5" />
+            </g>
+          )}
+        </g>
+
+        {HILL.garden.slice(0, garden).map((tree) => (
+          <g transform={at(tree)}>
+            <path d="M0 0v-16" />
+            <circle cy="-24" r="9" />
+          </g>
+        ))}
+
+        {/* The camp fire is always lit: a quiet week leaves it burning, nothing more. */}
+        <path class="focus-island__glow" transform={at(HILL.fire)} d="M-4 0l4-9 4 9" />
+      </g>
     </svg>
   );
 }

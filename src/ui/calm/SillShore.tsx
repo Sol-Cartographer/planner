@@ -14,17 +14,16 @@ const HORIZON = { width: 160, height: 40 } as const;
  * The five buildings as silhouettes standing on the horizon, left to right.
  * `top` is each one's highest point, which the staged reveal measures from.
  */
-const SKYLINE: ReadonlyArray<{ id: Structure['id']; top: number; d: string }> = [
-  { id: 'dock', top: 33, d: 'M4 33h26v3H4zM8 36h3v4H8zM23 36h3v4h-3z' },
-  { id: 'hut', top: 22, d: 'M34 40V30l12-8 12 8v10z' },
-  { id: 'observatory', top: 19, d: 'M64 40v-9a12 12 0 0 1 24 0v9z' },
-  { id: 'lighthouse', top: 5, d: 'M97 40l2.5-22h7l2.5 22zM98 15h10v3H98zM100 9h6v6h-6zM99 9l4-4 4 4z' },
-  {
-    id: 'garden',
+const SKYLINE: Record<Structure['id'], { top: number; d: string }> = {
+  dock: { top: 33, d: 'M4 33h26v3H4zM8 36h3v4H8zM23 36h3v4h-3z' },
+  hut: { top: 22, d: 'M34 40V30l12-8 12 8v10z' },
+  observatory: { top: 19, d: 'M64 40v-9a12 12 0 0 1 24 0v9z' },
+  lighthouse: { top: 5, d: 'M97 40l2.5-22h7l2.5 22zM98 15h10v3H98zM100 9h6v6h-6zM99 9l4-4 4 4z' },
+  garden: {
     top: 19,
     d: 'M121 27a5 5 0 1 0 10 0 5 5 0 1 0-10 0zM125 31h2v9h-2zM133 24a5 5 0 1 0 10 0 5 5 0 1 0-10 0zM137 28h2v12h-2zM145 28a5 5 0 1 0 10 0 5 5 0 1 0-10 0zM149 32h2v8h-2z',
   },
-];
+};
 
 /** Where the stars sit in the strip's sky, clear of the lighthouse. Stone earned lights them in this order. */
 const HORIZON_STARS: ReadonlyArray<readonly [number, number]> = [
@@ -89,11 +88,7 @@ export function SillShore({ model }: { model: CalmModel }) {
   );
 }
 
-/**
- * The island, small enough for a 48 px strip. Every building is always there
- * as a faint outline of what is coming, and is filled in from the ground up as
- * its stages are built, so the strip only ever gains.
- */
+/** The island, small enough for a 48 px strip. */
 function Horizon({ structures, stars }: { structures: readonly Structure[]; stars: number }) {
   const builtNames = structures.filter((structure) => structure.built > 0).map((structure) => structure.name.toLowerCase());
 
@@ -109,24 +104,31 @@ function Horizon({ structures, stars }: { structures: readonly Structure[]; star
       {HORIZON_STARS.slice(0, stars).map(([x, y]) => (
         <circle class="sill__star" cx={x} cy={y} r="1" />
       ))}
-      {SKYLINE.map((building) => {
-        const structure = structures.find((candidate) => candidate.id === building.id);
-        const builtShare = structure ? structure.built / structure.stages : 0;
-        const builtHeight = (HORIZON.height - building.top) * builtShare;
-        const builtFrom = HORIZON.height - builtHeight;
-        return (
-          <g>
-            <path class="sill__ghost" d={building.d} />
-            {builtHeight > 0 && (
-              // A nested viewport clips what is drawn in it, so this shows the building only as high as it is built.
-              <svg y={builtFrom} width={HORIZON.width} height={builtHeight} viewBox={`0 ${builtFrom} ${HORIZON.width} ${builtHeight}`}>
-                <path class="sill__built" d={building.d} />
-              </svg>
-            )}
-          </g>
-        );
-      })}
+      {structures.map((structure) => (
+        <Silhouette structure={structure} />
+      ))}
     </svg>
+  );
+}
+
+/**
+ * A building of the island. It is always there as a faint outline of what is coming, and is
+ * filled in from the ground up as its stages are built, so the strip only ever gains.
+ */
+function Silhouette({ structure: { id, built, stages } }: { structure: Structure }) {
+  const { top, d } = SKYLINE[id];
+  const builtHeight = (HORIZON.height - top) * (built / stages);
+  const builtFrom = HORIZON.height - builtHeight;
+  return (
+    <g>
+      <path class="sill__ghost" d={d} />
+      {builtHeight > 0 && (
+        // A nested viewport clips what is drawn in it, so this shows the building only as high as it is built.
+        <svg y={builtFrom} width={HORIZON.width} height={builtHeight} viewBox={`0 ${builtFrom} ${HORIZON.width} ${builtHeight}`}>
+          <path class="sill__built" d={d} />
+        </svg>
+      )}
+    </g>
   );
 }
 
