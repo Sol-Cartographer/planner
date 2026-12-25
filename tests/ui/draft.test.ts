@@ -65,6 +65,12 @@ describe('a thought that is being saved', () => {
     assert.deepEqual([draft.text, device.kept], ['Call mum · Buy mi', 'Call mum · Buy mi']);
   });
 
+  it('stands in the field again also when saving it throws', async () => {
+    const { draft, device } = draftWith('Call mum');
+    assert.equal(await draft.saveTyped(() => Promise.reject(new Error('The tab did not open.'))), false);
+    assert.deepEqual([draft.text, device.kept], ['Call mum', 'Call mum']);
+  });
+
   it('is on the device meanwhile when it came from elsewhere, and leaves the field alone', async () => {
     const { draft, device, save, end } = draftWith('Buy mi');
     const saving = draft.saveThought('Call mum', save);

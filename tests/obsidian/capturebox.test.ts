@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { Modal, Setting } from './obsidian.ts';
 import { loadPlugin, settled } from './plugin.ts';
+import type { StandInApp } from './standin.ts';
 
 describe('a caught thought', () => {
   it('becomes a task, with a tab open or without', async () => {
@@ -51,13 +52,19 @@ describe('a caught thought', () => {
     assert.ok(app.vault.texts.has('Focus/tasks/Call mum.md'));
   });
 
-  it('that came with an address and could not be saved is in the box', async () => {
-    const { openAddress, app } = await loadPlugin();
-    app.vault.create = async () => Promise.reject(new Error('The disk is full.'));
-    await openAddress({ capture: 'Call mum' });
-    assert.equal(Modal.open.length, 1);
-    assert.equal(Setting.last.typed, 'Call mum');
-  });
+  const failures: [string, (app: StandInApp) => void][] = [
+    ['it could not be saved', ({ vault }) => (vault.create = () => Promise.reject(new Error('The disk is full.')))],
+    ['the tab did not open', ({ workspace }) => (workspace.revealLeaf = () => Promise.reject(new Error('There is no such tab.')))],
+  ];
+  for (const [why, fail] of failures) {
+    it(`that came with an address is in the box when ${why}`, async () => {
+      const { openAddress, app } = await loadPlugin();
+      fail(app);
+      await openAddress({ capture: 'Call mum' });
+      assert.equal(Modal.open.length, 1);
+      assert.equal(Setting.last.typed, 'Call mum');
+    });
+  }
 
   it('that came with an address is kept on the device until it is saved, however long the tab takes to open', async () => {
     const { openAddress, app } = await loadPlugin();

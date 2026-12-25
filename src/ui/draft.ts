@@ -1,4 +1,4 @@
-/** Saves a thought. False when that could not be done. */
+/** Saves a thought. False when that could not be done, and it may throw as well. */
 type Save = (thought: string) => Promise<boolean>;
 
 /**
@@ -51,7 +51,7 @@ export class Draft {
     const caught = { thought };
     this.caught.add(caught);
     this.type(this.typed);
-    const isSaved = await save(thought);
+    const isSaved = await save(thought).catch(() => false);
     this.caught.delete(caught);
     this.type(isSaved ? this.typed : inOneLine([thought, this.typed]));
     return isSaved;
