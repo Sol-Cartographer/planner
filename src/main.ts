@@ -110,7 +110,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
   async chooseFolder(folder: string): Promise<void> {
     const before = this.folder;
     if (normalizePath(folder) === before) return;
-    if (this.sessions().some(isBusy)) {
+    if (this.sessions().some(({ isBusy }) => isBusy)) {
       new Notice(FOLDER_STAYS);
       return;
     }
@@ -192,7 +192,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     this.addCommand({ id: 'look', name: 'Look', callback: () => void this.openTab().then((session) => session?.openSheet('look')) });
     this.addCommandWhen('table', 'Make a table of my tasks', () => requireApiVersion(TABLES_SINCE), () => this.makeTable());
     this.addCommand({ id: 'tidy', name: 'Tidy the Focus folder', callback: () => void this.offerTidy() });
-    this.addCommandWhen('reload', 'Reload from notes', () => this.sessions().some((session) => !isBusy(session)), () => this.openAfresh());
+    this.addCommandWhen('reload', 'Reload from notes', () => this.sessions().some(({ isBusy }) => !isBusy), () => this.openAfresh());
   }
 
   /** Adds a command that Obsidian offers only while it can do something. */
@@ -296,11 +296,6 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       return false;
     }
   }
-}
-
-/** Whether a timer runs or its win is on screen. Such a session does not open afresh. */
-function isBusy(session: FocusSession): boolean {
-  return ['running', 'won'].includes(session.getState().phase);
 }
 
 /** The session of a Focus tab; null for one that Obsidian has not drawn yet. */

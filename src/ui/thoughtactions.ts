@@ -58,6 +58,12 @@ export abstract class ThoughtActions extends SheetActions {
     await this.takeFromTray(thought, []);
   }
 
+  /** For thoughts that were added to the tray from outside while Focus was open. One that cannot be read now waits for the next opening. */
+  async readTray(): Promise<void> {
+    const tray = await this.store.loadTray().catch(() => null);
+    if (tray) this.set({ tray });
+  }
+
   /** Turns the whole tray into tasks, one thought after the other, so that whatever goes wrong loses none and doubles one at most. */
   async sortTray(): Promise<void> {
     if (this.state.tray.length === 0 || this.state.sorting) return;

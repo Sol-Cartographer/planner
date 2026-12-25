@@ -40,6 +40,7 @@ describe('Start', () => {
     session.start();
     assert.equal(session.getState().phase, 'running');
     assert.equal(session.getState().timer?.kind, 'start');
+    assert.equal(session.running?.task, 'urgent');
 
     clock.advance(120);
     session.tick();
@@ -49,6 +50,7 @@ describe('Start', () => {
     session.tick();
     await settle();
     assert.equal(session.getState().phase, 'won');
+    assert.equal(session.running, null);
     assert.deepEqual(notices, ['Time is up']);
   });
 

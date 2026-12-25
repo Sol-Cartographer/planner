@@ -4,10 +4,10 @@ import { smallerStep } from '../ai/assistant.ts';
 import { currentBlock } from '../core/dayrows.ts';
 import { isOpen, rankTasks } from '../core/rank.ts';
 import { applyReward, rewardForFinish, setEnergy } from '../core/rewards.ts';
-import { broughtUp, buildRun, toCard, toppedUp, withNewest, withoutCard } from '../core/run.ts';
+import { broughtUp, buildRun, toCard, toppedUp, withNewest, withoutCard, withoutIdleCards } from '../core/run.ts';
 import { respondToStuck } from '../core/stuck.ts';
 import { deferTask, finishTask, putAway, rateExpected, receiveWaiting, undoPutOff } from '../core/tasks.ts';
-import type { Energy, RunCard, StuckReason, Task } from '../core/types.ts';
+import type { Day, Energy, RunCard, StuckReason, Task } from '../core/types.ts';
 import { STATUS, closing } from './sessionstate.ts';
 import { TimerActions } from './timeractions.ts';
 
@@ -88,6 +88,17 @@ export abstract class CardActions extends TimerActions {
         canUndo: true,
       });
     });
+  }
+
+  /**
+   * "Not today" for a task that is not on screen, as it was said on this day. That can be a day that is over, and then
+   * the task is back already.
+   */
+  async postpone(id: string, day: Day): Promise<void> {
+    const changed = await this.changeTask(id, (task) => putAway(deferTask(task, day), day));
+    const { run, position, phase, today } = this.state;
+    // While a card is being worked none leaves the run; those put away go once it is at rest.
+    if (changed && phase === 'card') this.set({ run: withoutIdleCards(run, position, today) });
   }
 
   /** Takes the last "Not today" back: the run is as it was, and what was written in the note since stays. */

@@ -69,6 +69,7 @@ export class FocusSession extends TidyActions {
     for (const { id } of tasks) if (!this.taskById(id)) this.names.renumber(id);
     this.set({
       ready: true,
+      isWhole,
       problem: isWhole ? (problem === CANNOT_READ ? null : problem) : CANNOT_READ,
       today,
       minute,
@@ -246,7 +247,8 @@ export class FocusSession extends TidyActions {
     this.set({ outside, unreadCalendars: unread });
   }
 
-  private get isBusy(): boolean {
+  /** Whether a timer runs or its win is on screen. Such a session does not open afresh. */
+  get isBusy(): boolean {
     return this.state.phase === 'running' || this.state.phase === 'won';
   }
 

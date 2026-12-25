@@ -210,6 +210,17 @@ describe('“Not today”', () => {
     assert.equal(session.getState().status, 'Back tomorrow');
   });
 
+  it('said of a task that is not on screen takes its card out too, once nothing is being worked', async () => {
+    const { session, store } = await openSession({ tasks: [URGENT, QUICK] });
+    session.start();
+    await session.postpone('urgent', TODAY);
+    assert.deepEqual(runIds(session), ['quick', 'urgent']);
+    await session.didIt();
+    await session.keep(null, '');
+    assert.deepEqual(runIds(session), ['quick']);
+    assert.equal((await noteOf(store, 'urgent')).reviewOn, TOMORROW);
+  });
+
   it('never touches the plan', async () => {
     const { session, store } = await openSession({ tasks: [URGENT], blocks: [block('urgent', '14:00')] });
     const { plan } = store;

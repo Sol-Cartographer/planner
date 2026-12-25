@@ -223,6 +223,7 @@ describe('opening again', () => {
     Object.assign(store, { loadTray: unreadable, loadAppointments: unreadable, loadBlocks: unreadable, loadTimer: unreadable, loadProgress: unreadable, changeProgress: unreadable });
     const { session } = await openSession({ store });
     assert.deepEqual([session.getState().ready, session.card?.task.id], [true, 'urgent']);
+    assert.equal(session.getState().isWhole, false);
     assert.match(session.getState().problem ?? '', /could not be read/);
   });
 
@@ -233,7 +234,7 @@ describe('opening again', () => {
     const { session } = await openSession({ store });
     store.loadTray = loadTray;
     await session.open();
-    assert.equal(session.getState().problem, null);
+    assert.deepEqual([session.getState().problem, session.getState().isWhole], [null, true]);
   });
 });
 

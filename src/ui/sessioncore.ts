@@ -239,6 +239,11 @@ export abstract class SessionCore {
     }
   }
 
+  /** Whether the last change could not be saved just now. A note that can never be changed does not count, because trying again would not help. */
+  get couldNotSave(): boolean {
+    return this.state.problem === CANNOT_SAVE;
+  }
+
   /** Changes the island. It is shown only as its note has it, so nothing earned is ever shown and then taken back. */
   protected async changeProgress(change: (progress: Progress) => Progress): Promise<boolean> {
     const progress = await this.save(this.store.changeProgress(change));
@@ -268,7 +273,7 @@ export abstract class SessionCore {
     this.set({ tasks, run: toppedUp(run, tasks, progress.energy, today) });
   }
 
-  protected offerUndo(taken: TakenAway): void {
+  offerUndo(taken: TakenAway): void {
     this.taken = taken;
     this.set({ undoLine: taken.line });
   }

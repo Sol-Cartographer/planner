@@ -170,6 +170,13 @@ describe('catching a thought with an assistant', () => {
 });
 
 describe('the tray', () => {
+  it('can be read again for a thought that came in while Focus was open', async () => {
+    const { session, store } = await openSession();
+    store.loadTray = async () => ['Call the vet'];
+    await session.readTray();
+    assert.deepEqual(session.getState().tray, ['Call the vet']);
+  });
+
   it('is swept into tasks on opening, for thoughts added from outside the app', async () => {
     const { session, store } = await openSession({ tray: ['Call the vet', 'Renew the gym', 'Call the vet'] });
     assert.deepEqual(await store.loadTray(), []);

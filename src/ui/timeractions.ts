@@ -24,6 +24,11 @@ export abstract class TimerActions extends SessionCore {
   private lineSaved = '';
   private interval: ReturnType<typeof setInterval> | null = null;
 
+  /** The timer that runs, as it is saved; null while none does. */
+  get running(): SavedTimer | null {
+    return this.state.phase === 'running' ? this.current : null;
+  }
+
   /** Starts the card's timer, which runs whatever becomes of the note. */
   start(): void {
     const { card } = this;

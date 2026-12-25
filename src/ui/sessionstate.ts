@@ -20,7 +20,8 @@ export type Phase = 'card' | 'running' | 'won' | 'asked';
 
 /** The sheets about one task, which need not be the card on screen. */
 export type SubjectSheet = 'edit' | 'minis' | 'plan';
-export type PlainSheet = 'stuck' | 'capture' | 'look';
+/** `settings` is for an app that keeps a page of its own for them. Obsidian has a place for that already. */
+export type PlainSheet = 'stuck' | 'capture' | 'look' | 'settings';
 export type Sheet = PlainSheet | SubjectSheet | 'block' | 'gap';
 
 export interface Timer {
@@ -45,6 +46,8 @@ export interface Gap {
 
 export interface SessionState {
   ready: boolean;
+  /** True once an opening could read every note. Until then something may be missing here. */
+  isWhole: boolean;
   today: Day;
   /** The minute of the day it is now. Everything drawn against the clock reads this. */
   minute: number;
@@ -172,6 +175,7 @@ export function unopened(look: Look, now: Date): SessionState {
   const today = toDay(now);
   return {
     ready: false,
+    isWhole: false,
     today,
     minute: minuteAt(now),
     mode: 'calm',
