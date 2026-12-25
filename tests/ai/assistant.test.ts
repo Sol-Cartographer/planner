@@ -72,7 +72,7 @@ describe('toTaskDrafts', () => {
 
   it('fills what is missing with safe values', () => {
     assert.deepEqual(toTaskDrafts([{ title: 'Pay rent' }]), [
-      { title: 'Pay rent', why: '', step: '', minutes: 25, due: null, waitingOn: null },
+      { title: 'Pay rent', why: '', step: '', minutes: null, due: null, waitingOn: null },
     ]);
   });
 
@@ -102,7 +102,7 @@ describe('toTaskDrafts', () => {
   });
 
   it('brings minutes into the range of 5 to 480 and rounds them', () => {
-    const minutesFor = (minutes: unknown): number | undefined =>
+    const minutesFor = (minutes: unknown): number | null | undefined =>
       toTaskDrafts([{ title: 'Pay rent', minutes }])[0]?.minutes;
 
     assert.equal(minutesFor(1), 5);
@@ -112,9 +112,9 @@ describe('toTaskDrafts', () => {
     assert.equal(minutesFor(10_000), 480);
   });
 
-  it('uses the standard estimate when minutes is not a number', () => {
+  it('leaves the length open when minutes is not a number', () => {
     for (const minutes of ['30', null, Number.NaN, Number.POSITIVE_INFINITY, {}]) {
-      assert.equal(toTaskDrafts([{ title: 'Pay rent', minutes }])[0]?.minutes, 25);
+      assert.equal(toTaskDrafts([{ title: 'Pay rent', minutes }])[0]?.minutes, null);
     }
   });
 

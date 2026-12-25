@@ -14,6 +14,8 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     why: '',
     step: 'Open the file.',
     minutes: 25,
+    urgency: null,
+    miniTasks: [],
     due: null,
     reviewOn: null,
     waitingOn: null,

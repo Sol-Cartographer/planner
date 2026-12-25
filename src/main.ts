@@ -1,7 +1,8 @@
 import { Modal, Notice, Plugin, Setting } from 'obsidian';
 import type { App, ObsidianProtocolData } from 'obsidian';
 
-import { alertsDue } from './core/alerts.ts';
+import { alertsDue, blockAlerts, blocksStarting } from './core/alerts.ts';
+import type { Alert } from './core/alerts.ts';
 import { titleFromText } from './core/capture.ts';
 import { toDay } from './core/dates.ts';
 import { FOCUS_ACTION, thoughtFromAddress } from './core/handoff.ts';
@@ -128,15 +129,23 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
 
   /**
    * Runs every half minute while Obsidian is open: starts a new day in any open Focus tab once the
-   * date changes, then sends any appointment or hard-stop reminder that has just come due.
+   * date changes, then sends any reminder that has just come due, for an appointment, the hard stop
+   * or a block of time set aside for a task.
    */
   private async checkAlerts(): Promise<void> {
     this.views().forEach((view) => void view.rollOver());
     const now = new Date();
     const day = toDay(now);
-    const appointments = await this.store.loadAppointments(day);
     const minute = now.getHours() * 60 + now.getMinutes();
-    for (const alert of alertsDue(appointments, this.config.hardStop, day, minute, this.alertsSent)) {
+    const appointments = await this.store.loadAppointments(day, day);
+    this.sendAlerts(alertsDue(appointments, this.config.hardStop, day, minute, this.alertsSent));
+    const starting = blocksStarting(await this.store.loadBlocks(day, day), day, minute);
+    // Reading every task note twice a minute would be waste, so they are read only when a block is starting.
+    if (starting.length > 0) this.sendAlerts(blockAlerts(starting, await this.store.loadTasks(), this.alertsSent));
+  }
+
+  private sendAlerts(alerts: readonly Alert[]): void {
+    for (const alert of alerts) {
       this.alertsSent.add(alert.key);
       notify(alert.title, alert.body);
     }

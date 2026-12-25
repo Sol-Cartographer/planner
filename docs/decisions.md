@@ -44,6 +44,22 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   design they do not like must be able to leave it without hunting; in Folio it was a footer link
   below the first screen and the owner could not find it (owner's first real use, 15 Dec 2026).
 - **A card says why it is first** when the person gave no reason of their own.
+- **Urgency can be rated from 1 to 10, and never has to be** (owner, 24 Dec 2026; replaces "ranking
+  the person never sees"). The old fear was a list where everything is a 9, so each number is said
+  in words of time beside it ("This week", "Today"), and a task nobody rated counts as a 5. A low
+  rating never hides a date that is close: then the date decides. When everything is a 9, the
+  dates and the age of the tasks decide between them, as before.
+- **Mini tasks are shown one at a time.** The card's step is the next one not ticked, and ticking it
+  brings the next; the whole list is one tap away. A dreaded task never started still opens with a
+  look, not with the first item of its list.
+- **A length nobody gave is never shown.** The rules assume 25 minutes for a task without one, but
+  the card says nothing, or asks; a guess of Focus's own is not put in the person's mouth.
+- **A block of time is a plan and not a promise** (owner, 24 Dec 2026; replaces "a day laid out in
+  time blocks: left out on purpose"). The old reason stands, that back-to-back plans fail by
+  mid-morning and a failed plan is held against oneself, so: ten minutes are left free around
+  things, Focus never suggests more than an hour in one go, and "Plan again from now" lays the rest
+  of the day out afresh. A block that went by untouched is never called missed, and its task is
+  simply on the list as before.
 - **The day's edge is one quiet line** (time until the next fixed thing), not a clock to watch.
 
 ## How it is built
@@ -90,6 +106,13 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Focus never edits Obsidian's own settings** (`.obsidian/*.json`). Hiding the archive and the
   log from search and the graph is two settings the README describes and the person makes. Its
   only file there is the plugin's own data, through Obsidian's plugin API.
+- **Mini tasks are ordinary checkboxes in the body of the task's note**, so they can be ticked in
+  Obsidian too. Focus changes only the lines it must and leaves the rest of the body as written.
+- **Blocks live in `plan.md`, one line each, and link to their task.** Unlike the log, the link is
+  wanted: Obsidian then follows the note when it is renamed.
+- **A connected calendar is only read, and none of it is kept.** What it holds stays in memory: not
+  in a note, not in the log, not in an error message. Its address is a key to the calendar, so only
+  `https` addresses are used. Focus sends no reminders for its events; that calendar already does.
 - **Focus keeps one note, `next.md`, that says what is next**, so Obsidian's own Home Screen
   widget ("View a note") can show the card in hand without the app being opened. A plugin cannot
   make a widget of its own (owner said yes, 18 Dec 2026). The note is read stale, sometimes days

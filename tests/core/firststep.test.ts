@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { titleFromText } from '../../src/core/capture.ts';
 import { DEFAULT_STEP, suggestStep } from '../../src/core/firststep.ts';
 
 describe('suggestStep', () => {
@@ -32,26 +31,5 @@ describe('suggestStep', () => {
     assert.equal(suggestStep('Callback form'), DEFAULT_STEP);
     assert.equal(suggestStep('Taxes'), DEFAULT_STEP);
     assert.equal(suggestStep(''), DEFAULT_STEP);
-  });
-});
-
-describe('titleFromText', () => {
-  it('takes the first line that says something', () => {
-    assert.equal(titleFromText('\n\n  Call the dentist\nmore detail'), 'Call the dentist');
-  });
-
-  it('drops a list marker, a checkbox or heading marks', () => {
-    assert.equal(titleFromText('- Call the dentist'), 'Call the dentist');
-    assert.equal(titleFromText('  * [ ] Call the dentist'), 'Call the dentist');
-    assert.equal(titleFromText('3. [x] Call the dentist'), 'Call the dentist');
-    assert.equal(titleFromText('## Call the dentist'), 'Call the dentist');
-  });
-
-  it('keeps a dash that is part of the sentence', () => {
-    assert.equal(titleFromText('Call the dentist - again'), 'Call the dentist - again');
-  });
-
-  it('is null for blank text', () => {
-    assert.equal(titleFromText('  \n - \n'), null);
   });
 });

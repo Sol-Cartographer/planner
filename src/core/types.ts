@@ -15,6 +15,12 @@ export type Energy = 'low' | 'normal' | 'strong';
 /** The four answers to "What is in the way?". */
 export type StuckReason = 'unclear' | 'tooBig' | 'scared' | 'noEnergy';
 
+/** One mini task inside a larger task: a line that can be ticked off on its own. */
+export interface MiniTask {
+  text: string;
+  done: boolean;
+}
+
 export interface Task {
   /** Stable identifier; in the vault this is the note's file name without `.md`. */
   id: string;
@@ -23,8 +29,15 @@ export interface Task {
   why: string;
   /** The first tiny, physical action. */
   step: string;
-  /** Estimate of the whole task, in minutes. */
-  minutes: number;
+  /**
+   * About how long the whole task takes, in minutes, as the person or the assistant put it; null
+   * while nobody has said. The rules then assume a length (`workMinutes`), and the screens say nothing.
+   */
+  minutes: number | null;
+  /** How urgent the person says it is, 1 to 10; null while they have not said. */
+  urgency: number | null;
+  /** The mini tasks inside it, in the order they are worked; empty for a task that is one thing. */
+  miniTasks: readonly MiniTask[];
   due: Day | null;
   /** While set to a future day the task is "put away" and stays out of every list. */
   reviewOn: Day | null;
@@ -58,26 +71,56 @@ export interface TaskDraft {
   title: string;
   why?: string;
   step?: string;
-  minutes?: number;
+  minutes?: number | null;
+  urgency?: number | null;
+  /** The words of its mini tasks, none of them done yet. */
+  miniTasks?: readonly string[];
   due?: Day | null;
   waitingOn?: string | null;
   source?: string | null;
 }
 
-/** A fixed commitment with a clock time. The run is planned around these. */
+/** A fixed commitment with a clock time. The day is planned around these. */
 export interface Appointment {
   day: Day;
   /** `HH:MM`, 24-hour. */
   time: string;
   title: string;
+  /** How long it lasts; null when nobody has said. */
+  minutes: number | null;
+}
+
+/**
+ * Time set aside for a task. A block is a plan and not a promise: unlike an appointment nobody
+ * else is waiting, so it can be moved or go by untouched without anything having gone wrong.
+ */
+export interface Block {
+  day: Day;
+  /** `HH:MM`, 24-hour. */
+  time: string;
+  minutes: number;
+  /** The id of the task the time is for. */
+  taskId: string;
+}
+
+/**
+ * What a calendar the person has connected holds for some days. It is only ever read: Focus never
+ * writes to it, and keeps none of it in the vault.
+ */
+export interface Outside {
+  appointments: readonly Appointment[];
+  /** Things that last all day. They take no clock time, so nothing is planned around them. */
+  allDay: ReadonlyArray<{ day: Day; title: string }>;
 }
 
 /** One card of today's run: a task plus how it should be presented today. */
 export interface RunCard {
   task: Task;
   role: 'warmUp' | 'main' | 'bonus';
-  /** The step to show. Differs from `task.step` when the task is dreaded and untouched. */
+  /** The step to show: the next open mini task when there is one, or the task's own first step. */
   step: string;
+  /** The place in `task.miniTasks` of the mini task the step stands for, so it can be ticked; null when it is not one. */
+  miniIndex: number | null;
   /** Length of the first timer, in seconds. */
   seconds: number;
   dreaded: boolean;

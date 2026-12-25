@@ -1,6 +1,6 @@
 import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
-import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
+import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 
 /**
  * Where Focus keeps its data.
@@ -29,8 +29,24 @@ export interface Store {
   addToTray(thought: string): Promise<void>;
   removeFromTray(thought: string): Promise<void>;
 
-  loadAppointments(day: Day): Promise<Appointment[]>;
+  /** The appointments on these days, both included. */
+  loadAppointments(from: Day, to: Day): Promise<Appointment[]>;
   addAppointment(appointment: Appointment): Promise<void>;
+  /** Takes one appointment out again. Nothing happens when it is not there. */
+  removeAppointment(appointment: Appointment): Promise<void>;
+
+  /**
+   * Time set aside for tasks on these days, both included. Some may be for a task that is not
+   * known: one that was deleted since, or something the person wrote in the plan by hand.
+   */
+  loadBlocks(from: Day, to: Day): Promise<Block[]>;
+  /**
+   * Changes the blocks of one day. `change` is handed the blocks that day has at that very moment,
+   * so nothing written by hand since they were loaded is lost, and gives back all the blocks the
+   * day should have. What it leaves out goes, so blocks whose task is not known belong in it too.
+   * Plans of days before `today` go at the same time. Returns the day's blocks as they now are.
+   */
+  changeBlocks(day: Day, today: Day, change: (blocks: Block[]) => readonly Block[]): Promise<Block[]>;
 
   loadProgress(): Promise<Progress>;
   saveProgress(progress: Progress): Promise<void>;

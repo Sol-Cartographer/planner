@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { daysBetween, shortDate } from '../../core/dates.ts';
 import { isOpen } from '../../core/rank.ts';
 import { LOOK_ONLY_SECONDS } from '../../core/run.ts';
+import { workMinutes } from '../../core/tasks.ts';
 import type { Day, Reward, RunCard, Structure, Task } from '../../core/types.ts';
 import { durationText } from '../format.ts';
 import { CaptureInPlace, ExpectedScale, FeelingScale, OfferedKey, SecondaryActions, StuckOptions, WinPanel } from '../parts.tsx';
@@ -212,7 +213,7 @@ function RunRail({ model }: { model: CalmModel }) {
           );
         })}
       </div>
-      {card && <span class="sill__minutes">About {durationText(card.task.minutes)}</span>}
+      {card && <span class="sill__minutes">About {durationText(workMinutes(card.task))}</span>}
     </div>
   );
 }

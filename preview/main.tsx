@@ -116,9 +116,9 @@ const sampleStore = (timer: SavedTimer | undefined, untidy: boolean) =>
   ],
   tray: ['Renew the gym, or cancel it?', 'Idea: do invoices every Friday'],
   appointments: [
-    { day: today, time: '09:30', title: 'Team call' },
-    { day: today, time: '13:00', title: 'Lunch with Sam' },
-    { day: today, time: '14:30', title: 'Physio, 30 minutes' },
+    { day: today, time: '09:30', title: 'Team call', minutes: null },
+    { day: today, time: '13:00', title: 'Lunch with Sam', minutes: null },
+    { day: today, time: '14:30', title: 'Physio, 30 minutes', minutes: null },
   ],
     progress: { timber: 9, stone: 3, lastOpened: addDays(today, -1), energy: 'normal', energyDay: today, comebackPaid: true },
   });

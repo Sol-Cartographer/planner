@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { addDays } from '../../src/core/dates.ts';
+import { LIST_DONE_STEP } from '../../src/core/minitasks.ts';
 import {
   FIRST_TIMER_SECONDS,
   LOOK_ONLY_SECONDS,
@@ -24,6 +25,12 @@ const second = makeTask({ id: 'second', minutes: 45, due: addDays(TODAY, 2) });
 const third = makeTask({ id: 'third', minutes: 30, due: addDays(TODAY, 3) });
 const fourth = makeTask({ id: 'fourth', minutes: 30 });
 
+const PACKING = [
+  { text: 'Find the charger', done: true },
+  { text: 'Fold the shirts', done: false },
+  { text: 'Weigh the bag', done: false },
+];
+
 describe('RUN_SIZE', () => {
   it('grows with energy', () => {
     assert.deepEqual(RUN_SIZE, { low: 1, normal: 2, strong: 3 });
@@ -37,9 +44,23 @@ describe('toCard', () => {
       task,
       role: 'main',
       step: 'Open the form.',
+      miniIndex: null,
       seconds: FIRST_TIMER_SECONDS,
       dreaded: false,
     });
+  });
+
+  it('shows the next mini task as the step, and says which one it is', () => {
+    const card = toCard(makeTask({ step: 'Open the suitcase.', miniTasks: PACKING }), 'main');
+    assert.equal(card.step, 'Fold the shirts');
+    assert.equal(card.miniIndex, 1);
+  });
+
+  it('asks for a last look once the whole list is ticked', () => {
+    const miniTasks = PACKING.map((mini) => ({ ...mini, done: true }));
+    const card = toCard(makeTask({ miniTasks }), 'main');
+    assert.equal(card.step, LIST_DONE_STEP);
+    assert.equal(card.miniIndex, null);
   });
 
   it('makes a dreaded task that was never started "look only"', () => {
@@ -48,6 +69,21 @@ describe('toCard', () => {
     assert.equal(card.step, 'Only look. Open the form.');
     assert.equal(card.seconds, LOOK_ONLY_SECONDS);
     assert.equal(card.dreaded, true);
+  });
+
+  it('asks for a look at a dreaded task that was never started, not for the first item of its list', () => {
+    const task = makeTask({ step: 'Open the suitcase.', miniTasks: PACKING, flaggedDread: true });
+    const card = toCard(task, 'main');
+    assert.equal(card.step, 'Only look. Open the suitcase.');
+    assert.equal(card.miniIndex, null);
+    assert.equal(card.seconds, LOOK_ONLY_SECONDS);
+  });
+
+  it('goes on to the list once a dreaded task has been started', () => {
+    const task = makeTask({ miniTasks: PACKING, flaggedDread: true, starts: 1 });
+    const card = toCard(task, 'main');
+    assert.equal(card.step, 'Fold the shirts');
+    assert.equal(card.miniIndex, 1);
   });
 
   it('gives a dreaded task that was started before the normal timer and step', () => {
@@ -92,6 +128,13 @@ describe('buildRun', () => {
     const elevenMinutes = makeTask({ id: 'eleven', minutes: 11 });
     const run = buildRun([first, second, elevenMinutes], 'normal', TODAY);
     assert.deepEqual(outline(run), ['warmUp:second', 'main:first']);
+  });
+
+  it('takes a task without a length for one of 25 minutes, which is not quick', () => {
+    const noLength = makeTask({ id: 'no-length', minutes: null });
+    const quick = makeTask({ id: 'quick', minutes: 10 });
+    assert.deepEqual(outline(buildRun([first, second, noLength], 'normal', TODAY)), ['warmUp:second', 'main:first']);
+    assert.deepEqual(outline(buildRun([first, noLength, quick], 'normal', TODAY)), ['warmUp:quick', 'main:first']);
   });
 
   it('never warms up with a dreaded task because it is short', () => {

@@ -1,5 +1,6 @@
 /**
- * A task as a Markdown note: YAML frontmatter for the fields, body for "where do I pick this up?".
+ * A task as a Markdown note: YAML frontmatter for the fields, and a body for its mini tasks and
+ * "where do I pick this up?" (`taskbody.ts`).
  *
  * Writing is exact; reading is forgiving. People edit their notes by hand, and
  * a planner that drops a task over a typo would teach its user not to trust it.
@@ -8,6 +9,10 @@
 import { parseDay } from '../core/dates.ts';
 import { DEFAULT_STEP, cleanMinutes, cleanRating } from '../core/tasks.ts';
 import type { Day, Task } from '../core/types.ts';
+import { readBody, writeBody } from './taskbody.ts';
+
+/** The whole format of a task note is met here, so that a store needs only this file. */
+export { readBody, writeBody };
 
 export interface TaskNote {
   frontmatter: Record<string, unknown>;
@@ -18,6 +23,11 @@ const MAX_ID_LENGTH = 80;
 const FALLBACK_ID = 'Task';
 const FIRST_DUPLICATE_NUMBER = 2;
 const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
+
+/** The length Focus used to write into the note of a task nobody had given one. */
+const OLD_GUESSED_MINUTES = 25;
+/** A number in digits and nothing else, which is all that makes text a number here. */
+const NUMBER_AS_TEXT = /^\s*-?\d+(?:\.\d+)?\s*$/;
 
 /** Characters that a file system or an Obsidian link cannot carry: \ / : * ? " < > | # ^ [ ] */
 const UNSAFE_IN_NOTE_NAMES = /[\\/:*?"<>|#^[\]]/g;
@@ -37,6 +47,7 @@ export function taskToNote(task: Task): TaskNote {
       why: task.why,
       step: task.step,
       minutes: task.minutes,
+      urgency: task.urgency,
       due: task.due,
       'review-on': task.reviewOn,
       'waiting-on': task.waitingOn,
@@ -51,7 +62,7 @@ export function taskToNote(task: Task): TaskNote {
       'last-started': task.lastStarted,
       source: task.source === null ? null : `[[${task.source}]]`,
     },
-    body: task.pickUp,
+    body: writeBody('', task),
   };
 }
 
@@ -88,17 +99,35 @@ function readSource(value: unknown): string | null {
   return path === '' ? null : path;
 }
 
+/**
+ * The number in a property, or null when it holds none. Text counts when it is a number written
+ * out: Obsidian's property panel may take an empty property for text and save what is typed as `"30"`.
+ */
+function readNumber(value: unknown): number | null {
+  if (typeof value === 'string') return NUMBER_AS_TEXT.test(value) ? Number(value) : null;
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
 /** A whole count of zero or more; anything else counts as zero. */
 function readCount(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+  return Math.max(0, Math.round(readNumber(value) ?? 0));
+}
+
+/**
+ * The length somebody gave the task, or null when nobody has. Every note written since tasks could
+ * be rated has an `urgency` key, so in a note without one the old default was Focus's own guess.
+ */
+function readMinutes(fields: Record<string, unknown>): number | null {
+  const isGuess = !('urgency' in fields) && fields['minutes'] === OLD_GUESSED_MINUTES;
+  return isGuess ? null : cleanMinutes(readNumber(fields['minutes']));
 }
 
 /**
  * The task in a note.
  * Tolerant on purpose: a field that is missing or of the wrong type takes its
  * default and the rest of the note is still read. The title falls back to the
- * note's name, the creation day to today, and the estimate and first step to
- * the same defaults a new task gets.
+ * note's name, the creation day to today, and the first step to the default
+ * one. A length or a rating that is not there stays open: nobody has said.
  */
 export function noteToTask(
   id: string,
@@ -107,12 +136,15 @@ export function noteToTask(
   today: Day,
 ): Task {
   const fields = frontmatter ?? {};
+  const { pickUp, miniTasks } = readBody(body);
   return {
     id,
     title: readText(fields['title']) ?? id,
     why: readText(fields['why']) ?? '',
     step: readText(fields['step']) ?? DEFAULT_STEP,
-    minutes: cleanMinutes(fields['minutes']),
+    minutes: readMinutes(fields),
+    urgency: cleanRating(readNumber(fields['urgency'])),
+    miniTasks,
     due: readDay(fields['due']),
     reviewOn: readDay(fields['review-on']),
     waitingOn: readText(fields['waiting-on']),
@@ -121,11 +153,11 @@ export function noteToTask(
     deferrals: readCount(fields['deferrals']),
     lastDeferred: readDay(fields['last-deferred']),
     flaggedDread: fields['dread'] === true,
-    expected: cleanRating(fields['expected']),
-    felt: cleanRating(fields['felt']),
+    expected: cleanRating(readNumber(fields['expected'])),
+    felt: cleanRating(readNumber(fields['felt'])),
     starts: readCount(fields['starts']),
     lastStarted: readDay(fields['last-started']),
-    pickUp: body.trim(),
+    pickUp,
     source: readSource(fields['source']),
   };
 }

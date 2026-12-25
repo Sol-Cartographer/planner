@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { addDays } from '../../src/core/dates.ts';
 import { FOCUS_ACTION } from '../../src/core/handoff.ts';
+import { LIST_DONE_STEP } from '../../src/core/minitasks.ts';
 import { nextNoteText, nextUp } from '../../src/core/next.ts';
 import { DREAD_AFTER_DEFERRALS } from '../../src/core/rank.ts';
 import { toCard } from '../../src/core/run.ts';
@@ -102,6 +103,11 @@ describe('nextNoteText', () => {
       nextNoteText({ title: INVOICE.title, step: INVOICE.step }),
       'Send the invoice\n\nFirst: Open last month’s invoice and change the date.\n\n[Open Focus](obsidian://focus)\n',
     );
+  });
+
+  it('does not call it the first step when the whole list is ticked', () => {
+    const packed = makeTask({ title: 'Pack', miniTasks: [{ text: 'Fold the shirts', done: true }] });
+    assert.equal(nextNoteText(nextUp([], 0, [packed], TODAY)), `Pack\n\n${LIST_DONE_STEP}\n\n[Open Focus](obsidian://focus)\n`);
   });
 
   it('leaves the step’s paragraph out when there is no step', () => {

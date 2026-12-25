@@ -7,9 +7,10 @@
 
 import { DEFAULT_STEP, suggestStep } from './firststep.ts';
 import { addDays, parseDay } from './dates.ts';
+import { miniTasksFrom } from './minitasks.ts';
 import type { Day, Task, TaskDraft } from './types.ts';
 
-/** The estimate given to a task that came without a usable one. */
+/** The length the rules assume for a task nobody has given one. It is never shown: it is a guess, and not the person's. */
 export const DEFAULT_MINUTES = 25;
 
 /** The first step given to a task that came without one. Small enough to always be possible. */
@@ -22,7 +23,7 @@ export const PUT_AWAY_DAYS = 1;
 export const MIN_MINUTES = 5;
 export const MAX_MINUTES = 480;
 
-/** The range of the "how bad" ratings. */
+/** The range of everything the person rates: how urgent a task is, how bad it will feel and how it felt. */
 export const MIN_RATING = 1;
 export const MAX_RATING = 10;
 
@@ -40,12 +41,16 @@ function trimmedOrNull(text: string | null | undefined): string | null {
 }
 
 /**
- * A usable estimate: a whole number of minutes within the allowed range.
- * Anything that is not a number becomes the default, so a bad estimate from a
- * person or a model can never break the ranking.
+ * A usable estimate: a whole number of minutes within the allowed range, or null when the value
+ * is not a number, which means nobody has said.
  */
-export function cleanMinutes(value: unknown): number {
-  return isFiniteNumber(value) ? roundWithin(value, MIN_MINUTES, MAX_MINUTES) : DEFAULT_MINUTES;
+export function cleanMinutes(value: unknown): number | null {
+  return isFiniteNumber(value) ? roundWithin(value, MIN_MINUTES, MAX_MINUTES) : null;
+}
+
+/** The length the rules work with: the estimate, or the assumed length while there is none. */
+export function workMinutes(task: Pick<Task, 'minutes'>): number {
+  return task.minutes ?? DEFAULT_MINUTES;
 }
 
 /** A usable rating: a whole number from 1 to 10, or null when the value is not a number. */
@@ -56,9 +61,10 @@ export function cleanRating(value: unknown): number | null {
 /**
  * A complete task from a draft.
  * Every field is filled and tidied here, in one place, so the rest of the app
- * never meets a half-made task: text is trimmed, the estimate is brought into
- * range, a missing step becomes the default one, a nameless task takes its id
- * as title, and a due date that is not a real day is dropped.
+ * never meets a half-made task: text is trimmed, the estimate and the rating
+ * are brought into range or left open, the mini tasks are put one to a line, a
+ * missing step becomes the default one, a nameless task takes its id as title,
+ * and a due date that is not a real day is dropped.
  */
 export function newTask(draft: TaskDraft, id: string, today: Day): Task {
   return {
@@ -67,6 +73,8 @@ export function newTask(draft: TaskDraft, id: string, today: Day): Task {
     why: trimmedOrNull(draft.why) ?? '',
     step: trimmedOrNull(draft.step) ?? suggestStep(trimmedOrNull(draft.title) ?? id),
     minutes: cleanMinutes(draft.minutes),
+    urgency: cleanRating(draft.urgency),
+    miniTasks: miniTasksFrom(draft.miniTasks ?? []),
     due: draft.due ? parseDay(draft.due) : null,
     reviewOn: null,
     waitingOn: trimmedOrNull(draft.waitingOn),

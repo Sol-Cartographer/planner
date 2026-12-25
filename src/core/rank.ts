@@ -1,13 +1,15 @@
 /**
  * Which tasks can be worked on today, and in what order.
  *
- * The order is decided by slack: the days left before the due date, minus the
- * days the work itself will take. A long task due next week can be more urgent
- * than a short one due in three days.
+ * The order is decided by pressure. It comes from slack, the days left before the due date minus
+ * the days the work itself will take, so a long task due next week can press harder than a short
+ * one due in three days. It also comes from how urgent the person says the task is, if they do.
  */
 
 import { daysBetween } from './dates.ts';
+import { workMinutes } from './tasks.ts';
 import type { Day, Task } from './types.ts';
+import { pressureOfRating } from './urgency.ts';
 
 /** A task skipped this many times is treated as dreaded even if the user never said so. */
 export const DREAD_AFTER_DEFERRALS = 2;
@@ -15,16 +17,16 @@ export const DREAD_AFTER_DEFERRALS = 2;
 /** How much real, focused work is assumed to fit in one day. Deliberately modest. */
 export const FOCUSED_MINUTES_PER_DAY = 90;
 
-const URGENCY_WITHOUT_DUE_DATE = 10;
-const URGENCY_WITH_SLACK_TO_SPARE = 20;
+const PRESSURE_WITHOUT_DUE_DATE = 10;
+const PRESSURE_WITH_SLACK_TO_SPARE = 20;
 const DREAD_BOOST = 5;
 
-/** Urgency by days of slack, tightest first. A task takes the first band its slack fits. */
+/** Pressure by days of slack, tightest first. A task takes the first band its slack fits. */
 const SLACK_BANDS = [
-  { slackUpTo: 0, urgency: 100 },
-  { slackUpTo: 1, urgency: 80 },
-  { slackUpTo: 3, urgency: 60 },
-  { slackUpTo: 7, urgency: 40 },
+  { slackUpTo: 0, pressure: 100 },
+  { slackUpTo: 1, pressure: 80 },
+  { slackUpTo: 3, pressure: 60 },
+  { slackUpTo: 7, pressure: 40 },
 ];
 
 /** Not finished yet. */
@@ -63,22 +65,28 @@ export function daysOfWork(minutes: number): number {
   return Math.max(1, Math.ceil(minutes / FOCUSED_MINUTES_PER_DAY));
 }
 
-function urgencyFromSlack(slack: number): number {
+/**
+ * What the due date and the person's rating come to together. While the date is far off the rating
+ * decides, up or down: holding a task back is the person's to say. Once the date is close the
+ * higher of the two counts, so a low rating given weeks ago can never hide it.
+ */
+function pressureBeforeDread(task: Task, today: Day): number {
+  const rated = task.urgency === null ? null : pressureOfRating(task.urgency);
+  if (task.due === null) return rated ?? PRESSURE_WITHOUT_DUE_DATE;
+
+  const slack = daysBetween(today, task.due) - daysOfWork(workMinutes(task));
   const band = SLACK_BANDS.find((candidate) => slack <= candidate.slackUpTo);
-  return band === undefined ? URGENCY_WITH_SLACK_TO_SPARE : band.urgency;
+  if (band === undefined) return rated ?? PRESSURE_WITH_SLACK_TO_SPARE;
+  return Math.max(band.pressure, rated ?? 0);
 }
 
 /**
- * How pressing a task is today, from 10 to 105.
- * Slack is the days until the due date minus the days of work; none left is the
- * top score. Dreaded tasks get a small boost so that avoided tasks surface
- * instead of sinking below everything that feels easier.
+ * How pressing a task is today, from 2 to 105.
+ * Dreaded tasks get a small boost so that avoided tasks surface instead of
+ * sinking below everything that feels easier.
  */
-export function urgency(task: Task, today: Day): number {
-  const base =
-    task.due === null
-      ? URGENCY_WITHOUT_DUE_DATE
-      : urgencyFromSlack(daysBetween(today, task.due) - daysOfWork(task.minutes));
+export function pressure(task: Task, today: Day): number {
+  const base = pressureBeforeDread(task, today);
   return isDreaded(task) ? base + DREAD_BOOST : base;
 }
 
@@ -96,17 +104,18 @@ function compareCreated(a: Task, b: Task): number {
 }
 
 /**
- * The available tasks, most urgent first.
+ * The available tasks, most pressing first.
  * Ties go to the earlier due date, then the older task, then the title, so the
  * same tasks always come out in the same order and the day's run does not
- * reshuffle between two looks at it.
+ * reshuffle between two looks at it. It also settles a list where everything
+ * is rated 9: then the dates and the age of the tasks decide, as without ratings.
  */
 export function rankTasks(tasks: readonly Task[], today: Day): Task[] {
   return tasks
     .filter((task) => isAvailable(task, today))
     .sort(
       (a, b) =>
-        urgency(b, today) - urgency(a, today) ||
+        pressure(b, today) - pressure(a, today) ||
         compareDue(a, b) ||
         compareCreated(a, b) ||
         a.title.localeCompare(b.title),

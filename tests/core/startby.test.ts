@@ -19,6 +19,10 @@ describe('startBy', () => {
     assert.equal(startBy(makeTask({ minutes: 200, due: '2026-12-22' })), '2026-12-17');
   });
 
+  it('takes a task without a length for a short one', () => {
+    assert.equal(startBy(makeTask({ minutes: null, due: '2026-12-22' })), '2026-12-19');
+  });
+
   it('crosses the start of a month', () => {
     assert.equal(startBy(makeTask({ minutes: 25, due: '2027-01-02' })), '2026-12-30');
   });

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { DEFAULT_MINUTES, DEFAULT_STEP } from '../../src/core/tasks.ts';
+import { DEFAULT_STEP } from '../../src/core/tasks.ts';
 import type { Task } from '../../src/core/types.ts';
-import { noteIdForTitle, noteToTask, taskToNote } from '../../src/store/tasknote.ts';
+import { noteIdForTitle, noteToTask, readBody, taskToNote, writeBody } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
 const NO_IDS: ReadonlySet<string> = new Set();
@@ -14,6 +14,11 @@ const FULL_TASK: Task = makeTask({
   why: 'The refund pays the rent.',
   step: 'Find last year’s return.',
   minutes: 120,
+  urgency: 8,
+  miniTasks: [
+    { text: 'Find last year’s return', done: true },
+    { text: 'Enter the rent', done: false },
+  ],
   due: '2026-12-22',
   reviewOn: '2026-12-18',
   waitingOn: 'Sam',
@@ -37,6 +42,7 @@ describe('taskToNote', () => {
       'why',
       'step',
       'minutes',
+      'urgency',
       'due',
       'review-on',
       'waiting-on',
@@ -53,13 +59,14 @@ describe('taskToNote', () => {
     ]);
   });
 
-  it('writes every field under its key and the pick-up note as the body', () => {
+  it('writes every field under its key, and the pick-up note and the mini tasks as the body', () => {
     assert.deepEqual(taskToNote(FULL_TASK), {
       frontmatter: {
         title: 'File the taxes',
         why: 'The refund pays the rent.',
         step: 'Find last year’s return.',
         minutes: 120,
+        urgency: 8,
         due: '2026-12-22',
         'review-on': '2026-12-18',
         'waiting-on': 'Sam',
@@ -74,14 +81,22 @@ describe('taskToNote', () => {
         'last-started': '2026-12-13',
         source: '[[Projects/Taxes]]',
       },
-      body: 'Stopped at the rental income page.',
+      body: 'Stopped at the rental income page.\n\n- [x] Find last year’s return\n- [ ] Enter the rent',
     });
   });
 
+  it('writes a body with only what there is', () => {
+    assert.equal(taskToNote(makeTask()).body, '');
+    assert.equal(taskToNote(makeTask({ pickUp: 'Page two.' })).body, 'Page two.');
+    assert.equal(taskToNote(makeTask({ miniTasks: [{ text: 'Page two', done: false }] })).body, '- [ ] Page two');
+  });
+
   it('keeps the key of an empty field, so the note shows what can be filled in', () => {
-    const { frontmatter } = taskToNote(makeTask());
+    const { frontmatter } = taskToNote(makeTask({ minutes: null }));
     assert.equal(frontmatter['due'], null);
-    assert.equal(Object.keys(frontmatter).length, 17);
+    assert.equal(frontmatter['minutes'], null);
+    assert.equal(frontmatter['urgency'], null);
+    assert.equal(Object.keys(frontmatter).length, 18);
   });
 });
 
@@ -101,7 +116,9 @@ describe('noteToTask', () => {
       title: 'Call the bank',
       why: '',
       step: DEFAULT_STEP,
-      minutes: DEFAULT_MINUTES,
+      minutes: null,
+      urgency: null,
+      miniTasks: [],
       due: null,
       reviewOn: null,
       waitingOn: null,
@@ -119,6 +136,34 @@ describe('noteToTask', () => {
     });
   });
 
+  describe('from before there were ratings and mini tasks', () => {
+    /** Such a note has no urgency key, which every note written since has. */
+    function oldNote(minutes: unknown) {
+      const { frontmatter, body } = taskToNote(makeTask({ pickUp: 'Page two.' }));
+      delete frontmatter['urgency'];
+      return noteToTask('A', { ...frontmatter, minutes }, body, TODAY);
+    }
+
+    it('reads as not rated and without a list', () => {
+      const task = oldNote(40);
+      assert.equal(task.urgency, null);
+      assert.deepEqual(task.miniTasks, []);
+      assert.equal(task.pickUp, 'Page two.');
+    });
+
+    it('drops the 25 minutes Focus used to guess, and keeps a length somebody gave', () => {
+      assert.equal(oldNote(25).minutes, null);
+      for (const minutes of [5, 24, 30, 120]) assert.equal(oldNote(minutes).minutes, minutes);
+      // Focus only ever wrote a number, so text was typed by somebody.
+      assert.equal(oldNote('25').minutes, 25);
+    });
+
+    it('is not what a note with an urgency key is, where 25 minutes are the person’s', () => {
+      assert.equal(noteToTask('A', { minutes: 25, urgency: null }, '', TODAY).minutes, 25);
+      assert.equal(noteToTask('A', { minutes: 25, urgency: 8 }, '', TODAY).minutes, 25);
+    });
+  });
+
   it('gives the same result for empty frontmatter', () => {
     assert.deepEqual(noteToTask('A', {}, '', TODAY), noteToTask('A', null, '', TODAY));
   });
@@ -131,6 +176,7 @@ describe('noteToTask', () => {
         why: ['a', 'list'],
         step: false,
         minutes: 'half an hour',
+        urgency: 'very',
         due: 'next Friday',
         'review-on': 20261218,
         'waiting-on': 7,
@@ -152,7 +198,9 @@ describe('noteToTask', () => {
       title: 'Call the bank',
       why: '',
       step: DEFAULT_STEP,
-      minutes: DEFAULT_MINUTES,
+      minutes: null,
+      urgency: null,
+      miniTasks: [],
       due: null,
       reviewOn: null,
       waitingOn: null,
@@ -184,6 +232,15 @@ describe('noteToTask', () => {
     assert.equal(task.pickUp, 'Page two.');
   });
 
+  it('reads the checkboxes in the body as mini tasks and leaves them out of the pick-up note', () => {
+    const task = noteToTask('A', null, '\nPage two.\n\n- [x] Page one\n- [ ] Page two\n', TODAY);
+    assert.equal(task.pickUp, 'Page two.');
+    assert.deepEqual(task.miniTasks, [
+      { text: 'Page one', done: true },
+      { text: 'Page two', done: false },
+    ]);
+  });
+
   it('accepts a day that a YAML parser turned into a Date', () => {
     const yamlDate = new Date(Date.UTC(2026, 11, 22));
     const task = noteToTask('A', { due: yamlDate, created: yamlDate, done: yamlDate }, '', TODAY);
@@ -204,20 +261,57 @@ describe('noteToTask', () => {
   it('brings hand-edited numbers back into range', () => {
     const task = noteToTask(
       'A',
-      { minutes: 100000, expected: 15, felt: 0, deferrals: -2, starts: 2.6 },
+      { minutes: 100000, urgency: 12, expected: 15, felt: 0, deferrals: -2, starts: 2.6 },
       '',
       TODAY,
     );
     assert.equal(task.minutes, 480);
+    assert.equal(task.urgency, 10);
     assert.equal(task.expected, 10);
     assert.equal(task.felt, 1);
     assert.equal(task.deferrals, 0);
     assert.equal(task.starts, 3);
   });
 
+  it('reads a number that was saved as text, in every property that holds one', () => {
+    const numbers = { minutes: '30', urgency: ' 8 ', deferrals: '2', expected: '9', felt: '4.4', starts: '3' };
+    const task = noteToTask('A', numbers, '', TODAY);
+    assert.equal(task.minutes, 30);
+    assert.equal(task.urgency, 8);
+    assert.equal(task.deferrals, 2);
+    assert.equal(task.expected, 9);
+    assert.equal(task.felt, 4);
+    assert.equal(task.starts, 3);
+  });
+
+  it('brings a number saved as text back into range like any other', () => {
+    const task = noteToTask('A', { minutes: '2', urgency: '12', deferrals: '-1' }, '', TODAY);
+    assert.equal(task.minutes, 5);
+    assert.equal(task.urgency, 10);
+    assert.equal(task.deferrals, 0);
+  });
+
+  it('takes any other text for nobody having said', () => {
+    for (const text of ['', '  ', 'soon', '30 min', '8/10', '1e2', '0x1f', 'Infinity', '--3', '3.']) {
+      const task = noteToTask('A', { minutes: text, urgency: text, expected: text, starts: text }, '', TODAY);
+      assert.equal(task.minutes, null, `for ${JSON.stringify(text)}`);
+      assert.equal(task.urgency, null, `for ${JSON.stringify(text)}`);
+      assert.equal(task.expected, null, `for ${JSON.stringify(text)}`);
+      assert.equal(task.starts, 0, `for ${JSON.stringify(text)}`);
+    }
+  });
+
   it('reads dread only from a real true', () => {
     assert.equal(noteToTask('A', { dread: true }, '', TODAY).flaggedDread, true);
     assert.equal(noteToTask('A', { dread: 1 }, '', TODAY).flaggedDread, false);
+  });
+});
+
+// How a body is read and written is tested in taskbody.test.ts.
+describe('the body of a note that is there already', () => {
+  it('is changed through the same file as the rest of the note', () => {
+    const existing = '\nPage two.\n\n* [ ] a\n';
+    assert.equal(writeBody(existing, { ...readBody(existing), miniTasks: [{ text: 'a', done: true }] }), '\nPage two.\n\n* [x] a\n');
   });
 });
 

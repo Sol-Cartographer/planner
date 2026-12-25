@@ -5,7 +5,9 @@
  * flinching, and its size follows the energy the user says they have.
  */
 
+import { stepFor } from './minitasks.ts';
 import { isDreaded, isUntouchedDread, rankTasks } from './rank.ts';
+import { workMinutes } from './tasks.ts';
 import type { Day, Energy, RunCard, Task } from './types.ts';
 
 /** How many tasks a run holds at each energy level. */
@@ -23,17 +25,20 @@ const WARM_UP_MAX_MINUTES = 10;
 const LOOK_ONLY_PREFIX = 'Only look. ';
 
 /**
- * One task as a card of the run.
+ * One task as a card of the run, with the next of its mini tasks as the step.
  * A dreaded task that has never been started is "look only": a two-minute timer
  * and a step that asks for nothing but looking, because the first contact is
- * the part being avoided and it has to be made as small as possible.
+ * the part being avoided and it has to be made as small as possible. That is
+ * its own first step, never the first item of its list, which is already work.
  */
 export function toCard(task: Task, role: RunCard['role']): RunCard {
   const lookOnly = isUntouchedDread(task);
+  const { step, miniIndex } = lookOnly ? { step: LOOK_ONLY_PREFIX + task.step, miniIndex: null } : stepFor(task);
   return {
     task,
     role,
-    step: lookOnly ? LOOK_ONLY_PREFIX + task.step : task.step,
+    step,
+    miniIndex,
     seconds: lookOnly ? LOOK_ONLY_SECONDS : FIRST_TIMER_SECONDS,
     dreaded: isDreaded(task),
   };
@@ -42,7 +47,7 @@ export function toCard(task: Task, role: RunCard['role']): RunCard {
 /** The shortest of the given tasks; on equal length the one listed first wins. */
 function shortest(tasks: readonly Task[]): Task | undefined {
   return tasks.reduce<Task | undefined>(
-    (best, task) => (best === undefined || task.minutes < best.minutes ? task : best),
+    (best, task) => (best === undefined || workMinutes(task) < workMinutes(best) ? task : best),
     undefined,
   );
 }
@@ -54,7 +59,7 @@ function shortest(tasks: readonly Task[]): Task | undefined {
  */
 function pickWarmUp(rankedOthers: readonly Task[]): Task | undefined {
   const quickAndEasy = rankedOthers.filter(
-    (task) => task.minutes <= WARM_UP_MAX_MINUTES && !isDreaded(task),
+    (task) => workMinutes(task) <= WARM_UP_MAX_MINUTES && !isDreaded(task),
   );
   return shortest(quickAndEasy) ?? rankedOthers[0];
 }

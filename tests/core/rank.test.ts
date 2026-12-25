@@ -10,10 +10,13 @@ import {
   isDreaded,
   isOpen,
   isUntouchedDread,
+  pressure,
   rankTasks,
-  urgency,
 } from '../../src/core/rank.ts';
+import { pressureOfRating } from '../../src/core/urgency.ts';
 import { TODAY, makeTask } from '../helpers.ts';
+
+const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** A one-day task due the given number of days from today. */
 function dueIn(days: number) {
@@ -94,36 +97,83 @@ describe('daysOfWork', () => {
   });
 });
 
-describe('urgency', () => {
+describe('pressure', () => {
   it('is 10 without a due date', () => {
-    assert.equal(urgency(makeTask(), TODAY), 10);
+    assert.equal(pressure(makeTask(), TODAY), 10);
   });
 
   it('is 100 when there is no slack left', () => {
-    assert.equal(urgency(dueIn(1), TODAY), 100);
-    assert.equal(urgency(dueIn(0), TODAY), 100);
-    assert.equal(urgency(dueIn(-5), TODAY), 100);
+    assert.equal(pressure(dueIn(1), TODAY), 100);
+    assert.equal(pressure(dueIn(0), TODAY), 100);
+    assert.equal(pressure(dueIn(-5), TODAY), 100);
   });
 
   it('steps down as slack grows', () => {
-    assert.equal(urgency(dueIn(2), TODAY), 80);
-    assert.equal(urgency(dueIn(3), TODAY), 60);
-    assert.equal(urgency(dueIn(4), TODAY), 60);
-    assert.equal(urgency(dueIn(5), TODAY), 40);
-    assert.equal(urgency(dueIn(8), TODAY), 40);
-    assert.equal(urgency(dueIn(9), TODAY), 20);
-    assert.equal(urgency(dueIn(60), TODAY), 20);
+    assert.equal(pressure(dueIn(2), TODAY), 80);
+    assert.equal(pressure(dueIn(3), TODAY), 60);
+    assert.equal(pressure(dueIn(4), TODAY), 60);
+    assert.equal(pressure(dueIn(5), TODAY), 40);
+    assert.equal(pressure(dueIn(8), TODAY), 40);
+    assert.equal(pressure(dueIn(9), TODAY), 20);
+    assert.equal(pressure(dueIn(60), TODAY), 20);
   });
 
   it('takes the days of work off the slack', () => {
     const longTask = makeTask({ minutes: 180, due: addDays(TODAY, 3) });
-    assert.equal(daysOfWork(longTask.minutes), 2);
-    assert.equal(urgency(longTask, TODAY), 80);
+    assert.equal(daysOfWork(180), 2);
+    assert.equal(pressure(longTask, TODAY), 80);
+  });
+
+  it('takes a task without a length for one of 25 minutes', () => {
+    for (const days of [0, 2, 4, 8, 60]) {
+      const due = addDays(TODAY, days);
+      assert.equal(pressure(makeTask({ minutes: null, due }), TODAY), pressure(makeTask({ minutes: 25, due }), TODAY));
+    }
   });
 
   it('adds 5 when the task is dreaded, with or without a due date', () => {
-    assert.equal(urgency(makeTask({ flaggedDread: true }), TODAY), 15);
-    assert.equal(urgency(makeTask({ deferrals: 2, due: addDays(TODAY, 1) }), TODAY), 105);
+    assert.equal(pressure(makeTask({ flaggedDread: true }), TODAY), 15);
+    assert.equal(pressure(makeTask({ deferrals: 2, due: addDays(TODAY, 1) }), TODAY), 105);
+  });
+
+  describe('when the person rated how urgent it is', () => {
+    it('is what the rating is worth without a due date', () => {
+      for (const rating of RATINGS) {
+        assert.equal(pressure(makeTask({ urgency: rating }), TODAY), pressureOfRating(rating));
+      }
+    });
+
+    it('is for a 5 what it is for a task nobody rated', () => {
+      assert.equal(pressure(makeTask({ urgency: 5 }), TODAY), pressure(makeTask({ urgency: null }), TODAY));
+    });
+
+    it('follows the rating while the date is far off, so a task can be held back as well as pulled forward', () => {
+      const due = addDays(TODAY, 60);
+      for (const rating of RATINGS) {
+        assert.equal(pressure(makeTask({ urgency: rating, due }), TODAY), pressureOfRating(rating));
+      }
+    });
+
+    it('is the higher of the two once the date is close', () => {
+      assert.equal(pressure(makeTask({ urgency: 6, due: addDays(TODAY, 5) }), TODAY), 40);
+      assert.equal(pressure(makeTask({ urgency: 7, due: addDays(TODAY, 5) }), TODAY), 50);
+      assert.equal(pressure(makeTask({ urgency: 9, due: addDays(TODAY, 2) }), TODAY), 90);
+      assert.equal(pressure(makeTask({ urgency: 9, due: TODAY }), TODAY), 100);
+    });
+
+    it('never lets a low rating hide a date that is close', () => {
+      for (const days of [-5, 0, 1, 2, 4, 8]) {
+        const due = addDays(TODAY, days);
+        for (const rating of RATINGS) {
+          assert.ok(pressure(makeTask({ urgency: rating, due }), TODAY) >= pressure(makeTask({ due }), TODAY));
+        }
+      }
+    });
+
+    it('still adds 5 when the task is dreaded', () => {
+      assert.equal(pressure(makeTask({ urgency: 1, flaggedDread: true }), TODAY), 7);
+      assert.equal(pressure(makeTask({ urgency: 10, flaggedDread: true }), TODAY), 105);
+    });
   });
 });
 
@@ -142,7 +192,7 @@ describe('rankTasks', () => {
     assert.deepEqual(ids(rankTasks(tasks, TODAY)), ['open']);
   });
 
-  it('puts the most urgent first', () => {
+  it('puts the most pressing first', () => {
     const tasks = [
       makeTask({ id: 'no-due' }),
       makeTask({ id: 'next-week', due: addDays(TODAY, 6) }),
@@ -161,7 +211,7 @@ describe('rankTasks', () => {
       makeTask({ id: 'later', due: addDays(TODAY, 4) }),
       makeTask({ id: 'sooner', due: addDays(TODAY, 3) }),
     ];
-    assert.equal(urgency(tasks[0]!, TODAY), urgency(tasks[1]!, TODAY));
+    assert.equal(pressure(tasks[0]!, TODAY), pressure(tasks[1]!, TODAY));
     assert.deepEqual(ids(rankTasks(tasks, TODAY)), ['sooner', 'later']);
   });
 
@@ -179,6 +229,35 @@ describe('rankTasks', () => {
       makeTask({ id: 'a', title: 'Answer Sam' }),
     ];
     assert.deepEqual(ids(rankTasks(tasks, TODAY)), ['a', 'b']);
+  });
+
+  it('puts what is rated above 5 before the tasks nobody rated, and what is rated below 5 behind them', () => {
+    const tasks = [
+      makeTask({ id: 'rated-4', urgency: 4 }),
+      makeTask({ id: 'not-rated' }),
+      makeTask({ id: 'rated-6', urgency: 6 }),
+    ];
+    assert.deepEqual(ids(rankTasks(tasks, TODAY)), ['rated-6', 'not-rated', 'rated-4']);
+  });
+
+  it('lets a high rating pass a date that is further off, but not one that is here', () => {
+    const tasks = [
+      makeTask({ id: 'next-month', due: addDays(TODAY, 30) }),
+      makeTask({ id: 'today', due: TODAY }),
+      makeTask({ id: 'rated-9', urgency: 9 }),
+    ];
+    assert.deepEqual(ids(rankTasks(tasks, TODAY)), ['today', 'rated-9', 'next-month']);
+  });
+
+  it('settles a list where everything is a 9 by due date, then age, then title', () => {
+    const tasks = [
+      makeTask({ id: 'b', title: 'Book the dentist', urgency: 9 }),
+      makeTask({ id: 'a', title: 'Answer Sam', urgency: 9 }),
+      makeTask({ id: 'older', urgency: 9, created: '2026-11-02' }),
+      makeTask({ id: 'later', urgency: 9, due: addDays(TODAY, 40) }),
+      makeTask({ id: 'sooner', urgency: 9, due: addDays(TODAY, 20) }),
+    ];
+    assert.deepEqual(ids(rankTasks(tasks, TODAY)), ['sooner', 'later', 'older', 'a', 'b']);
   });
 
   it('does not reorder the list it was given', () => {

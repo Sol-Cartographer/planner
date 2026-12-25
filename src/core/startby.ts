@@ -7,6 +7,7 @@
 
 import { addDays, daysBetween } from './dates.ts';
 import { daysOfWork, isOpen } from './rank.ts';
+import { workMinutes } from './tasks.ts';
 import type { Day, Task } from './types.ts';
 
 /** Days kept free between finishing and the due date, for whatever goes wrong. */
@@ -25,7 +26,7 @@ export interface Upcoming {
  */
 export function startBy(task: Task): Day | null {
   if (task.due === null) return null;
-  return addDays(task.due, -(daysOfWork(task.minutes) + SPARE_DAYS));
+  return addDays(task.due, -(daysOfWork(workMinutes(task)) + SPARE_DAYS));
 }
 
 /**

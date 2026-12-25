@@ -1,4 +1,7 @@
-import type { Appointment, Day } from './types.ts';
+import { stepLine } from './minitasks.ts';
+import { isAvailable } from './rank.ts';
+import { toCard } from './run.ts';
+import type { Appointment, Block, Day, Task } from './types.ts';
 
 /**
  * Which reminders should fire right now.
@@ -68,4 +71,27 @@ export function alertsDue(
   }
 
   return candidates.filter(({ at, alert }) => isDue(at, now) && !sent.has(alert.key)).map(({ alert }) => alert);
+}
+
+/** Blocks that start at this minute, or started the minute before, to allow for a slow tick. Usually none, and cheap to ask. */
+export function blocksStarting(blocks: readonly Block[], day: Day, now: number): Block[] {
+  return blocks.filter((block) => {
+    const start = minuteOfDay(block.time);
+    return block.day === day && start !== null && isDue(start, now);
+  });
+}
+
+/**
+ * One quiet alert per starting block that is not in `sent`: what was planned, and the first step
+ * as its card would show it, because a small thing to do is easier to answer than a name. None for
+ * a task that cannot be worked on that day: finished, gone, put off or waiting on someone. There is
+ * no heads-up as for an appointment, since nobody else is waiting.
+ */
+export function blockAlerts(starting: readonly Block[], tasks: readonly Task[], sent: ReadonlySet<string>): Alert[] {
+  return starting.flatMap((block) => {
+    const task = tasks.find((candidate) => candidate.id === block.taskId);
+    const key = `${block.day} ${block.time} ${block.taskId} block`;
+    if (task === undefined || !isAvailable(task, block.day) || sent.has(key)) return [];
+    return [{ key, title: `Planned for now: ${task.title}`, body: stepLine(toCard(task, 'main').step) }];
+  });
 }

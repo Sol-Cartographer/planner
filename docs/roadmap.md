@@ -28,13 +28,13 @@
 
 | Original feature | Here |
 |---|---|
-| A day laid out in time blocks, planned by the assistant | Left out on purpose: back-to-back plans fail by mid-morning. Replaced by a run of one to three cards around real appointments. |
+| A day laid out in time blocks, planned by the assistant | Built after all, by rules and with room around every block (owner, 24 Dec 2026); see `docs/decisions.md`. |
 | A block timer with half-way check-ins and "10 minutes left" | A five-minute Start, then "Keep going" for 25. No check-ins. |
 | A year of green squares, streaks | Replaced on purpose by the island, which cannot show a bad week. |
-| Scores from 1 to 10 and "only three at 8 or more" | Replaced by ranking the person never sees, and a line saying why a card is first. |
+| Scores from 1 to 10 and "only three at 8 or more" | The person may rate urgency from 1 to 10, with words beside the number (owner, 24 Dec 2026). No limit on how many are high: dates and age decide between them. |
 | Partner sharing, feed, nudges, focus together | Waiting for the hosted version. |
 | iPhone widget, calendar-file export, menu-bar timer, floating window | Not built. The first two belong with the hosted version. |
-| Big projects split into checkpoints | Not built. |
+| Big projects split into checkpoints | Mini tasks inside a task, ticked off one at a time (owner, 24 Dec 2026). |
 | Repeating reminders | Not built; appointments are per day. |
 | A two-week test with a daily overwhelm rating | Not built; the daily log records starts instead. |
 | A microphone button | Not built; the keyboard's own dictation works in any field. |

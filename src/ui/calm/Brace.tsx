@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { daysBetween, shortDate } from '../../core/dates.ts';
 import { isOpen } from '../../core/rank.ts';
+import { workMinutes } from '../../core/tasks.ts';
 import type { Day, Progress, RunCard, Task } from '../../core/types.ts';
 import { durationText, minutesText, rewardText } from '../format.ts';
 import { ExpectedScale, FeelingScale, OfferedKey, SecondaryActions } from '../parts.tsx';
@@ -624,7 +625,7 @@ function Today({ model }: { model: CalmModel }) {
 
 /** `30 minutes`, or `30 minutes · due 22 Dec`. A due date is only ever stated, never coloured. */
 function lengthAndDue(task: Task): string {
-  const length = durationText(task.minutes);
+  const length = durationText(workMinutes(task));
   return task.due === null ? length : `${length} · due ${shortDate(task.due)}`;
 }
 

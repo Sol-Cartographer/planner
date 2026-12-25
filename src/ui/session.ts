@@ -260,7 +260,7 @@ export class FocusSession {
     const [tasks, tray, appointments, saved, savedTimer] = await Promise.all([
       this.store.loadTasks(),
       this.store.loadTray(),
-      this.store.loadAppointments(today),
+      this.store.loadAppointments(today, today),
       this.store.loadProgress(),
       this.store.loadTimer(),
     ]);
@@ -817,7 +817,7 @@ export class FocusSession {
     const minutes = minuteOfDay(time);
     if (minutes === null || title.trim() === '') return false;
     const padded = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-    const appointment = { day: this.state.today, time: padded, title: title.trim() };
+    const appointment = { day: this.state.today, time: padded, title: title.trim(), minutes: null };
     await this.store.addAppointment(appointment);
     this.set({ appointments: [...this.state.appointments, appointment] });
     return true;

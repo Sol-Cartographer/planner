@@ -1,6 +1,7 @@
 import { daysBetween, shortDate } from './dates.ts';
 import { startBy } from './startby.ts';
 import type { Day, RunCard } from './types.ts';
+import { URGENT_FROM } from './urgency.ts';
 
 /**
  * Why this card, in plain words.
@@ -22,6 +23,7 @@ export function whyNow(card: RunCard, today: Day): string {
     const start = startBy(task);
     if (start !== null && start <= today) return `Starting now leaves room before ${shortDate(task.due)}.`;
   }
+  if (task.urgency !== null && task.urgency >= URGENT_FROM) return 'You called this one urgent.';
   if (card.dreaded) return 'It keeps slipping, so today it is only a look.';
   if (card.role === 'warmUp') return 'A quick one to get moving.';
   return '';

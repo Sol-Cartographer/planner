@@ -7,8 +7,8 @@ import { toCard } from '../../src/core/run.ts';
 import type { Appointment } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
-const CALL: Appointment = { day: TODAY, time: '09:30', title: 'Team call' };
-const LUNCH: Appointment = { day: TODAY, time: '13:00', title: 'Lunch with Sam' };
+const CALL: Appointment = { day: TODAY, time: '09:30', title: 'Team call', minutes: null };
+const LUNCH: Appointment = { day: TODAY, time: '13:00', title: 'Lunch with Sam', minutes: null };
 
 describe('nextAnchor', () => {
   it('is the nearest appointment still ahead today', () => {

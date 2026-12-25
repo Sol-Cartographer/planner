@@ -17,6 +17,7 @@ import {
   rateFelt,
   receiveWaiting,
   startTask,
+  workMinutes,
 } from '../../src/core/tasks.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
@@ -35,11 +36,23 @@ describe('cleanMinutes', () => {
     assert.equal(cleanMinutes(MAX_MINUTES), 480);
   });
 
-  it('uses the default for anything that is not a number', () => {
-    assert.equal(cleanMinutes(undefined), DEFAULT_MINUTES);
-    assert.equal(cleanMinutes(Number.NaN), DEFAULT_MINUTES);
-    assert.equal(cleanMinutes(Number.POSITIVE_INFINITY), DEFAULT_MINUTES);
-    assert.equal(cleanMinutes('30'), DEFAULT_MINUTES);
+  it('is null for anything that is not a number, because then nobody has said', () => {
+    assert.equal(cleanMinutes(undefined), null);
+    assert.equal(cleanMinutes(null), null);
+    assert.equal(cleanMinutes(Number.NaN), null);
+    assert.equal(cleanMinutes(Number.POSITIVE_INFINITY), null);
+    assert.equal(cleanMinutes('30'), null);
+  });
+});
+
+describe('workMinutes', () => {
+  it('is the estimate when there is one', () => {
+    assert.equal(workMinutes(makeTask({ minutes: 40 })), 40);
+  });
+
+  it('is the length the rules assume while nobody has said', () => {
+    assert.equal(DEFAULT_MINUTES, 25);
+    assert.equal(workMinutes(makeTask({ minutes: null })), DEFAULT_MINUTES);
   });
 });
 
@@ -64,7 +77,9 @@ describe('newTask', () => {
       title: 'Reply to the landlord',
       why: '',
       step: 'Open a draft to the landlord. Write one ugly sentence.',
-      minutes: DEFAULT_MINUTES,
+      minutes: null,
+      urgency: null,
+      miniTasks: [],
       due: null,
       reviewOn: null,
       waitingOn: null,
@@ -89,6 +104,8 @@ describe('newTask', () => {
         why: ' The refund pays the rent. ',
         step: ' Find last year’s return. ',
         minutes: 120,
+        urgency: 8,
+        miniTasks: [' Print  the form ', 'Post it'],
         due: '2026-12-22',
         waitingOn: ' Sam ',
       },
@@ -99,6 +116,11 @@ describe('newTask', () => {
     assert.equal(task.why, 'The refund pays the rent.');
     assert.equal(task.step, 'Find last year’s return.');
     assert.equal(task.minutes, 120);
+    assert.equal(task.urgency, 8);
+    assert.deepEqual(task.miniTasks, [
+      { text: 'Print the form', done: false },
+      { text: 'Post it', done: false },
+    ]);
     assert.equal(task.due, '2026-12-22');
     assert.equal(task.waitingOn, 'Sam');
   });
@@ -107,7 +129,23 @@ describe('newTask', () => {
     assert.equal(newTask({ title: 'A', minutes: 24.6 }, 'A', TODAY).minutes, 25);
     assert.equal(newTask({ title: 'A', minutes: 1 }, 'A', TODAY).minutes, MIN_MINUTES);
     assert.equal(newTask({ title: 'A', minutes: 9000 }, 'A', TODAY).minutes, MAX_MINUTES);
-    assert.equal(newTask({ title: 'A', minutes: Number.NaN }, 'A', TODAY).minutes, DEFAULT_MINUTES);
+    assert.equal(newTask({ title: 'A', minutes: Number.NaN }, 'A', TODAY).minutes, null);
+    assert.equal(newTask({ title: 'A', minutes: null }, 'A', TODAY).minutes, null);
+  });
+
+  it('rounds the rating of its urgency and keeps it from 1 to 10', () => {
+    assert.equal(newTask({ title: 'A', urgency: 6.6 }, 'A', TODAY).urgency, 7);
+    assert.equal(newTask({ title: 'A', urgency: 0 }, 'A', TODAY).urgency, 1);
+    assert.equal(newTask({ title: 'A', urgency: 11 }, 'A', TODAY).urgency, 10);
+    assert.equal(newTask({ title: 'A', urgency: null }, 'A', TODAY).urgency, null);
+  });
+
+  it('takes a pasted list as its mini tasks, one for each line', () => {
+    const draft = { title: 'A', miniTasks: ['- [ ] Buy milk\n- [x] Buy bread', '  '] };
+    assert.deepEqual(newTask(draft, 'A', TODAY).miniTasks, [
+      { text: 'Buy milk', done: false },
+      { text: 'Buy bread', done: true },
+    ]);
   });
 
   it('uses the default step when the step is blank', () => {

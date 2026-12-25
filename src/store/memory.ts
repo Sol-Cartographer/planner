@@ -10,10 +10,11 @@ import { newTask } from '../core/tasks.ts';
 import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
-import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
+import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 import { carriedLines, logNoteName, withDayLines, withLogLine } from './lognote.ts';
 import type { Store } from './store.ts';
 import { noteIdForTitle } from './tasknote.ts';
+import { between, blockLine, isSameAppointment, parseBlocks, withDayChanged, withLinesAtEnd } from './vaultnotes.ts';
 
 /** What a `MemoryStore` starts with; anything left out starts empty. */
 export interface MemorySeed {
@@ -22,6 +23,7 @@ export interface MemorySeed {
   archived?: string[];
   tray?: string[];
   appointments?: Appointment[];
+  blocks?: Block[];
   progress?: Progress;
   timer?: SavedTimer;
   /** Log notes from before the log was kept by month: the day, and the text of that day's note. */
@@ -38,6 +40,8 @@ export class MemoryStore implements Store {
   readonly log: LogEntry[] = [];
   /** The month notes of the log as the vault would hold them: note name, then its text. */
   readonly logNotes = new Map<string, string>();
+  /** The text of the plan note as the vault would hold it, so blocks come back from memory just as they would from a file. */
+  plan: string;
   /** The names of the daily log notes put in the trash, in the order they went. */
   readonly trashed: string[] = [];
   /** The text of the note that says what is next; null until it is first written. */
@@ -55,17 +59,18 @@ export class MemoryStore implements Store {
   private timer: SavedTimer | null;
 
   constructor(seed: MemorySeed = {}) {
-    this.tasks = (seed.tasks ?? []).map((task) => ({ ...task }));
+    this.tasks = (seed.tasks ?? []).map(copyTask);
     this.archived = new Set(seed.archived ?? []);
     this.dailyLogs = new Map(Object.entries(seed.dailyLogs ?? {}));
     this.tray = [...(seed.tray ?? [])];
     this.appointments = (seed.appointments ?? []).map((appointment) => ({ ...appointment }));
+    this.plan = withLinesAtEnd('', (seed.blocks ?? []).map(blockLine));
     this.progress = { ...(seed.progress ?? DEFAULT_PROGRESS) };
     this.timer = copyTimer(seed.timer ?? null);
   }
 
   async loadTasks(): Promise<Task[]> {
-    return this.tasks.map((task) => ({ ...task }));
+    return this.tasks.map(copyTask);
   }
 
   /** Creates the task under a new, unique id, as the vault does with note names. */
@@ -73,7 +78,7 @@ export class MemoryStore implements Store {
     const takenIds = new Set(this.tasks.map((task) => task.id));
     const task = newTask(draft, noteIdForTitle(draft.title, takenIds), today);
     this.tasks = [...this.tasks, task];
-    return { ...task };
+    return copyTask(task);
   }
 
   /**
@@ -83,8 +88,8 @@ export class MemoryStore implements Store {
   async saveTask(task: Task): Promise<void> {
     const isKnown = this.tasks.some((existing) => existing.id === task.id);
     this.tasks = isKnown
-      ? this.tasks.map((existing) => (existing.id === task.id ? { ...task } : existing))
-      : [...this.tasks, { ...task }];
+      ? this.tasks.map((existing) => (existing.id === task.id ? copyTask(task) : existing))
+      : [...this.tasks, copyTask(task)];
   }
 
   async loadShelves(): Promise<Shelves> {
@@ -117,14 +122,27 @@ export class MemoryStore implements Store {
     if (index !== -1) this.tray = this.tray.filter((_, position) => position !== index);
   }
 
-  async loadAppointments(day: Day): Promise<Appointment[]> {
-    return this.appointments
-      .filter((appointment) => appointment.day === day)
-      .map((appointment) => ({ ...appointment }));
+  async loadAppointments(from: Day, to: Day): Promise<Appointment[]> {
+    return between(this.appointments, from, to).map((appointment) => ({ ...appointment }));
   }
 
   async addAppointment(appointment: Appointment): Promise<void> {
     this.appointments = [...this.appointments, { ...appointment }];
+  }
+
+  /** Takes out the first copy, so an appointment written down twice is still there once. */
+  async removeAppointment(appointment: Appointment): Promise<void> {
+    const index = this.appointments.findIndex((kept) => isSameAppointment(kept, appointment));
+    if (index !== -1) this.appointments = this.appointments.filter((_, position) => position !== index);
+  }
+
+  async loadBlocks(from: Day, to: Day): Promise<Block[]> {
+    return parseBlocks(this.plan, from, to);
+  }
+
+  async changeBlocks(day: Day, today: Day, change: (blocks: Block[]) => readonly Block[]): Promise<Block[]> {
+    this.plan = withDayChanged(this.plan, day, today, change);
+    return parseBlocks(this.plan, day, day);
   }
 
   async loadProgress(): Promise<Progress> {
@@ -183,6 +201,11 @@ export class MemoryStore implements Store {
     const name = logNoteName(day);
     this.logNotes.set(name, change(this.logNotes.get(name) ?? ''));
   }
+}
+
+/** A task and the mini tasks inside it, copied, so neither side can change the other's. */
+function copyTask(task: Task): Task {
+  return { ...task, miniTasks: task.miniTasks.map((mini) => ({ ...mini })) };
 }
 
 /** A timer and the reward inside it, copied, so neither side can change the other's. */

@@ -3,6 +3,8 @@ import { afterEach, describe, it } from 'node:test';
 
 import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
+import { blockAlerts } from '../../src/core/alerts.ts';
+import { dayRows } from '../../src/core/dayplan.ts';
 import { dreadRecord } from '../../src/core/dread.ts';
 import { nextNoteText } from '../../src/core/next.ts';
 import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
@@ -330,7 +332,7 @@ describe('appointments', () => {
   it('adds one for today with the time padded', async () => {
     const { session, store } = await openSession();
     assert.equal(await session.addAppointment('9:05', ' Dentist '), true);
-    assert.deepEqual(await store.loadAppointments(TODAY), [{ day: TODAY, time: '09:05', title: 'Dentist' }]);
+    assert.deepEqual(await store.loadAppointments(TODAY, TODAY), [{ day: TODAY, time: '09:05', title: 'Dentist', minutes: null }]);
   });
 
   it('refuses a time that is not a time, or an empty title', async () => {
@@ -338,6 +340,33 @@ describe('appointments', () => {
     assert.equal(await session.addAppointment('later', 'Dentist'), false);
     assert.equal(await session.addAppointment('09:05', '  '), false);
     assert.deepEqual(session.getState().appointments, []);
+  });
+});
+
+describe('time set aside for a task', () => {
+  it('is free while the task is put off with “Not today” and stands again after Undo, with the plan itself never touched', async () => {
+    const planned = { day: TODAY, time: '14:00', minutes: 45, taskId: URGENT.id };
+    const store = new MemoryStore({ tasks: [URGENT], progress: OPENED_TODAY, blocks: [planned] });
+    const { plan } = store;
+    const { session } = await openSession({ store });
+
+    /** What the day shows and what would ping, going by what is in the store. */
+    const asItStands = async () => {
+      const [blocks, tasks] = [await store.loadBlocks(TODAY, TODAY), await store.loadTasks()];
+      const rows = dayRows({ day: TODAY, appointments: [], outside: [], blocks, tasks, from: 9 * 60, until: 17 * 60, now: 12 * 60 });
+      return { rows: rows.map((row) => row.kind), pings: blockAlerts(blocks, tasks, new Set()).map((alert) => alert.title) };
+    };
+
+    const before = await asItStands();
+    assert.deepEqual(before, { rows: ['free', 'block', 'free'], pings: ['Planned for now: Urgent'] });
+
+    await session.notToday();
+    assert.deepEqual(await asItStands(), { rows: ['free'], pings: [] });
+    assert.equal(store.plan, plan);
+
+    await session.undoNotToday();
+    assert.deepEqual(await asItStands(), before);
+    assert.equal(store.plan, plan);
   });
 });
 

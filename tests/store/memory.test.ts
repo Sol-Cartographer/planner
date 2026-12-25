@@ -1,21 +1,24 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { DEFAULT_MINUTES, finishTask } from '../../src/core/tasks.ts';
+import { finishTask } from '../../src/core/tasks.ts';
 import { planMoves } from '../../src/core/tidy.ts';
 import { newSavedTimer } from '../../src/core/timer.ts';
 import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
-import type { Appointment } from '../../src/core/types.ts';
+import type { Appointment, Block } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { Store } from '../../src/store/store.ts';
 import { TODAY, makeTask } from '../helpers.ts';
+
+const TOMORROW = '2026-12-16';
 
 describe('MemoryStore', () => {
   it('starts empty, with the default progress', async () => {
     const store: Store = new MemoryStore();
     assert.deepEqual(await store.loadTasks(), []);
     assert.deepEqual(await store.loadTray(), []);
-    assert.deepEqual(await store.loadAppointments(TODAY), []);
+    assert.deepEqual(await store.loadAppointments(TODAY, TODAY), []);
+    assert.deepEqual(await store.loadBlocks(TODAY, TODAY), []);
     assert.deepEqual(await store.loadProgress(), DEFAULT_PROGRESS);
   });
 
@@ -49,7 +52,7 @@ describe('MemoryStore', () => {
       assert.equal(created.id, 'Call the bank');
       assert.equal(created.title, 'Call: the bank');
       assert.equal(created.step, 'Find the number for the bank. You can stop there.');
-      assert.equal(created.minutes, DEFAULT_MINUTES);
+      assert.equal(created.minutes, null);
       assert.equal(created.created, TODAY);
       assert.deepEqual(await store.loadTasks(), [created]);
     });
@@ -105,6 +108,26 @@ describe('MemoryStore', () => {
       await store.saveTask(task);
       task.title = 'Changed after saving';
       assert.equal((await store.loadTasks())[0]?.title, 'Saved');
+    });
+
+    it('copies the mini tasks too, so ticking one takes effect only when the task is saved', async () => {
+      const minis = [{ text: 'Find the letter', done: false }];
+      const store = new MemoryStore({ tasks: [makeTask({ id: 'seeded', miniTasks: minis }), makeTask({ id: 'replaced' })] });
+      await store.saveTask(makeTask({ id: 'replaced', miniTasks: minis }));
+      await store.saveTask(makeTask({ id: 'added', miniTasks: minis }));
+      minis[0]!.done = true;
+      for (const task of await store.loadTasks()) {
+        assert.deepEqual(task.miniTasks, [{ text: 'Find the letter', done: false }], task.id);
+        task.miniTasks[0]!.done = true;
+      }
+      for (const task of await store.loadTasks()) assert.equal(task.miniTasks[0]?.done, false, task.id);
+    });
+
+    it('copies the mini tasks of a task it has just created', async () => {
+      const store = new MemoryStore();
+      const created = await store.createTask({ title: 'Tax upload', miniTasks: ['Find the letter'] }, TODAY);
+      created.miniTasks[0]!.done = true;
+      assert.equal((await store.loadTasks())[0]?.miniTasks[0]?.done, false);
     });
   });
 
@@ -223,22 +246,120 @@ describe('MemoryStore', () => {
   });
 
   describe('appointments', () => {
-    const dentist: Appointment = { day: TODAY, time: '09:30', title: 'Dentist' };
-    const lunch: Appointment = { day: TODAY, time: '12:00', title: 'Lunch with Sam' };
-    const later: Appointment = { day: '2026-12-16', time: '10:00', title: 'Bank' };
+    const dentist: Appointment = { day: TODAY, time: '09:30', title: 'Dentist', minutes: 45 };
+    const lunch: Appointment = { day: TODAY, time: '12:00', title: 'Lunch with Sam', minutes: null };
+    const later: Appointment = { day: TOMORROW, time: '10:00', title: 'Bank', minutes: null };
 
     it('returns the appointments of the day asked for', async () => {
       const store = new MemoryStore({ appointments: [dentist, later, lunch] });
-      assert.deepEqual(await store.loadAppointments(TODAY), [dentist, lunch]);
-      assert.deepEqual(await store.loadAppointments('2026-12-16'), [later]);
-      assert.deepEqual(await store.loadAppointments('2026-12-17'), []);
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), [dentist, lunch]);
+      assert.deepEqual(await store.loadAppointments(TOMORROW, TOMORROW), [later]);
+      assert.deepEqual(await store.loadAppointments('2026-12-17', '2026-12-17'), []);
+    });
+
+    it('returns those of a span of days, the first and the last included', async () => {
+      const store = new MemoryStore({ appointments: [dentist, later, lunch] });
+      assert.deepEqual(await store.loadAppointments(TODAY, TOMORROW), [dentist, later, lunch]);
+      assert.deepEqual(await store.loadAppointments(TOMORROW, '2026-12-31'), [later]);
+      assert.deepEqual(await store.loadAppointments(TOMORROW, TODAY), []);
     });
 
     it('hands out copies', async () => {
       const store = new MemoryStore({ appointments: [dentist] });
-      const [loaded] = await store.loadAppointments(TODAY);
+      const [loaded] = await store.loadAppointments(TODAY, TODAY);
       if (loaded !== undefined) loaded.title = 'Changed';
-      assert.deepEqual(await store.loadAppointments(TODAY), [dentist]);
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), [dentist]);
+    });
+
+    it('takes one out again, and only one of two that are the same', async () => {
+      const store = new MemoryStore({ appointments: [dentist, lunch, dentist, later] });
+      await store.removeAppointment(dentist);
+      assert.deepEqual(await store.loadAppointments(TODAY, TOMORROW), [lunch, dentist, later]);
+    });
+
+    it('takes out one that was just added, whatever spaces were typed in its title', async () => {
+      const store = new MemoryStore();
+      await store.addAppointment({ ...dentist, title: 'Dentist,  upstairs' });
+      await store.removeAppointment({ ...dentist, title: 'Dentist, upstairs' });
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), []);
+    });
+
+    it('takes out nothing when it is not there', async () => {
+      const store = new MemoryStore({ appointments: [dentist, lunch] });
+      await store.removeAppointment({ ...dentist, minutes: null });
+      await store.removeAppointment({ ...lunch, day: TOMORROW });
+      assert.deepEqual(await store.loadAppointments(TODAY, TODAY), [dentist, lunch]);
+    });
+  });
+
+  describe('blocks', () => {
+    const tax: Block = { day: TODAY, time: '14:00', minutes: 45, taskId: 'Tax upload' };
+    const invoice: Block = { day: TODAY, time: '10:00', minutes: 25, taskId: 'Send the invoice' };
+    const later: Block = { day: TOMORROW, time: '09:00', minutes: 60, taskId: 'Tax upload' };
+
+    it('returns those of a span of days, the first and the last included', async () => {
+      const store = new MemoryStore({ blocks: [invoice, tax, later] });
+      assert.deepEqual(await store.loadBlocks(TODAY, TODAY), [invoice, tax]);
+      assert.deepEqual(await store.loadBlocks(TODAY, TOMORROW), [invoice, tax, later]);
+      assert.deepEqual(await store.loadBlocks('2026-12-17', '2026-12-31'), []);
+    });
+
+    it('keeps what a change gives back as all the blocks of the day, and leaves the other days alone', async () => {
+      const store = new MemoryStore({ blocks: [invoice, later] });
+      assert.deepEqual(await store.changeBlocks(TODAY, TODAY, () => [tax]), [tax]);
+      assert.deepEqual(await store.loadBlocks(TODAY, TOMORROW), [tax, later]);
+      assert.deepEqual(await store.changeBlocks(TODAY, TODAY, () => []), []);
+      assert.deepEqual(await store.loadBlocks(TODAY, TOMORROW), [later]);
+    });
+
+    it('returns a day’s blocks in order of time, as the note in the vault holds them', async () => {
+      const store = new MemoryStore();
+      assert.deepEqual(await store.changeBlocks(TODAY, TODAY, () => [tax, invoice]), [invoice, tax]);
+      assert.deepEqual(await store.loadBlocks(TODAY, TODAY), [invoice, tax]);
+      assert.equal(store.plan, `- ${TODAY} 10:00-10:25 [[Send the invoice]]\n- ${TODAY} 14:00-14:45 [[Tax upload]]\n`);
+    });
+
+    it('hands a change the blocks as they are at that moment, not as they were when last loaded', async () => {
+      const store = new MemoryStore({ blocks: [invoice, later] });
+      await store.loadBlocks(TODAY, TODAY);
+      store.plan += `- ${TODAY} 18:00-19:00 Gym\n`;
+      const gym: Block = { day: TODAY, time: '18:00', minutes: 60, taskId: 'Gym' };
+      const now = await store.changeBlocks(TODAY, TODAY, (blocks) => {
+        assert.deepEqual(blocks, [invoice, gym]);
+        return [...blocks, tax];
+      });
+      assert.deepEqual(now, [invoice, tax, gym]);
+    });
+
+    it('forgets the plans of days gone by when a day is changed, and never today’s', async () => {
+      for (const day of [TODAY, TOMORROW]) {
+        const store = new MemoryStore({ blocks: [{ ...tax, day: '2026-12-14' }, invoice, later] });
+        assert.equal((await store.loadBlocks('2026-12-14', TOMORROW)).length, 3);
+        await store.changeBlocks(day, TODAY, (blocks) => blocks);
+        assert.deepEqual(await store.loadBlocks('2026-12-14', TOMORROW), [invoice, later]);
+      }
+    });
+
+    it('is left as it was by a change that fails', async () => {
+      const store = new MemoryStore({ blocks: [invoice] });
+      const failing = store.changeBlocks(TODAY, TODAY, () => {
+        throw new Error('no');
+      });
+      await assert.rejects(failing);
+      assert.deepEqual(await store.loadBlocks(TODAY, TODAY), [invoice]);
+    });
+
+    it('hands out and keeps copies', async () => {
+      const mine = { ...tax };
+      const store = new MemoryStore({ blocks: [mine] });
+      mine.time = '15:00';
+      (await store.loadBlocks(TODAY, TODAY))[0]!.time = '16:00';
+      assert.deepEqual(await store.loadBlocks(TODAY, TODAY), [tax]);
+
+      const given = [{ ...invoice }];
+      (await store.changeBlocks(TODAY, TODAY, () => given))[0]!.time = '16:00';
+      given[0]!.time = '15:00';
+      assert.deepEqual(await store.loadBlocks(TODAY, TODAY), [invoice]);
     });
   });
 

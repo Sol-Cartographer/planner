@@ -10,6 +10,7 @@
 import { addDays } from './dates.ts';
 import { FOCUS_ADDRESS } from './handoff.ts';
 import { plainLogLine } from './logline.ts';
+import { stepLine } from './minitasks.ts';
 import { rankTasks } from './rank.ts';
 import { toCard } from './run.ts';
 import type { Day, RunCard, Task } from './types.ts';
@@ -22,7 +23,6 @@ export interface NextUp {
 
 const NOTHING_WAITING = 'Nothing is waiting.';
 const INVITATION = 'Catch a thought and it becomes your first card.';
-const STEP_LABEL = 'First: ';
 
 /** The last line. Tapping the widget opens this note, and the link is then the one tap back into Focus. */
 const LINK_TO_FOCUS = `[Open Focus](${FOCUS_ADDRESS})`;
@@ -63,7 +63,7 @@ function paragraphs(next: NextUp | null): string[] {
   if (next === null) return [NOTHING_WAITING, INVITATION];
   const title = plainLogLine(next.title);
   const step = plainLogLine(next.step);
-  return step === '' ? [title] : [title, `${STEP_LABEL}${step}`];
+  return step === '' ? [title] : [title, stepLine(step)];
 }
 
 /** The whole text of the note: plain paragraphs, the link last, one newline at the end. */

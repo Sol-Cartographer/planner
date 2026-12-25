@@ -1,36 +1,41 @@
 # Handoff
 
-Updated 15 December 2026, by the third architect chat. The next architect chat starts here.
+Updated 24 December 2026, by the third architect chat. The next architect chat starts here.
 Keep this file current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- Released: 0.1.0 to 0.5.0 on GitHub (`main`). 789 tests pass.
-- 0.4.0 is the vault tidy (`docs/roadmap.md` item 2) and a fix from the owner's first real use:
-  Look is now at the top of every design and is a command. See `CHANGELOG.md`.
-- 0.5.0 adds `next.md`, a note that names the card in hand, for Obsidian's own "View a note"
-  Home Screen widget (`src/core/next.ts`; the session keeps it up at the end of `set()`).
-- The owner has seen Focus on their iPhone and is new to Obsidian. Which version they run is
-  not known here; assume neither 0.4.0 nor 0.5.0 has been installed by anyone.
-- Next is roadmap item 3: a week of real use, and fixing what it turns up. What the owner
-  reports comes before anything else.
+- Released: 0.1.0 to 0.5.0 on GitHub (`main`). The repo is public.
+- **0.6.0 is half built, on `main` and not released.** Done, with tests: the rules, the note
+  formats and the stores for urgency from 1 to 10, mini tasks, a length nobody has to give, time
+  blocks and laying out a day (`src/core/urgency.ts`, `minitasks.ts`, `dayplan.ts`;
+  `src/store/taskbody.ts`, `vaultnotes.ts`), and a reader for published calendars
+  (`src/calendar`). **None of it can be seen yet**: the session and the screens do not use it.
+- Next, in this order: the session; the card, the Day screen and the Obsidian settings; a cold
+  review by another model (the owner asked for Fable); release 0.6.0; then an app outside
+  Obsidian. The design and the contracts for all of it are in the file named in the next chat's
+  brief, in the shared notes on this machine, because this repo is public.
+- **Fix first:** with the Focus tab open, a change made to a task's note in Obsidian is
+  overwritten by Focus's next save. This is in 0.5.0 too. The design says how.
+- What the owner reports from real use comes before anything else.
 - The assistant has never made a live call.
 
-## What the owner ruled last (18 to 21 Dec 2026)
+## What the owner ruled last
 
-- **The repo is public** since 21 Dec 2026, by the owner's word, so a friend of theirs can
-  install with BRAT by pasting the repo's address. Its history was scanned first for names,
-  paths and keys and held none. After the change the page and the latest release's three files
-  were fetched without sign-in. Nobody has yet installed through BRAT.
-- A guide for that friend (install on iPhone, first use, the keys, the widget) was written as a
-  Claude doc outside the repo, "Focus: getting started". Its labels for creating a vault on
-  iPhone, BRAT's version picker and adding the widget are unconfirmed.
-- The owner asked what the iPhone can be given: a widget, reminders with Obsidian closed, and
-  whether that needs an app of their own. The brief is `council/brief-ios.md`; Astra ran out of
-  allowance before replying, so `council/gpt-ios.md` holds its three leads and what the
-  architect confirmed from Obsidian's, BRAT's and GitHub's own pages. The owner said yes to a
-  small "what is next" note for Obsidian's View Note widget; that is 0.5.0.
-- The owner asked whether a finance tracker belongs in Obsidian. Not part of Focus; no ruling.
+- **24 Dec 2026:** urgency rated 1 to 10; mini tasks that can be ticked off; about how long a task
+  takes; a calendar with time blocks; a connection to the person's own calendar; an app a
+  non-technical friend can have on an iPhone, with pings and a widget; Obsidian stays. Fable is to
+  review our own work, and Gemini Neon at its highest effort to research and look for blind spots
+  (first round done: `council/gemini-app.md`). Two of these replace older rulings; both are
+  recorded in `docs/decisions.md`.
+- **21 Dec 2026:** the repo is public, so a friend of the owner's can install with BRAT. Nobody has
+  yet installed through BRAT. A guide for that friend is a Claude doc outside the repo, "Focus:
+  getting started"; it will need the new keys once 0.6.0 is out.
+- **18 Dec 2026:** a finance tracker is not part of Focus; no ruling on where one belongs.
+
+Only the owner can decide these, and none is decided: paying for Apple's developer membership
+(without it no iPhone app can be given to a friend in a way that lasts), putting a web version at
+a public address, and a licence for the repo (there is none).
 
 ## How the tidy works, in one breath
 
@@ -66,8 +71,10 @@ reopened one back at open, and for notes from before 0.4.0 asks once (`tidyOffer
   (214–275). Three things there need a real vault: that `fileManager.renameFile` keeps links to a
   moved note, that `vault.trash(file, false)` lands in the vault's `.trash`, and that
   `file.parent?.path` picks out the notes directly inside a folder.
-- **`VaultStore.saveNext`** (0.5.0; line numbers above are 0.4.0's and have shifted by its
-  seven lines). Nobody has seen `next.md` in Obsidian's widget: how it draws the note, how soon
+- **0.6.0's part of `src/store/vault.ts`:** lines 83–95, 132–153, 287–300, 309–311 and 327–345
+  (the task body changed in place, `plan.md`, appointments taken out again). The line numbers
+  above are 0.4.0's and have moved.
+- **`VaultStore.saveNext`** (0.5.0). Nobody has seen `next.md` in Obsidian's widget: how it draws the note, how soon
   it refreshes, whether the `obsidian://focus` line can be tapped from the opened note, and how
   the README's steps for adding the widget match iOS 27.
 - **The 0.4.0 lines in `src/main.ts`, `src/obsidian/host.ts`, `src/obsidian/view.ts`:** the
@@ -92,13 +99,18 @@ The first open of 0.4.0 will show the tidy question, since the vault has finishe
 
 ## How the advisors are called
 
-Neon: `agy -p "<brief>" --model gemini-pro-orchestrator-neon`, from a folder with no spaces in its
-path. Astra, only when the owner names it: the `codex` program inside the ChatGPT app,
+Neon: `agy -p "<brief>" --model gemini-4-neon-xhigh > <file> < /dev/null`, from a folder with no
+spaces in its path; it took about ten minutes. Astra, only when the owner names it: the `codex` program inside the ChatGPT app,
 `codex --search exec -m gpt-6.3-astra -s read-only --skip-git-repo-check -o <file> "<brief>" < /dev/null`.
-Briefs and replies are in `council/` (briefs 6 and 7 are the review and the timer). None was
-asked for 0.4.0.
+Briefs and replies are in `council/` (`brief-app.md` and
+`gemini-app.md` are the newest).
 
 ## Known rough edges
+
+- A task keeps the day it was last started, not the hour, so a second block for it later that day can
+  read as worked when it was not.
+- Taking a mini task off its list also takes the remarks written under it in the note, which the card
+  never showed. It needs an Undo or a word on screen when the screen is built.
 
 - `next.md` is written only while Focus is open, so the widget shows what Focus last knew. Two
   devices both write it. A title that begins with `#`, `-` or `>` is drawn by the widget as a

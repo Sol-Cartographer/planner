@@ -6,21 +6,25 @@ import { newTask } from '../core/tasks.ts';
 import { holdsId, otherShelf, withoutShadowed } from '../core/tidy.ts';
 import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
-import type { Appointment, Day, Progress, Task, TaskDraft } from '../core/types.ts';
+import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 import { carriedLines, dailyLogDays, logNoteName, withDayLines, withLogLine } from './lognote.ts';
 import type { Store } from './store.ts';
-import { noteIdForTitle, noteToTask, taskToNote } from './tasknote.ts';
+import { noteIdForTitle, noteToTask, taskToNote, writeBody } from './tasknote.ts';
 import type { TaskNote } from './tasknote.ts';
 import {
   appointmentLine,
   frontmatterToProgress,
   frontmatterToTimer,
   parseAppointments,
+  parseBlocks,
   parseTray,
   progressToFrontmatter,
+  removeAppointmentLine,
   removeTrayLine,
   timerToFrontmatter,
   trayLine,
+  withDayChanged,
+  withLinesAtEnd,
 } from './vaultnotes.ts';
 
 /**
@@ -29,7 +33,8 @@ import {
  *   <folder>/tasks/<title>.md    one note per open task, fields in frontmatter
  *   <folder>/archive/<title>.md  the same note once the task is finished
  *   <folder>/tray.md             captured thoughts, one bullet each
- *   <folder>/appointments.md     `- 2026-12-15 09:30 Team call`
+ *   <folder>/appointments.md     `- 2026-12-15 09:30-10:15 Team call`; the end may be left out
+ *   <folder>/plan.md             time set aside for tasks: `- 2026-12-24 14:00-14:45 [[Tax upload]]`
  *   <folder>/island.md           timber, stone and today's energy
  *   <folder>/timer.md            the timer running now; there only while one runs
  *   <folder>/next.md             what is next, in plain words, for a Home Screen widget to show
@@ -39,8 +44,8 @@ import {
  * only follows that, so tasks are always read from both.
  *
  * Everything is plain Markdown the user can read, edit and link to. A task
- * note's own frontmatter keys are updated in place, so tags or anything else
- * the user adds to a note are left alone.
+ * note's own frontmatter keys and the lines of its body are updated in place,
+ * so tags or anything else the user adds to a note are left alone.
  */
 export class VaultStore implements Store {
   private readonly app: App;
@@ -86,7 +91,7 @@ export class VaultStore implements Store {
     await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
       Object.assign(frontmatter, note.frontmatter);
     });
-    await this.app.vault.process(file, (content) => withBody(content, note.body));
+    await this.app.vault.process(file, (content) => withBody(content, task));
   }
 
   /**
@@ -124,12 +129,27 @@ export class VaultStore implements Store {
     if (file) await this.app.vault.process(file, (content) => removeTrayLine(content, thought));
   }
 
-  async loadAppointments(day: Day): Promise<Appointment[]> {
-    return parseAppointments(await this.readOrEmpty(this.path('appointments.md')), day);
+  async loadAppointments(from: Day, to: Day): Promise<Appointment[]> {
+    return parseAppointments(await this.readOrEmpty(this.path('appointments.md')), from, to);
   }
 
   async addAppointment(appointment: Appointment): Promise<void> {
     await this.appendLine(this.path('appointments.md'), appointmentLine(appointment));
+  }
+
+  async removeAppointment(appointment: Appointment): Promise<void> {
+    const file = this.file(this.path('appointments.md'));
+    if (file) await this.app.vault.process(file, (content) => removeAppointmentLine(content, appointment));
+  }
+
+  async loadBlocks(from: Day, to: Day): Promise<Block[]> {
+    return parseBlocks(await this.readOrEmpty(this.path('plan.md')), from, to);
+  }
+
+  /** Reading and writing are one step for Obsidian, so nothing can come between them. */
+  async changeBlocks(day: Day, today: Day, change: (blocks: Block[]) => readonly Block[]): Promise<Block[]> {
+    const plan = await this.changeNote(this.path('plan.md'), (content) => withDayChanged(content === '' ? PLAN_NOTE : content, day, today, change));
+    return parseBlocks(plan, day, day);
   }
 
   async loadProgress(): Promise<Progress> {
@@ -266,20 +286,17 @@ export class VaultStore implements Store {
 
   /** Adds one line to a note, creating the note and its folder when needed. */
   private async appendLine(path: string, line: string): Promise<void> {
-    await this.changeNote(path, (content) =>
-      content === '' || content.endsWith('\n') ? `${content}${line}\n` : `${content}\n${line}\n`,
-    );
+    await this.changeNote(path, (content) => withLinesAtEnd(content, [line]));
   }
 
-  /** Rewrites a note's text, starting from an empty note, made with its folder, when there is none yet. */
-  private async changeNote(path: string, change: (content: string) => string): Promise<void> {
+  /** Rewrites a note's text, starting from an empty note, made with its folder, when there is none yet. Returns the new text. */
+  private async changeNote(path: string, change: (content: string) => string): Promise<string> {
     const file = this.file(path);
-    if (!file) {
-      await this.ensureFolder(path.slice(0, path.lastIndexOf('/')));
-      await this.app.vault.create(path, change(''));
-      return;
-    }
-    await this.app.vault.process(file, change);
+    if (file) return this.app.vault.process(file, change);
+    await this.ensureFolder(path.slice(0, path.lastIndexOf('/')));
+    const content = change('');
+    await this.app.vault.create(path, content);
+    return content;
   }
 }
 
@@ -288,6 +305,10 @@ const ISLAND_NOTE =
 
 const TIMER_NOTE =
   'Focus keeps the running timer here, so it knows how much time has really passed when it is opened again. The note goes when the timer ends.';
+
+/** What a new plan note starts with, and the blank line before the first block. */
+const PLAN_NOTE =
+  'Focus keeps the time set aside for tasks here, one line each. It is a plan and not a promise: any line can be changed or taken out.\n\n';
 
 /** A note's frontmatter and body. Frontmatter that does not parse is treated as absent, never as an error. */
 function splitNote(content: string): { frontmatter: Record<string, unknown> | null; body: string } {
@@ -303,15 +324,22 @@ function splitNote(content: string): { frontmatter: Record<string, unknown> | nu
   return { frontmatter, body: content.slice(info.contentStart) };
 }
 
-function composeNote(note: TaskNote): string {
-  const body = note.body === '' ? '' : `\n${note.body}\n`;
-  return `---\n${stringifyYaml(note.frontmatter)}---\n${body}`;
+/** A body as it follows the frontmatter: under a blank line, and with its last line ended. */
+function framed(body: string): string {
+  return body === '' ? '' : `\n${body}\n`;
 }
 
-/** The note with its body replaced, leaving the frontmatter block exactly as it is. */
-function withBody(content: string, body: string): string {
-  const info = getFrontMatterInfo(content);
-  const head = content.slice(0, info.contentStart);
-  if (content.slice(info.contentStart).trim() === body) return content;
-  return body === '' ? head : `${head}\n${body}\n`;
+function composeNote(note: TaskNote): string {
+  return `---\n${stringifyYaml(note.frontmatter)}---\n${framed(note.body)}`;
+}
+
+/**
+ * The note with its body saying what the task says, and the frontmatter block exactly as it is. It
+ * is the same text when the body already did, and Obsidian then leaves the file alone. A first body
+ * is framed as in a new note: put straight after the closing `---` it could undo the frontmatter.
+ */
+function withBody(content: string, task: Task): string {
+  const { contentStart } = getFrontMatterInfo(content);
+  const body = content.slice(contentStart);
+  return content.slice(0, contentStart) + (body === '' ? framed(writeBody('', task)) : writeBody(body, task));
 }

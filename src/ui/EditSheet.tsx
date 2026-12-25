@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 
+import { workMinutes } from '../core/tasks.ts';
 import type { Task } from '../core/types.ts';
 import { BottomSheet } from './parts.tsx';
 import type { TaskEdit } from './session.ts';
@@ -13,7 +14,7 @@ export function EditSheet({ task, onSave, onClose }: { task: Task; onSave: (edit
   const [title, setTitle] = useState(task.title);
   const [step, setStep] = useState(task.step);
   const [due, setDue] = useState(task.due ?? '');
-  const [minutes, setMinutes] = useState(String(task.minutes));
+  const [minutes, setMinutes] = useState(String(workMinutes(task)));
 
   const submit = (event: Event) => {
     event.preventDefault();

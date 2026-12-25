@@ -31,7 +31,9 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
 ## What is stored where
 
 Plain notes in the vault, in the folder named in settings (default `Focus`): one note per task,
-with its fields as properties, under `tasks/` while open and `archive/` once finished;
+with its fields as properties and its mini tasks as checkboxes in the body
+(`src/store/taskbody.ts`), under `tasks/` while open and `archive/` once finished; `plan.md`, the
+time set aside for tasks, one line a block;
 `appointments.md`; `island.md`; `next.md`, the one thing to do next, rewritten as the card
 changes, for a Home Screen widget to show (`src/core/next.ts`); `tray.md` for lines added from outside; `timer.md` while a timer
 runs (its real start and end, so time is reckoned from the clock and survives Obsidian closing);
@@ -55,6 +57,11 @@ A task's `done` property says whether it is finished; the folder only follows (`
   in pure functions (`core/tidy.ts`, `store/lognote.ts`, `store/vaultnotes.ts`) that are.
 
 ## Things that are easy to get wrong
+
+- A task's note is the person's page. Change only the lines that must change (`writeBody`), and save
+  one change to the mini tasks at a time: a rename and a move in one save read as one mini task
+  taken off and another added, and the remarks written under it are lost.
+- `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
 
 - Styles must stay nested under `.focus`. Obsidian styles every `button` and `input`; the reset in
   `base.css` is deliberately weak (`:where`) so component classes can restyle.

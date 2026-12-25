@@ -6,6 +6,7 @@ import { dreadRecord } from '../core/dread.ts';
 import { nextStage, stars, structures } from '../core/island.ts';
 import { isOpen } from '../core/rank.ts';
 import { upcoming } from '../core/startby.ts';
+import { workMinutes } from '../core/tasks.ts';
 import type { Day, RunCard, Task } from '../core/types.ts';
 import { Brand } from './calm/Face.tsx';
 import { useSession } from './calm/model.ts';
@@ -252,7 +253,7 @@ function StartByModule({ state }: { state: SessionState }) {
               <div>
                 <span class="full__strong">{row.task.title}</span>
                 <span class="focus-small">
-                  Due {shortDate(row.task.due as string)} · about {durationText(row.task.minutes)}
+                  Due {shortDate(row.task.due as string)} · about {durationText(workMinutes(row.task))}
                 </span>
               </div>
               <span class="full__chip" data-late={row.late}>
@@ -374,7 +375,7 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
 function putAwayNote(task: Task, today: Day): string {
   if (task.reviewOn !== null && task.reviewOn > today) return `Back on ${shortDate(task.reviewOn)}`;
   if (task.due !== null) return `Due ${shortDate(task.due)}`;
-  return `About ${durationText(task.minutes)}`;
+  return `About ${durationText(workMinutes(task))}`;
 }
 
 function TrayModule({ state, session }: { state: SessionState; session: FocusSession }) {
