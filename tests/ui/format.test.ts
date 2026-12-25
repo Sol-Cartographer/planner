@@ -121,7 +121,7 @@ describe('how far along a list is', () => {
     ['no list', makeTask(), null, 'Break it up'],
     ['one that is begun', listOf(2, 5), '2 of 5 mini tasks', '2 of 5 · see all'],
     ['one that is not begun, without a nought', listOf(0, 5), '5 mini tasks', 'See all 5'],
-    ['a list of one', listOf(0, 1), '1 mini task', 'See all 1'],
+    ['a list of one, whose link does not count it', listOf(0, 1), '1 mini task', 'See all'],
     ['one that is all ticked', listOf(3, 3), '3 of 3 mini tasks', '3 of 3 · see all'],
   ];
   for (const [what, task, progress, link] of lists) {

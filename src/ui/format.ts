@@ -74,7 +74,8 @@ export function listLinkText(task: Task, isLook: boolean): string {
   if (progress === null) return 'Break it up';
   if (isLook) return 'See all';
   const { done, total } = progress;
-  return done === 0 ? `See all ${total}` : `${done} of ${total} · see all`;
+  if (done > 0) return `${done} of ${total} · see all`;
+  return total === 1 ? 'See all' : `See all ${total}`;
 }
 
 const DAYS_A_WEEKDAY_IS_CLEAR = 6;
