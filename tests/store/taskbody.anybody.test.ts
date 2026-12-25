@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { renameMiniTask, tickMiniTask } from '../../src/core/minitasks.ts';
-import type { MiniTask } from '../../src/core/types.ts';
+import type { MiniTask, Task } from '../../src/core/types.ts';
 import { readBody, writeBody } from '../../src/store/taskbody.ts';
 import { makeTask } from '../helpers.ts';
 
 const open = (text: string): MiniTask => ({ text, done: false });
 const done = (text: string): MiniTask => ({ text, done: true });
 
-// Every body below is met with every list and every text, so that changes nobody thought of together are tried too.
+// Every body below is met with every list, so that changes nobody thought of together are tried too.
 const BODIES = [
   '',
   '\n',
@@ -55,8 +55,6 @@ const LISTS: MiniTask[][] = [
   [open('- a'), done('1. b'), open('[x] c')],
 ];
 
-const TEXTS = ['', 'New text.', 'Two\nlines.', 'A gap\n\n\nof two.', '- [ ]\n  - a list\n- [] c'];
-
 /**
  * Whose the lines of a body are: the remarks of each mini task, by its words, and the rest.
  * A line is a remark on the nearest mini task above it that it and every line between them is
@@ -95,46 +93,41 @@ function withRemarksFrom(note: readonly MiniTask[], list: readonly MiniTask[]): 
   return list.map((mini) => ({ ...note.find(({ text }) => text === mini.text), ...mini }));
 }
 
-describe('writeBody, for every body with every list and text', () => {
+describe('writeBody, for every body with every list', () => {
   it('gives the very same body back when nothing changed', () => {
-    for (const existing of BODIES) assert.equal(writeBody(existing, readBody(existing)), existing);
+    for (const existing of BODIES) assert.equal(writeBody(existing, readBody(existing).miniTasks), existing);
   });
 
   it('reads back as exactly what was written, and has nothing left to change', () => {
     for (const existing of BODIES) {
-      const now = readBody(existing);
-      for (const miniTasks of LISTS) {
-        for (const pickUp of [now.pickUp, ...TEXTS]) {
-          for (const wanted of [{ pickUp, miniTasks }, { pickUp, miniTasks: withRemarksFrom(now.miniTasks, miniTasks) }]) {
-            const written = writeBody(existing, wanted);
-            assert.deepEqual(readBody(written), wanted);
-            assert.equal(writeBody(written, wanted), written);
-          }
+      const { text, miniTasks: now } = readBody(existing);
+      for (const list of LISTS) {
+        for (const miniTasks of [list, withRemarksFrom(now, list)]) {
+          const written = writeBody(existing, miniTasks);
+          assert.deepEqual(readBody(written), { text, miniTasks });
+          assert.equal(writeBody(written, miniTasks), written);
         }
       }
     }
   });
 
-  it('leaves every line of the free text as it was while the text is the same', () => {
+  it('leaves every line that is not of the list as it was', () => {
     for (const existing of BODIES) {
-      const { pickUp } = readBody(existing);
       for (const miniTasks of LISTS) {
-        assert.deepEqual(belongings(writeBody(existing, { pickUp, miniTasks })).rest, belongings(existing).rest);
+        assert.deepEqual(belongings(writeBody(existing, miniTasks)).rest, belongings(existing).rest);
       }
     }
   });
 
   it('leaves under every mini task that stays its own remarks, all of them and no others', () => {
     for (const existing of BODIES) {
-      const now = readBody(existing);
+      const now = readBody(existing).miniTasks;
       const before = belongings(existing).remarks;
       for (const list of LISTS) {
-        const miniTasks = withRemarksFrom(now.miniTasks, list);
-        for (const pickUp of [now.pickUp, ...TEXTS]) {
-          const left = belongings(writeBody(existing, { pickUp, miniTasks })).remarks;
-          for (const { text } of miniTasks) {
-            if (isOnly(text, now.miniTasks) && isOnly(text, miniTasks)) assert.deepEqual(left.get(text), before.get(text));
-          }
+        const miniTasks = withRemarksFrom(now, list);
+        const left = belongings(writeBody(existing, miniTasks)).remarks;
+        for (const { text } of miniTasks) {
+          if (isOnly(text, now) && isOnly(text, miniTasks)) assert.deepEqual(left.get(text), before.get(text));
         }
       }
     }
@@ -144,20 +137,20 @@ describe('writeBody, for every body with every list and text', () => {
     for (const existing of BODIES) {
       const now = readBody(existing);
       for (const at of now.miniTasks.keys()) {
-        const without = writeBody(existing, { ...now, miniTasks: now.miniTasks.filter((_, place) => place !== at) });
-        assert.deepEqual(readBody(writeBody(without, now)), now);
+        const without = writeBody(existing, now.miniTasks.filter((_, place) => place !== at));
+        assert.deepEqual(readBody(writeBody(without, now.miniTasks)), now);
       }
     }
   });
 
   it('touches one line for one change', () => {
     for (const existing of BODIES) {
-      const task = makeTask(readBody(existing));
+      const task = makeTask({ miniTasks: readBody(existing).miniTasks });
       const before = existing.split('\n');
-      const changedLines = (written: string) => written.split('\n').filter((line, at) => line !== before[at]).length;
+      const changedLines = (change: Task) => writeBody(existing, change.miniTasks).split('\n').filter((line, at) => line !== before[at]).length;
       for (const [place, mini] of task.miniTasks.entries()) {
-        assert.equal(changedLines(writeBody(existing, tickMiniTask(task, place, !mini.done))), 1);
-        assert.equal(changedLines(writeBody(existing, renameMiniTask(task, place, 'new'))), 1);
+        assert.equal(changedLines(tickMiniTask(task, place, !mini.done)), 1);
+        assert.equal(changedLines(renameMiniTask(task, place, 'new')), 1);
       }
     }
   });

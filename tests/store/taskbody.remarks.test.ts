@@ -17,7 +17,8 @@ const body = (...lines: string[]) => lines.join('\n');
 
 /** The body after a change to its task. */
 function after(existing: string, change: (task: Task) => Task): string {
-  return writeBody(existing, change(makeTask(readBody(existing))));
+  const { miniTasks } = readBody(existing);
+  return writeBody(existing, change(makeTask({ miniTasks })).miniTasks);
 }
 
 describe('the remarks written under a mini task', () => {
@@ -41,14 +42,6 @@ describe('the remarks written under a mini task', () => {
   it('go with the blank lines between them', () => {
     const spaced = body('- [ ] a', '', '  one', '', '', '  two', '- [ ] b', 'Outro');
     assert.equal(after(spaced, (task) => moveMiniTask(task, 0, 1)), body('- [ ] b', '- [ ] a', '', '  one', '', '', '  two', 'Outro'));
-    assert.equal(after(spaced, (task) => ({ ...task, pickUp: 'New.' })), body('New.', '', '- [ ] a', '', '  one', '', '', '  two', '- [ ] b'));
-  });
-
-  it('stay with it under a new pick-up line', () => {
-    assert.equal(
-      after(existing, (task) => ({ ...task, pickUp: 'New line.' })),
-      body('New line.', '', '- [ ] Call the bank', '\t- ask about the fee', '- [ ] Email Sam', '\t- mention Friday'),
-    );
   });
 
   it('go with it when it is taken off the list, and only then', () => {
@@ -105,16 +98,16 @@ describe('the remarks written under a mini task', () => {
   });
 
   it('come back in their place when it is put back', () => {
-    const { pickUp, miniTasks } = readBody(existing);
+    const { miniTasks } = readBody(existing);
     for (const at of miniTasks.keys()) {
       const without = after(existing, (task) => removeMiniTask(task, at));
-      assert.equal(writeBody(without, { pickUp, miniTasks }), existing);
+      assert.equal(writeBody(without, miniTasks), existing);
     }
   });
 
   it('stand under it when it is put back, however far in its neighbours are', () => {
-    const { pickUp, miniTasks } = readBody('- [ ] a\n  on a\n\t\t- [ ] b\n');
-    assert.equal(writeBody('\t\t- [ ] b\n', { pickUp, miniTasks }), '- [ ] a\n  on a\n\t\t- [ ] b\n');
+    const { miniTasks } = readBody('- [ ] a\n  on a\n\t\t- [ ] b\n');
+    assert.equal(writeBody('\t\t- [ ] b\n', miniTasks), '- [ ] a\n  on a\n\t\t- [ ] b\n');
   });
 
   it('are exactly the ones that are given', () => {

@@ -1,32 +1,23 @@
 /**
- * A task as a Markdown note: YAML frontmatter for the fields, and a body for its mini tasks and
- * "where do I pick this up?" (`taskbody.ts`).
+ * A task as a Markdown note: its fields as properties, and its mini tasks in the body (`taskbody.ts`).
  *
  * Writing is exact; reading is forgiving. People edit their notes by hand, and
  * a planner that drops a task over a typo would teach its user not to trust it.
  */
 
-import { parseDay } from '../core/dates.ts';
 import { DEFAULT_STEP, cleanMinutes, cleanRating } from '../core/tasks.ts';
 import type { Day, Task } from '../core/types.ts';
+import { readCount, readDay, readNumber, readText } from './fieldvalues.ts';
 import { lineBreakOf, readNote, withBody, withFields } from './frontmatter.ts';
 import type { Fields } from './frontmatter.ts';
 import { readBody, writeBody } from './taskbody.ts';
 
-export interface TaskNote {
-  frontmatter: Fields;
-  body: string;
-}
-
 const MAX_ID_LENGTH = 80;
 const FALLBACK_ID = 'Task';
 const FIRST_DUPLICATE_NUMBER = 2;
-const ISO_DATE_LENGTH = 'YYYY-MM-DD'.length;
 
 /** The length Focus used to write into the note of a task nobody had given one. */
 const OLD_GUESSED_MINUTES = 25;
-/** A number in digits and nothing else, which is all that makes text a number here. */
-const NUMBER_AS_TEXT = /^\s*-?\d+(?:\.\d+)?\s*$/;
 
 /** Characters that a file system or an Obsidian link cannot carry: \ / : * ? " < > | # ^ [ ] */
 const UNSAFE_IN_NOTE_NAMES = /[\\/:*?"<>|#^[\]]/g;
@@ -35,55 +26,31 @@ const WHITESPACE_RUN = /\s+/g;
 const LEADING_DOTS = /^\.+/;
 
 /**
- * The note for a task.
- * The keys are plain words in a fixed order, and every key is always present,
- * so each note doubles as a template for editing by hand.
+ * The properties of a task's note. The keys are plain words in a fixed order, and every key is always
+ * present, so each note doubles as a template for editing by hand.
  */
-export function taskToNote(task: Task): TaskNote {
+export function fieldsOf(task: Task): Fields {
   return {
-    frontmatter: {
-      title: task.title,
-      why: task.why === '' ? null : task.why,
-      step: task.step,
-      minutes: task.minutes,
-      urgency: task.urgency,
-      due: task.due,
-      'review-on': task.reviewOn,
-      'waiting-on': task.waitingOn,
-      created: task.created,
-      done: task.done,
-      deferrals: task.deferrals,
-      'last-deferred': task.lastDeferred,
-      dread: task.flaggedDread,
-      expected: task.expected,
-      felt: task.felt,
-      starts: task.starts,
-      'last-started': task.lastStarted,
-      source: task.source === null ? null : `[[${task.source}]]`,
-    },
-    body: writeBody('', task),
+    title: task.title,
+    why: task.why === '' ? null : task.why,
+    step: task.step,
+    'pick-up': task.pickUp === '' ? null : task.pickUp,
+    minutes: task.minutes,
+    urgency: task.urgency,
+    due: task.due,
+    'review-on': task.reviewOn,
+    'waiting-on': task.waitingOn,
+    created: task.created,
+    done: task.done,
+    deferrals: task.deferrals,
+    'last-deferred': task.lastDeferred,
+    dread: task.flaggedDread,
+    expected: task.expected,
+    felt: task.felt,
+    starts: task.starts,
+    'last-started': task.lastStarted,
+    source: task.source === null ? null : `[[${task.source}]]`,
   };
-}
-
-/** Trimmed text, or null for anything that is not text or is blank. */
-function readText(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return trimmed === '' ? null : trimmed;
-}
-
-/**
- * A day, from text or from a `Date`.
- * A YAML parser may turn an unquoted `2026-12-22` into a `Date` at midnight
- * UTC, so the day as written is the UTC date; reading it in local time would
- * move it a day back anywhere west of Greenwich.
- */
-function readDay(value: unknown): Day | null {
-  if (typeof value === 'string') return parseDay(value);
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return parseDay(value.toISOString().slice(0, ISO_DATE_LENGTH));
-  }
-  return null;
 }
 
 /**
@@ -98,23 +65,15 @@ function readSource(value: unknown): string | null {
   return path === '' ? null : path;
 }
 
-/**
- * The number in a property, or null when it holds none. Text counts when it is a number written
- * out: Obsidian's property panel may take an empty property for text and save what is typed as `"30"`.
- */
-function readNumber(value: unknown): number | null {
-  if (typeof value === 'string') return NUMBER_AS_TEXT.test(value) ? Number(value) : null;
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-/** A whole count of zero or more; anything else counts as zero. */
-function readCount(value: unknown): number {
-  return Math.max(0, Math.round(readNumber(value) ?? 0));
-}
-
 /** Every note written since tasks could be rated has an `urgency` key, so without one the old default was Focus's own guess. */
 function hasGuessedMinutes(fields: Fields): boolean {
   return !('urgency' in fields) && fields['minutes'] === OLD_GUESSED_MINUTES;
+}
+
+/** Until 0.6.0 the line from the win screen was the body of the note, so without its key a body of one line is taken for it. */
+function readPickUp(fields: Fields, bodyText: string): string {
+  if ('pick-up' in fields) return readText(fields['pick-up']) ?? '';
+  return bodyText.includes('\n') ? '' : bodyText;
 }
 
 /**
@@ -124,14 +83,8 @@ function hasGuessedMinutes(fields: Fields): boolean {
  * note's name, the creation day to today, and the first step to the default
  * one. A length or a rating that is not there stays open: nobody has said.
  */
-export function noteToTask(
-  id: string,
-  frontmatter: Fields | null,
-  body: string,
-  today: Day,
-): Task {
-  const fields = frontmatter ?? {};
-  const { pickUp, miniTasks } = readBody(body);
+export function noteToTask(id: string, fields: Fields, body: string, today: Day): Task {
+  const { text, miniTasks } = readBody(body);
   return {
     id,
     title: readText(fields['title']) ?? id,
@@ -152,7 +105,7 @@ export function noteToTask(
     felt: cleanRating(readNumber(fields['felt'])),
     starts: readCount(fields['starts']),
     lastStarted: readDay(fields['last-started']),
-    pickUp,
+    pickUp: readPickUp(fields, text),
     source: readSource(fields['source']),
   };
 }
@@ -170,8 +123,7 @@ function framed(body: string, lineBreak: string): string {
 
 /** The text of a new note for this task. */
 export function newNote(task: Task): string {
-  const { frontmatter, body } = taskToNote(task);
-  return withFields(framed(body, '\n'), frontmatter);
+  return withFields(framed(writeBody('', task.miniTasks), '\n'), fieldsOf(task));
 }
 
 /**
@@ -182,9 +134,10 @@ export function withTaskChanged(text: string, id: string, today: Day, change: (t
   const { fields, body } = readNote(text);
   const before = noteToTask(id, fields, body, today);
   const after = change({ ...before });
-  const newBody = body === '' ? framed(writeBody('', after), lineBreakOf(text)) : writeBody(body, after);
-  const was = taskToNote(before).frontmatter;
-  const now = Object.entries(taskToNote(after).frontmatter);
+  const written = writeBody(body, after.miniTasks);
+  const newBody = body === '' ? framed(written, lineBreakOf(text)) : written;
+  const was = fieldsOf(before);
+  const now = Object.entries(fieldsOf(after));
   if (newBody === body && now.every(([key, value]) => value === was[key])) return text;
 
   // Beside the new `urgency` key a guessed length would pass for the person's own, so it goes now.

@@ -40,7 +40,7 @@ const THEIRS = [
 
 const BODIES = [
   '',
-  'Text',
+  'Text\non two lines',
   '\nText\n---\ntitle: not a property\n---\n',
   '\n‹- [ ] Find the letter\n  in the drawer\n\n  or the box\n›* [x] Post it\n',
   '\tFurther in.\n\n\n1. [x] Ask Sam\n‹2. [ ]  Find the  letter \n›Text\n',
@@ -52,6 +52,7 @@ const ADDED: Record<string, string> = {
   title: ' Call mum',
   why: '',
   step: ' Open it and look for two minutes.',
+  'pick-up': '',
   minutes: '',
   urgency: '',
   due: '',
@@ -74,6 +75,7 @@ const PROPERTY_CHANGES: Array<[string, string, Partial<Task>]> = [
   ['title', ' "New: words"', { title: 'New: words' }],
   ['why', ' New', { why: 'New' }],
   ['step', ' "Line one\\nline two"', { step: 'Line one\nline two' }],
+  ['pick-up', ' Page two.', { pickUp: 'Page two.' }],
   ['minutes', ' 30', { minutes: 30 }],
   ['urgency', ' 9', { urgency: 9 }],
   ['due', ' 2027-01-05', { due: '2027-01-05' }],

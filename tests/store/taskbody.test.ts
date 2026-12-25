@@ -19,7 +19,8 @@ const body = (...lines: string[]) => lines.join('\n');
 
 /** The body after a change to its task. */
 function after(existing: string, change: (task: Task) => Task): string {
-  return writeBody(existing, change(makeTask(readBody(existing))));
+  const { miniTasks } = readBody(existing);
+  return writeBody(existing, change(makeTask({ miniTasks })).miniTasks);
 }
 
 describe('writeBody', () => {
@@ -81,7 +82,7 @@ describe('writeBody', () => {
     it('leaves room for it to be put back, with its number', () => {
       const existing = body('1. [x] a', '2. [ ] b', '3. [ ] c');
       const without = after(existing, (task) => removeMiniTask(task, 1));
-      assert.equal(writeBody(without, readBody(existing)), existing);
+      assert.equal(writeBody(without, readBody(existing).miniTasks), existing);
     });
   });
 
@@ -137,43 +138,6 @@ describe('writeBody', () => {
     assert.equal(after(existing, (task) => moveMiniTask(task, 0, 1)), body('  text further in', 'Outro', '', '- [ ] b', '    - [ ] a'));
   });
 
-  describe('new free text', () => {
-    const say = (pickUp: string) => (task: Task) => ({ ...task, pickUp });
-
-    it('goes first, with the checkbox lines after a blank line, each as it was written', () => {
-      const existing = body('', 'Old words.', '* [-] a', 'More of them.', '\t1. [ ] b', '');
-      assert.equal(after(existing, say('New words.')), body('', 'New words.', '', '* [-] a', '\t1. [ ] b', ''));
-    });
-
-    it('goes above a list that stood alone', () => {
-      assert.equal(after('\n- [ ] a\n', say('New words.')), '\nNew words.\n\n- [ ] a\n');
-    });
-
-    it('is not new when only the space around it differs', () => {
-      assert.equal(after('  Old words.\n- [ ] a', say(' Old words.\n')), '  Old words.\n- [ ] a');
-    });
-
-    it('takes the place of the old when there are no mini tasks', () => {
-      assert.equal(after('\nOld words.\n', say('New words.\nOn two lines.')), '\nNew words.\nOn two lines.\n');
-    });
-
-    it('leaves only the list when it is cleared', () => {
-      assert.equal(after('Old words.\n\n- [ ] a\n', say('')), '- [ ] a\n');
-    });
-
-    it('can come with a change to the list', () => {
-      const change = (task: Task) => addMiniTasks(tickMiniTask({ ...task, pickUp: 'New words.' }, 0, true), ['b']);
-      assert.equal(after('Old words.\n\n+ [ ] a', change), 'New words.\n\n+ [x] a\n+ [ ] b');
-    });
-
-    it('that has a checkbox typed into it is written once, and not again at every save', () => {
-      const task = makeTask({ pickUp: '- [ ] Call Sam', miniTasks: [open('a')] });
-      const written = writeBody('- [ ] a', task);
-      assert.equal(written, '- [ ] Call Sam\n\n- [ ] a');
-      assert.equal(writeBody(written, task), written);
-    });
-  });
-
   it('writes nothing into a code block', () => {
     const existing = body('- [ ] a', '```', '- [ ] only code', '```');
     assert.equal(after(existing, (task) => addMiniTasks(task, ['b'])), body('- [ ] a', '- [ ] b', '```', '- [ ] only code', '```'));
@@ -189,6 +153,5 @@ describe('writeBody', () => {
     const existing = 'Intro\r\n\r\n- [ ] a\r\n- [ ] b\r\n';
     assert.equal(after(existing, (task) => tickMiniTask(task, 0, true)), 'Intro\r\n\r\n- [x] a\r\n- [ ] b\r\n');
     assert.equal(after(existing, (task) => addMiniTasks(task, ['c'])), 'Intro\r\n\r\n- [ ] a\r\n- [ ] b\r\n- [ ] c\r\n');
-    assert.equal(after(existing, (task) => ({ ...task, pickUp: 'New' })), 'New\r\n\r\n- [ ] a\r\n- [ ] b\r\n');
   });
 });

@@ -1,18 +1,19 @@
 /**
  * The body of a task note: its mini tasks as ordinary Markdown checkboxes, so they can be ticked in
- * Obsidian too, each with the remarks written under it; and everything else as the free text of
- * "where do I pick this up?".
- *
- * The body is the person's own page, so writing touches only the lines it must. What is written reads
- * back as given, but for a checkbox typed into the free text: in the note that is a mini task.
+ * Obsidian too, each with the remarks written under it. Everything else on the page is the person's,
+ * and writing touches only the lines it must.
  */
 
-import type { MiniTask, Task } from '../core/types.ts';
+import type { MiniTask } from '../core/types.ts';
 import { boxesIn, closedUp, freeLines, freeText, indentation, isBlank, joined, linesOf, placesTakenBy } from './bodylines.ts';
 import type { Box, Line } from './bodylines.ts';
 import { lineBreakOf } from './frontmatter.ts';
 
-type Body = Pick<Task, 'pickUp' | 'miniTasks'>;
+interface Body {
+  /** What it says besides the mini tasks and their remarks. */
+  text: string;
+  miniTasks: MiniTask[];
+}
 
 const BRACKETS = /\[.\]/u;
 /** What stands in front of a mini task when the note has none it can look like. */
@@ -24,7 +25,7 @@ export function readBody(body: string): Body {
   const lines = linesOf(body);
   const boxes = boxesIn(lines);
   const miniTasks = boxes.map(({ text, done, remarks }) => (remarks.length === 0 ? { text, done } : { text, done, remarks }));
-  return { pickUp: freeText(lines, boxes), miniTasks };
+  return { text: freeText(lines, boxes), miniTasks };
 }
 
 // --- Which mini task is which in the note -------------------------------------
@@ -174,14 +175,14 @@ function textThenList(lines: readonly Line[], text: readonly Line[], entries: re
 }
 
 /**
- * The body for this task, changed as little as possible. A line can come to mean something else
+ * The body with these mini tasks, changed as little as possible. A line can come to mean something else
  * without being touched, because under another mini task it is a remark on that one. So every way of
  * writing is read back, and the first that reads right is taken.
  */
-export function writeBody(existing: string, { pickUp, miniTasks }: Body): string {
+export function writeBody(existing: string, miniTasks: readonly MiniTask[]): string {
   const lines = linesOf(existing);
   const boxes = boxesIn(lines);
-  const text = pickUp.trim();
+  const text = freeText(lines, boxes);
   const readsRight = (written: readonly Line[]) => {
     const now = boxesIn(written);
     return freeText(written, now) === text && now.length === miniTasks.length && sameFromTheTop(miniTasks, now) === now.length;
@@ -191,7 +192,6 @@ export function writeBody(existing: string, { pickUp, miniTasks }: Body): string
   const entries = entriesFor(miniTasks, lines, boxes);
   // Remarks that come after a nested mini task are left there if they can be, or else gathered.
   const ways = [placesFurtherDown(entries), new Set<number>()].map((staying) => inPlace(lines, boxes, entries, staying));
-  const textLines = text === freeText(lines, boxes) ? freeLines(lines, boxes) : linesOf(text);
-  const written = ways.find(readsRight) ?? textThenList(lines, withoutOuterBlanks(textLines), entries);
+  const written = ways.find(readsRight) ?? textThenList(lines, withoutOuterBlanks(freeLines(lines, boxes)), entries);
   return joined(written, lineBreakOf(existing));
 }

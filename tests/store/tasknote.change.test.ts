@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { addMiniTasks, tickMiniTask } from '../../src/core/minitasks.ts';
 import type { Task } from '../../src/core/types.ts';
+import { CannotChange } from '../../src/store/store.ts';
 import { newNote, readTask, withTaskChanged } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 
@@ -13,12 +14,13 @@ const same = (task: Task) => task;
 const oldNote = (...lines: string[]) => `---\ntitle: Call mum\n${lines.map((line) => `${line}\n`).join('')}---\n`;
 
 describe('newNote', () => {
-  it('has every property, the empty ones too, and then the text and the list', () => {
+  it('has every property, the empty ones too, and then the list', () => {
     const task = makeTask({ title: 'Call: mum', pickUp: 'Page two.', miniTasks: [{ text: 'Find it', done: false }] });
     const properties = [
       'title: "Call: mum"',
       'why:',
       'step: Open the file.',
+      'pick-up: Page two.',
       'minutes: 25',
       'urgency:',
       'due:',
@@ -35,7 +37,7 @@ describe('newNote', () => {
       'last-started:',
       'source:',
     ];
-    assert.equal(newNote(task), `---\n${properties.join('\n')}\n---\n\nPage two.\n\n- [ ] Find it\n`);
+    assert.equal(newNote(task), `---\n${properties.join('\n')}\n---\n\n- [ ] Find it\n`);
     assert.deepEqual(readTask('task', newNote(task), TODAY), task);
   });
 
@@ -54,7 +56,7 @@ describe('withTaskChanged', () => {
   it('adds the properties that are missing the first time it changes a note, after those that are there', () => {
     const text = changed('---\ntags: [home]\ndue: 2026-12-24\n---\nText\n', (task) => ({ ...task, urgency: 8 }));
     const properties = text.slice(0, text.lastIndexOf('---')).split('\n').map((line) => line.split(':')[0]);
-    assert.deepEqual(properties.slice(1, 8), ['tags', 'due', 'title', 'why', 'step', 'minutes', 'urgency']);
+    assert.deepEqual(properties.slice(1, 8), ['tags', 'due', 'title', 'why', 'step', 'pick-up', 'minutes']);
     assert.equal(readTask('Call mum', text, TODAY).urgency, 8);
     assert.equal(changed(text, (task) => ({ ...task, urgency: 9 })), text.replace('urgency: 8', 'urgency: 9'));
   });
@@ -97,13 +99,36 @@ describe('withTaskChanged', () => {
     });
   });
 
-  it('puts the first words under the properties below a blank line, with the line breaks of the note', () => {
-    const add = (task: Task) => addMiniTasks({ ...task, pickUp: 'Page two.' }, ['Find it']);
+  it('puts the first mini task under the properties below a blank line, with the line breaks of the note', () => {
+    const add = (task: Task) => addMiniTasks(task, ['Find it']);
     const text = newNote(makeTask());
-    assert.equal(changed(text, add), `${text}\nPage two.\n\n- [ ] Find it\n`);
-    assert.equal(changed(text.trimEnd(), add), `${text}Page two.\n\n- [ ] Find it\n`);
+    assert.equal(changed(text, add), `${text}\n- [ ] Find it\n`);
+    assert.equal(changed(text.trimEnd(), add), `${text}- [ ] Find it\n`);
     const windows = text.replaceAll('\n', '\r\n');
-    assert.equal(changed(windows, add), `${windows}\r\nPage two.\r\n\r\n- [ ] Find it\r\n`);
+    assert.equal(changed(windows, add), `${windows}\r\n- [ ] Find it\r\n`);
+  });
+
+  it('keeps every word the person wrote on the page when the line from the win screen is saved', () => {
+    const page = '\n## Forms\n\nUse form B, not A.\n\n- [ ] Find it\n\nSam: 555 0134\n';
+    const text = newNote(makeTask()) + page;
+    assert.equal(changed(text, (task) => ({ ...task, pickUp: 'Page two.' })), text.replace('pick-up:', 'pick-up: Page two.'));
+  });
+
+  describe('for the line from the win screen, which was the body of the note once', () => {
+    it('takes a body of one line for it', () => {
+      assert.equal(readTask('Call mum', `${oldNote()}\nPage two.\n\n- [ ] Find it\n`, TODAY).pickUp, 'Page two.');
+    });
+
+    it('takes no longer text for it, and nothing once the note has the property', () => {
+      assert.equal(readTask('Call mum', `${oldNote()}\nUse form B.\nSam: 555 0134\n`, TODAY).pickUp, '');
+      assert.equal(readTask('Call mum', `${oldNote('pick-up:')}\nUse form B.\n`, TODAY).pickUp, '');
+    });
+
+    it('keeps it with the first change, which adds the property', () => {
+      const text = changed(`${oldNote()}\nPage two.\n`, (task) => ({ ...task, urgency: 8 }));
+      assert.equal(readTask('Call mum', text, TODAY).pickUp, 'Page two.');
+      assert.ok(text.endsWith('---\n\nPage two.\n'));
+    });
   });
 
   it('changes the text and leaves the properties, down to their spacing', () => {
@@ -112,6 +137,6 @@ describe('withTaskChanged', () => {
   });
 
   it('refuses a note whose properties cannot be changed safely', () => {
-    assert.throws(() => changed('---\n{ title: Call mum }\n---\n', (task) => ({ ...task, urgency: 8 })), /cannot change safely/);
+    assert.throws(() => changed('---\n{ title: Call mum }\n---\n', (task) => ({ ...task, urgency: 8 })), CannotChange);
   });
 });

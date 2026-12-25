@@ -89,7 +89,8 @@ describe('what happens in between', () => {
     await store.loadTasks();
     files.texts.set('tasks/Pay.md', files.texts.get('tasks/Pay.md')!.replace('due:', 'due: 2026-12-24').concat('\nAsk Sam first.\n'));
     const changed = await store.changeTask('Pay', (task) => ({ ...task, urgency: 8 }));
-    assert.deepEqual(changed, { ...pay, urgency: 8, due: '2026-12-24', pickUp: 'Ask Sam first.' });
+    assert.deepEqual(changed, { ...pay, urgency: 8, due: '2026-12-24' });
+    assert.match(files.texts.get('tasks/Pay.md')!, /\nAsk Sam first\.\n$/);
   });
 
   it('can be a move to the other shelf, and the change still finds the note', async () => {

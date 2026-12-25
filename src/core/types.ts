@@ -65,7 +65,7 @@ export interface Task {
   starts: number;
   /** The last day a start earned a reward, so one day rewards one start per task. */
   lastStarted: Day | null;
-  /** "Where do I pick this up?" Free text kept in the body of the note. */
+  /** "Where do you pick this up?": the line from the win screen. */
   pickUp: string;
   /** Vault path of the note this task was sent from, shown on the card as a way back. Null otherwise. */
   source: string | null;
