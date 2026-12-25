@@ -6,7 +6,22 @@ import type { AiProvider } from '../../src/ai/provider.ts';
 import type { Block } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { OPENED_TODAY, PACKING, QUICK, RenamesMeanwhile, STRONG_DAY, TOMORROW, URGENT, logged, noteOf, openSession, runIds, settle, writeInNote } from './sessions.ts';
+import {
+  OPENED_TODAY,
+  PACKING,
+  QUICK,
+  RenamesMeanwhile,
+  STRONG_DAY,
+  StubbornStore,
+  TOMORROW,
+  URGENT,
+  logged,
+  noteOf,
+  openSession,
+  runIds,
+  settle,
+  writeInNote,
+} from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const block = (taskId: string, time: string, day = TODAY, minutes = 30): Block => ({ day, time, minutes, taskId });
@@ -115,16 +130,34 @@ describe('a win screen the app may not come back to', () => {
     assert.equal((await noteOf(store, 'packing')).pickUp, 'The blue bag.');
   });
 
-  it('leaves a line that was written in the note meanwhile', async () => {
-    const { session, store } = await onWinScreen({ tasks: [QUICK] });
+  it('gives that line back also after another one could not be saved', async () => {
+    const store = new StubbornStore({ tasks: [{ ...QUICK, pickUp: 'Page one.' }], progress: OPENED_TODAY });
+    const { session } = await onWinScreen({ store });
     await session.noteAnswers(null, 'Page two.');
-    await writeInNote(store, 'quick', { pickUp: 'Page three.' });
-    await session.keep(null, '');
-    assert.equal((await noteOf(store, 'quick')).pickUp, 'Page three.');
+    store.refusing = true;
+    await session.noteAnswers(null, 'Page three.');
+    store.refusing = false;
+    await session.noteAnswers(null, '');
+    assert.equal((await noteOf(store, 'quick')).pickUp, 'Page one.');
   });
+
+  const meanwhile: [string, string, string][] = [
+    ['a line that was written in the note meanwhile when the typed one is taken out again', 'Page two.', 'Page three.'],
+    ['none when it was taken out of the note meanwhile and nothing is typed', '', ''],
+  ];
+  for (const [what, typed, inNote] of meanwhile) {
+    it(`leaves ${what}`, async () => {
+      const { session, store } = await onWinScreen({ tasks: [{ ...QUICK, pickUp: 'Page one.' }] });
+      await session.noteAnswers(null, typed);
+      await writeInNote(store, 'quick', { pickUp: inNote });
+      await session.keep(null, '');
+      assert.equal((await noteOf(store, 'quick')).pickUp, inNote);
+    });
+  }
 
   it('leaves a line that was kept at an earlier win when the task is finished without another', async () => {
     const { session, store } = await onWinScreen({ tasks: [QUICK] });
+    await session.noteAnswers(null, 'Page two.');
     await session.keep(null, 'Page two.');
     session.showCard('quick');
     await session.alreadyDone();

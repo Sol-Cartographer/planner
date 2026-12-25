@@ -390,7 +390,7 @@ describe('a note that was renamed', () => {
     const { session } = await openSession({ store });
     store.renameNext(session, 'quick', 'Quick call');
     const edit = { title: 'Call Ana', step: QUICK.step, due: '', minutes: QUICK.minutes, urgency: null };
-    assert.equal(await session.edit(QUICK, edit, true), true);
+    assert.equal(await session.edit(QUICK, edit, QUICK, true), true);
     assert.equal((await noteOf(store, 'Quick call')).title, 'Call Ana');
     assert.equal(session.card?.task.title, 'Quick');
   });

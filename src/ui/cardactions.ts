@@ -40,7 +40,7 @@ export abstract class CardActions extends TimerActions {
   finish(felt: number | null, pickUp: string): Promise<void> {
     return this.withCard(async (card) => {
       const { today, phase } = this.state;
-      const answered = this.answered(felt, pickUp);
+      const answered = this.withAnswers(felt, pickUp);
       const changed = await this.changeTask(card.task.id, (task) => finishTask(answered(task), today));
       if (!changed) return;
       const { id } = changed.after;
@@ -64,15 +64,9 @@ export abstract class CardActions extends TimerActions {
   /** From the win screen: more to do another time. */
   keep(felt: number | null, pickUp: string): Promise<void> {
     return this.withCard(async ({ task: { id } }) => {
-      const changed = await this.changeTask(id, this.answered(felt, pickUp));
+      const changed = await this.changeTask(id, this.withAnswers(felt, pickUp));
       if (changed) this.advance(changed.after.id, STATUS.kept);
     });
-  }
-
-  /** Puts what the win screen holds into the note and leaves the screen as it is, for when the app may not come back to it. */
-  async noteAnswers(felt: number | null, pickUp: string): Promise<void> {
-    if (!this.card || this.state.phase !== 'won') return;
-    await this.changeTask(this.card.task.id, this.answered(felt, pickUp), true);
   }
 
   /** Puts the task away until tomorrow. This is the one explicit "not now", so it is what counts towards dread. */

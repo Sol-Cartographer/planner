@@ -59,6 +59,16 @@ describe('what is typed in the pencil', () => {
     assert.deepEqual({ title, due, urgency }, { title: 'Ring Ana', due: '2026-12-31', urgency: 7 });
   });
 
+  it('leaves what somebody else has written since when the field is emptied again', async () => {
+    const { store, type, inNotes } = await openAt(PENCIL);
+    await type('Call Ana');
+    await pause();
+    await writeInNote(store, 'call', { title: 'Ring Ana' });
+    await type('');
+    await pause();
+    assert.equal(await inNotes(), 'Ring Ana');
+  });
+
   it('leaves the lengths to choose from as they were', async () => {
     const { store, screen, drawAgain } = await openAt(PENCIL);
     await screen.press('30 min');

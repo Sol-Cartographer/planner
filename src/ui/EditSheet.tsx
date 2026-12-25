@@ -34,7 +34,7 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
   const wanted = useMemo(() => editTask(opened, opened, edit), [edit]);
   const { saveNow } = useSaving(session, opened, wanted, async (from, to, isTyping) => {
     // Under the name it has now, because another note can have the one it was opened with.
-    const isSaved = await session.edit({ ...from, id }, fieldsOf(to), isTyping);
+    const isSaved = await session.edit({ ...from, id }, edit, opened, isTyping);
     if (!isSaved && !isTyping) unsaved.set(id, changedFields(from, fieldsOf(to)));
     return isSaved;
   });

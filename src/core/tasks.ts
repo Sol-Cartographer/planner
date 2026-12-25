@@ -140,10 +140,18 @@ export function rateFelt(task: Task, value: number): Task {
   return { ...task, felt: cleanRating(value) };
 }
 
-/** The task with what the win screen asked. A feeling not given and a blank line leave what was there `before`. */
-export function withWinAnswers(task: Task, felt: number | null, pickUp: string, before = task.pickUp): Task {
+/**
+ * What a line of the note says after something was `typed` for it. Taken out again, that gives way to what the line said
+ * `before`, unless somebody else has written there since it was `saved` last.
+ */
+function typedOver(line: string, typed: string, saved: string, before: string): string {
+  return typed.trim() || (line === saved ? before : line);
+}
+
+/** The task with what the win screen asked. A feeling not given leaves what the note says. */
+export function withWinAnswers(task: Task, felt: number | null, pickUp: string, saved: string, before: string): Task {
   const rated = felt === null ? task : rateFelt(task, felt);
-  return { ...rated, pickUp: pickUp.trim() || before };
+  return { ...rated, pickUp: typedOver(task.pickUp, pickUp, saved, before) };
 }
 
 /** What the edit sheet hands back. Blank text keeps what was there; null means nobody has said. */
@@ -157,13 +165,14 @@ export interface TaskEdit {
 }
 
 /**
- * The task with only the fields the person changed on the sheet, going by the task it showed them, so
- * that a field left alone keeps what the note says by now. The very same task when they changed none.
+ * The task with only the fields the person changed on the sheet, going by the task it showed them or saved last, so
+ * that a field left alone keeps what the note says by now. A blank title or step is as the sheet `opened` with it.
+ * The very same task when they changed none.
  */
-export function editTask(task: Task, shown: Task, edit: TaskEdit): Task {
+export function editTask(task: Task, shown: Task, edit: TaskEdit, opened = shown): Task {
   const wanted = {
-    title: edit.title.trim() || shown.title,
-    step: edit.step.trim() || shown.step,
+    title: typedOver(task.title, edit.title, shown.title, opened.title),
+    step: typedOver(task.step, edit.step, shown.step, opened.step),
     due: edit.due.trim() === '' ? null : (parseDay(edit.due) ?? shown.due),
     minutes: cleanMinutes(edit.minutes),
     urgency: cleanRating(edit.urgency),

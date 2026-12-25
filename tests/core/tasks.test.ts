@@ -280,14 +280,14 @@ describe('undoPutOff', () => {
 
 describe('withWinAnswers', () => {
   it('takes the feeling and the line for next time', () => {
-    const answered = withWinAnswers(makeTask(), 4, ' Page two. ');
+    const answered = withWinAnswers(makeTask(), 4, ' Page two. ', '', '');
     assert.equal(answered.felt, 4);
     assert.equal(answered.pickUp, 'Page two.');
   });
 
   it('keeps what the note says where nothing was answered', () => {
     const task = makeTask({ felt: 6, pickUp: 'Page one.' });
-    assert.deepEqual(withWinAnswers(task, null, '  '), task);
+    assert.deepEqual(withWinAnswers(task, null, '  ', 'Page one.', 'Page one.'), task);
   });
 });
 
@@ -321,6 +321,15 @@ describe('editTask', () => {
 
   it('keeps the title, the step and the date when they come back blank or unreadable', () => {
     assert.equal(editTask(shown, shown, sheet({ title: ' ', step: '', due: '2026-02-30' })), shown);
+  });
+
+  describe('with a title that was saved while it was typed, and is taken out again', () => {
+    const saved = { ...shown, title: 'Send the taxes' };
+    const titleOver = (title: string) => editTask({ ...shown, title }, saved, sheet({ title: '' }), shown).title;
+
+    it('goes back to the one from before', () => assert.equal(titleOver('Send the taxes'), 'Tax upload'));
+
+    it('leaves one that somebody else has written since', () => assert.equal(titleOver('Ask Ana'), 'Ask Ana'));
   });
 
   it('leaves every field the person did not touch as the note has it by now', () => {
