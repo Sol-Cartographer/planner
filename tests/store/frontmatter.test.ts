@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { readNote, withBody, withFields } from '../../src/store/frontmatter.ts';
+import { CannotChange } from '../../src/store/store.ts';
 import type { Fields } from '../../src/store/frontmatter.ts';
 
 /** A note with these lines as its properties, and a text under them. */
@@ -127,7 +128,7 @@ describe('withFields', () => {
 
   it('refuses a block it cannot change one value at a time', () => {
     const blocks = ['{ title: Call mum }', 'title: x\n...', '? due\ntitle: x', 'due: &day 2026-12-24\nother: *day'];
-    for (const block of blocks) assert.throws(() => withFields(note(block), soon), /cannot change safely/, block);
+    for (const block of blocks) assert.throws(() => withFields(note(block), soon), CannotChange, block);
   });
 });
 

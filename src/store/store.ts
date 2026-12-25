@@ -2,6 +2,9 @@ import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
 import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core/types.ts';
 
+/** Thrown for a note whose properties are written so that none of them can be changed by itself, such as `{ title: Call mum }`. */
+export class CannotChange extends Error {}
+
 /**
  * Where Focus keeps its data.
  *

@@ -1,6 +1,8 @@
 import { isMap, parseDocument, stringify } from 'yaml';
 import type { Document, Pair, ParsedNode } from 'yaml';
 
+import { CannotChange } from './store.ts';
+
 /**
  * The properties at the top of a note, read and changed as text. A change rewrites the value it is
  * about and nothing else, because the rest of the block is the person's, down to its spacing.
@@ -121,15 +123,14 @@ export function readNote(text: string): { fields: Fields; body: string } {
 
 /**
  * The note with these properties changed. Those it does not have yet go at the end of the block, and
- * a note without a block gets one. Throws when the block is written in a way that cannot be changed
- * one value at a time, such as `{ title: Call mum }`.
+ * a note without a block gets one. Throws `CannotChange` when that cannot be done safely.
  */
 export function withFields(text: string, changes: Fields): string {
   const { mark, opening, block, closing, body } = partsOf(text);
   const lineBreak = lineBreakOf(block || text);
   const fence = `---${lineBreak}`;
   const changed = withChanges(block, changes, lineBreak);
-  if (!isSound(block, changed, changes)) throw new Error('The properties of this note are written in a way Focus cannot change safely.');
+  if (!isSound(block, changed, changes)) throw new CannotChange('Its properties cannot be changed one at a time.');
   return mark + (opening || fence) + changed + (closing || fence) + body;
 }
 
