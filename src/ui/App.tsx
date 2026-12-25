@@ -14,6 +14,7 @@ import type { CalmModel } from './calm/model.ts';
 import { appearance } from './appearance.ts';
 import { BlockSheet } from './BlockSheet.tsx';
 import { Day } from './Day.tsx';
+import { DoneTodaySheet } from './DoneToday.tsx';
 import { EditSheet } from './EditSheet.tsx';
 import { Full } from './Full.tsx';
 import { goToPutAway } from './FullLists.tsx';
@@ -94,6 +95,7 @@ export function App({ session, hardStop, page, children }: AppProps) {
       {state.sheet === 'plan' && subject && <PlanSheet key={key} task={subject} session={session} hardStop={hardStop} />}
       {state.sheet === 'gap' && state.gap && <GapSheet gap={state.gap} session={session} />}
       {state.sheet === 'block' && state.blockOpen && <BlockSheet block={state.blockOpen} session={session} />}
+      {state.sheet === 'done' && <DoneTodaySheet session={session} />}
       <UndoLine session={session} />
 
       {state.sheet === 'look' && <LookSheet session={session} look={state.look} />}

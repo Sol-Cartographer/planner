@@ -4,7 +4,8 @@ import { describe, it } from 'node:test';
 import type { Shelf } from '../../src/core/tidy.ts';
 import type { Block, Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
-import { TODAY } from '../helpers.ts';
+import type { FocusSession } from '../../src/ui/session.ts';
+import { TODAY, makeTask } from '../helpers.ts';
 import {
   OPENED_TODAY,
   PLANTS,
@@ -141,5 +142,77 @@ describe('taking a finish back', () => {
     assert.equal(session.getState().canUndo, false);
     await session.takeBack();
     assert.equal((await noteOf(store, 'quick')).done, TODAY);
+  });
+});
+
+describe('what was finished today', () => {
+  const PILLS = makeTask({ id: 'pills', title: 'Take the pills', comesBack: 'every day', lastDone: `${TODAY}T08:14:00`, reviewOn: TOMORROW });
+  const said = (session: FocusSession) => session.doneToday.map(({ time, task }) => `${time} ${task.title}`);
+
+  it('can be looked up, with the time, unless that is switched off', async () => {
+    const { session } = await openSession({ tasks: [QUICK, PILLS] });
+    await session.alreadyDone();
+    assert.deepEqual(said(session), ['08:14 Take the pills', '12:00 Quick']);
+    const { look } = session.getState();
+    session.setLook({ ...look, parts: { ...look.parts, done: false } });
+    assert.deepEqual(said(session), []);
+  });
+
+  it('can be opened again: its note goes back, and its card is up in place of the one that was finished', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK, URGENT] });
+    await session.alreadyDone();
+    session.openSheet('done');
+    await session.openAgain('quick');
+    assert.deepEqual(await noteOf(store, 'quick'), QUICK);
+    assert.deepEqual((await store.loadShelves()).archive, []);
+    assert.deepEqual([session.card?.task.id, runIds(session)], ['quick', ['quick', 'urgent']]);
+    assert.deepEqual([session.getState().sheet, session.getState().status, said(session)], [null, 'Next up', []]);
+    assert.equal(logged(store).at(-1), 'took back that “Quick” was finished');
+  });
+
+  it('is opened again only once when that is pressed twice', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK] });
+    await session.alreadyDone();
+    await Promise.all([session.openAgain('quick'), session.openAgain('quick')]);
+    assert.equal(logged(store).filter((line) => line.startsWith('took back')).length, 1);
+  });
+
+  it('can be opened again while its note is still on its way to the archive, and stays out of it', async () => {
+    const store = new SlowMove({ tasks: [QUICK, URGENT], progress: OPENED_TODAY });
+    const { session } = await openSession({ store });
+    void session.alreadyDone();
+    await settle();
+    const opening = session.openAgain('quick');
+    await store.goOn();
+    await opening;
+    assert.deepEqual([(await noteOf(store, 'quick')).done, (await store.loadShelves()).archive], [null, []]);
+    assert.equal(session.card?.task.id, 'quick');
+  });
+
+  it('is simply here today when it comes back, and its next finish passes no date over', async () => {
+    const { session, store } = await openSession({ tasks: [RENT] });
+    await session.alreadyDone();
+    await session.openAgain('rent');
+    const { due, reviewOn, lastDone } = await noteOf(store, 'rent');
+    assert.deepEqual({ due, reviewOn, lastDone }, { due: TODAY, reviewOn: null, lastDone: null });
+    await session.alreadyDone();
+    assert.equal((await noteOf(store, 'rent')).due, '2027-01-15');
+    assert.equal(session.getState().progress.timber, 2);
+  });
+
+  it('comes after the card that is being worked, and stops no timer', async () => {
+    const { session } = await openSession({ tasks: [QUICK, URGENT] });
+    await session.alreadyDone();
+    session.start();
+    await session.openAgain('quick');
+    assert.deepEqual([session.getState().phase, session.card?.task.id], ['running', 'urgent']);
+    assert.deepEqual(runIds(session), ['urgent', 'quick']);
+  });
+
+  it('can be opened again when it was done before Focus was opened', async () => {
+    const { session } = await openSession({ tasks: [PILLS, { ...QUICK, done: TODAY }], archived: ['quick'] });
+    await session.openAgain('pills');
+    await session.openAgain('quick');
+    assert.deepEqual([session.card?.task.id, runIds(session)], ['quick', ['quick', 'pills']]);
   });
 });

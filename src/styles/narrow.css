@@ -21,6 +21,8 @@
     .day__finished,
     .day__start,
     .full__time-row,
+    .focus-done__line,
+    .focus-foot,
     .brace__status,
     .brace__line,
     .sill__label {
@@ -31,6 +33,7 @@
     .day__name,
     .full__time + span,
     .folio__time + span,
+    .focus-done__what,
     .brace__line > .brace__what,
     .brace__line > .brace__open {
       flex: 1 1 84px;
@@ -39,7 +42,7 @@
 
     .full__kind,
     .sill__clock,
-    .focus-foot > .focus-link:last-child {
+    .focus-foot > .focus-link {
       flex: none;
     }
 

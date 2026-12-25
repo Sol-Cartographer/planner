@@ -89,7 +89,7 @@ is finished only for that time (`src/core/finishing.ts`): `done` stays empty, `r
 stays under `tasks/`.
 
 - **Who reads the archive, and why.** `loadTasks` reads both folders, so `state.tasks` holds
-  finished tasks too. Full's "How it really felt" needs them (it compares the two ratings of
+  finished tasks too. "Done today" needs them, and Full's "How it really felt" (it compares the two ratings of
   finished tasks); a new task's name must not repeat an archived one, or the ids would clash;
   "Open the note" on a card finished today must find it; and opening looks for a note whose `done`
   was cleared, to put it back. Ranking, the run and the put-away and waiting lists use open tasks

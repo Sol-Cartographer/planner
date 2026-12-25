@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { addDays, addMonths, dayOf, daysBetween, minuteAt, parseDay, shortDate, toDay, toMoment, whenWords } from '../../src/core/dates.ts';
+import { addDays, addMonths, clockTimeOf, dayOf, daysBetween, minuteAt, parseDay, shortDate, toDay, toMoment, whenWords } from '../../src/core/dates.ts';
 import type { Day } from '../../src/core/types.ts';
 
 // A zone with daylight saving, so the tests below cross real clock changes
@@ -143,8 +143,9 @@ describe('a moment', () => {
     assert.equal(toMoment(new Date(2026, 11, 5, 23, 9, 7)), '2026-12-05T23:09:07');
   });
 
-  it('has a day, with a time or without one', () => {
-    assert.deepEqual([dayOf('2026-12-05T23:09:07'), dayOf('2026-12-05')], ['2026-12-05', '2026-12-05']);
+  it('has a day, and a time unless it is only a day', () => {
+    assert.deepEqual([dayOf('2026-12-05T23:09:07'), clockTimeOf('2026-12-05T23:09:07')], ['2026-12-05', '23:09']);
+    assert.deepEqual([dayOf('2026-12-05'), clockTimeOf('2026-12-05')], ['2026-12-05', '']);
   });
 });
 

@@ -35,9 +35,11 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   still waiting, not done.
 - **Undo is offered only while the line that announced "Not today" or a finish is still on screen.** Once the
   status or the run has changed, an Undo would undo something else.
-- **A finish can be taken back** (replaces "there is no Undo for finishing"). Whoever has no Obsidian had no way back at
-  all from a press by mistake. What was paid stays paid, and a task pays for being finished once a day, so that Undo is
-  no mill.
+- **A finish can be taken back** (replaces "there is no Undo for finishing"): by Undo at once, and by "Open again"
+  under "Done today" for the rest of the day. Whoever has no Obsidian had no way back at all from a press by mistake.
+  What was paid stays paid, and a task pays for being finished once a day, so that neither is a mill.
+- **"Done today" is for "Did I do that already?"** So it says the time and the title. A count or a praise would make a
+  score of it.
 - **A task that comes back is one card, however long it was left.** Nothing says that it was missed, or how often. When
   it was done last stands in the pencil and never on the card.
 - **Without a date the next time counts from the day it was done, and with one the date moves on.** Plants need water a

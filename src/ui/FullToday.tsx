@@ -3,6 +3,7 @@ import { isDoneOn } from '../core/rank.ts';
 import type { RunCard } from '../core/types.ts';
 import { AddAppointment } from './AddAppointment.tsx';
 import { isOnlyALook, namedHardStop } from './calm/model.ts';
+import { DoneTodayList } from './DoneToday.tsx';
 import { minutesText, progressText } from './format.ts';
 import { Module, Title } from './fullparts.tsx';
 import { onTheClock } from './ontheclock.ts';
@@ -11,12 +12,17 @@ import type { FocusSession, SessionState } from './session.ts';
 
 const ROLE_LABEL: Record<RunCard['role'], string> = { warmUp: 'Warm-up', main: 'Main', bonus: 'Bonus' };
 
-/** What today holds: the run, and everything with a time. */
+/** What today holds: the run, everything with a time, and what is done. */
 export function FullToday({ state, session, hardStop }: { state: SessionState; session: FocusSession; hardStop: string }) {
   return (
     <div class="full__today">
       <RunModule state={state} session={session} />
       <ClockModule state={state} session={session} hardStop={hardStop} />
+      {session.doneToday.length > 0 && (
+        <Module title="Done today">
+          <DoneTodayList session={session} />
+        </Module>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { islandInWords, islandNumber, stars, structures } from '../../core/island.ts';
 import type { Progress, Structure } from '../../core/types.ts';
+import { DoneTodayLink } from '../DoneToday.tsx';
 import { rewardMarks } from '../format.ts';
 import { FarIsland } from '../scenes.tsx';
 import type { CalmModel } from './model.ts';
@@ -75,14 +76,15 @@ export function SillShore({ model }: { model: CalmModel }) {
         </div>
       )}
 
-      {hasPutAway && (
-        <div class="sill__foot">
-          <button type="button" class="focus-link sill__away-toggle" aria-expanded={open} aria-controls={DRAWER_ID} onClick={() => setOpen(!open)}>
+      <div class="sill__foot">
+        {hasPutAway && (
+          <button type="button" class="focus-link" aria-expanded={open} aria-controls={DRAWER_ID} onClick={() => setOpen(!open)}>
             <span>Put away</span>
             <Chevron />
           </button>
-        </div>
-      )}
+        )}
+        <DoneTodayLink session={model.session} />
+      </div>
 
       {open && hasPutAway && (
         <div id={DRAWER_ID} ref={drawer} class="sill__drawer">

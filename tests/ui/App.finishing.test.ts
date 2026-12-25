@@ -4,16 +4,18 @@ import { describe, it } from 'node:test';
 import type { Task } from '../../src/core/types.ts';
 import type { LayoutId } from '../../src/settings.ts';
 import { LAYOUTS } from '../../src/ui/layouts.ts';
-import { TODAY } from '../helpers.ts';
+import { TODAY, makeTask } from '../helpers.ts';
 import { drawFocus } from './drawn.ts';
-import { QUICK, URGENT, noteOf, openSession } from './sessions.ts';
+import { QUICK, TOMORROW, URGENT, noteOf, openSession, settle } from './sessions.ts';
 
 async function openFocus(tasks: Task[], layout: LayoutId = 'instrument') {
-  const { session, store } = await openSession({ tasks, layout });
+  const { session, store, clock } = await openSession({ tasks, layout });
   const screen = await drawFocus(session);
   const text = () => screen.page().body.textContent;
-  return { session, store, screen, text };
+  return { session, store, clock, screen, text };
 }
+
+const PILLS = makeTask({ id: 'pills', title: 'Take the pills', comesBack: 'every day', lastDone: `${TODAY}T08:14:00`, reviewOn: TOMORROW });
 
 describe('how often a task comes back', () => {
   it('is chosen in the pencil, saved in its note and said on its card', async () => {
@@ -58,6 +60,50 @@ it('a finish leaves what is typed in the pencil at that moment, and the pencil l
   await screen.press('Done');
   const { title, due, lastDone } = await noteOf(store, 'quick');
   assert.deepEqual({ title, due, lastDone }, { title: 'Call Ana', due: '2027-01-15', lastDone: `${TODAY}T12:00:00` });
+});
+
+describe('“Done today”', () => {
+  for (const { id, name } of LAYOUTS) {
+    it(`is in ${name} as soon as there is something, says when, and opens it again`, async () => {
+      const { session, screen, text } = await openFocus([QUICK, PILLS], id);
+      await screen.press('Done today');
+      assert.match(text(), /08:14Take the pills/);
+      await screen.press('Open again: “Take the pills”');
+      assert.deepEqual([session.getState().sheet, session.card?.task.id], [null, 'pills']);
+    });
+  }
+
+  for (const mode of ['day', 'full'] as const) {
+    it(`is on the ${mode} screen as well, and leads from there to the card`, async () => {
+      const { session, screen } = await openFocus([QUICK, PILLS]);
+      session.setMode(mode);
+      await settle();
+      if (mode === 'day') await screen.press('Done today');
+      await screen.press('Open again: “Take the pills”');
+      assert.deepEqual([session.getState().mode, session.card?.task.id], ['calm', 'pills']);
+    });
+  }
+
+  it('says that there is nothing yet when it was left open overnight', async () => {
+    const { session, clock, screen, text } = await openFocus([PILLS]);
+    await screen.press('Done today');
+    clock.advance(24 * 60 * 60);
+    await session.beat();
+    await settle();
+    assert.match(text(), /Nothing yet\./);
+  });
+
+  it('is nowhere while nothing is done, or when it is switched off', async () => {
+    const { session, text } = await openFocus([QUICK]);
+    assert.doesNotMatch(text(), /Done today/);
+    await session.alreadyDone();
+    await settle();
+    assert.match(text(), /Done today/);
+    const { look } = session.getState();
+    session.setLook({ ...look, parts: { ...look.parts, done: false } });
+    await settle();
+    assert.doesNotMatch(text(), /Done today/);
+  });
 });
 
 it('a dreaded card says how it was the last time where it asks how bad it will be', async () => {

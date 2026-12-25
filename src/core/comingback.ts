@@ -41,7 +41,7 @@ export function howOften(text: string): string | null {
   return count === 1 ? `every ${unit}` : `every ${count} ${unit}s`;
 }
 
-/** The day so many times later. */
+/** The day so many times later, or earlier. */
 function moved(day: Day, { count, unit }: Rhythm, times: number): Day {
   switch (unit) {
     case 'day':
@@ -77,4 +77,10 @@ export function nextTime(task: Task, today: Day): { due: Day | null; reviewOn: D
   const inTime = addDays(due, -daysOfWork(workMinutes(task)));
   const tomorrow = addDays(today, 1);
   return { due, reviewOn: inTime > tomorrow ? inTime : tomorrow };
+}
+
+/** The date one step back, where the last finish took it from. */
+export function dateBefore(task: Task): Day | null {
+  const rhythm = task.comesBack === null ? null : rhythmIn(task.comesBack);
+  return rhythm === null || task.due === null ? task.due : moved(task.due, rhythm, -1);
 }

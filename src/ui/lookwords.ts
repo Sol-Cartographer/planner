@@ -18,6 +18,7 @@ export const PARTS: ReadonlyArray<{ id: keyof PartsLook; name: string; note: str
   { id: 'day', name: 'The day plan', note: 'The Day screen, and setting a time for a task.' },
   { id: 'energy', name: 'Energy', note: 'Low, normal or strong, and how many cards that makes today.' },
   { id: 'island', name: 'The island', note: 'Timber, stone and what they build.' },
+  { id: 'done', name: 'Done today', note: 'What you finished today, and when.' },
 ];
 
 export function matchName(around: Surroundings): string {

@@ -46,6 +46,7 @@ export interface PartsLook {
   day: boolean;
   energy: boolean;
   island: boolean;
+  done: boolean;
 }
 
 /**
@@ -86,7 +87,7 @@ type SavedLook = Partial<Look> & { quietClock?: boolean };
 type SavedSettings = Partial<Omit<Settings, 'look' | 'tidy'>> & { look?: SavedLook; tidy?: Partial<TidyConsent> };
 
 const DEFAULT_CLOCK: ClockLook = { minutes: true, seconds: true, line: true };
-const EVERY_PART: PartsLook = { urgency: true, minis: true, length: true, day: true, energy: true, island: true };
+const EVERY_PART: PartsLook = { urgency: true, minis: true, length: true, day: true, energy: true, island: true, done: true };
 const DEFAULT_LOOK: Look = {
   layout: 'instrument',
   theme: 'graphite',

@@ -5,9 +5,10 @@
  * it is put away until the next time, when it is as new.
  */
 
-import { nextTime } from './comingback.ts';
+import { dateBefore, nextTime } from './comingback.ts';
+import { clockTimeOf } from './dates.ts';
 import { findMiniTask, tickMiniTask } from './minitasks.ts';
-import { isAvailable, isOpen } from './rank.ts';
+import { isAvailable, isFinishedSince, isOpen } from './rank.ts';
 import type { Day, Moment, Task } from './types.ts';
 
 /** What is known when a card is finished. */
@@ -56,4 +57,29 @@ export function undoChange(task: Task, before: Task, after: Task): Task {
     const place = lostItsTick ? findMiniTask(now, text, index) : null;
     return place === null ? now : tickMiniTask(now, place, true);
   }, undone);
+}
+
+/**
+ * A task that was finished today, open again and here. A date that moved on goes back a step, or the next finish would
+ * pass one over. The very same task when it was opened again elsewhere.
+ */
+export function openAgain(task: Task, today: Day): Task {
+  if (!isFinishedSince(task, today)) return task;
+  return { ...task, done: null, lastDone: null, reviewOn: null, due: isOpen(task) ? dateBefore(task) : task.due };
+}
+
+/** Something that was finished today. */
+export interface DoneLine {
+  task: Task;
+  /** `HH:MM`, or empty when nobody wrote it down. */
+  time: string;
+}
+
+/** What was finished today, in the order it was done, and what has no time after that. */
+export function doneToday(tasks: readonly Task[], today: Day): DoneLine[] {
+  const timeIn = ({ lastDone }: Task) => (lastDone !== null && lastDone >= today ? clockTimeOf(lastDone) : '');
+  const lines = tasks.filter((task) => isFinishedSince(task, today)).map((task) => ({ task, time: timeIn(task) }));
+  // By the moment and not by the time, because 00:30 comes last for somebody who is still at work past midnight.
+  const timed = lines.filter(({ time }) => time !== '').sort((a, b) => (a.task.lastDone ?? '').localeCompare(b.task.lastDone ?? ''));
+  return [...timed, ...lines.filter(({ time }) => time === '')];
 }

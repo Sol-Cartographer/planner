@@ -59,6 +59,11 @@ export function dayOf(moment: Moment): Day {
   return moment.slice(0, 'YYYY-MM-DD'.length);
 }
 
+/** The time of a moment as `HH:MM`, or empty when it is only a day. */
+export function clockTimeOf(moment: Moment): string {
+  return moment.slice('YYYY-MM-DDT'.length, 'YYYY-MM-DDTHH:MM'.length);
+}
+
 /** The minute of the day at a moment, by the clock on the wall. */
 export function minuteAt(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();

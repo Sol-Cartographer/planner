@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { howOften, nextTime } from '../../src/core/comingback.ts';
+import { dateBefore, howOften, nextTime } from '../../src/core/comingback.ts';
 import { addDays, addMonths } from '../../src/core/dates.ts';
 import type { Day, Task } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -83,5 +83,19 @@ describe('nextTime', () => {
         assert.equal(nextTime(task, TODAY)?.due, row.find((day) => day > TODAY), `${begin}, ${task.comesBack}`);
       }
     });
+  });
+});
+
+describe('dateBefore', () => {
+  it('is a step back, from where the next finish leads to the same date', () => {
+    const task = makeTask({ comesBack: 'every month', due: '2027-01-10' });
+    const before = dateBefore(task);
+    assert.equal(before, '2026-12-10');
+    assert.equal(nextTime({ ...task, due: before }, TODAY)?.due, '2027-01-10');
+  });
+
+  it('is the date itself for a task that is done once, and none where there is none', () => {
+    assert.equal(dateBefore(makeTask({ due: '2027-01-10' })), '2027-01-10');
+    assert.equal(dateBefore(makeTask({ comesBack: 'every day' })), null);
   });
 });

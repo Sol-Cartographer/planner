@@ -94,10 +94,12 @@
   /* The last rule of the page, with one link on each edge like the masthead. */
   .folio .focus-foot {
     justify-content: space-between;
+    column-gap: 12px;
     border-top: 1px solid var(--rule);
   }
 
-  .folio .focus-foot > .focus-link:first-child {
+  /* On the page's edge, also where a link begins a second line. */
+  .folio .focus-foot > .focus-link {
     margin-left: -6px;
   }
 

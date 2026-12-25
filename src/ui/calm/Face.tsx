@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 
 import type { RunCard } from '../../core/types.ts';
+import { DoneTodayLink } from '../DoneToday.tsx';
 import { ExpectedScale, Pencil } from '../parts.tsx';
 import type { AskedView } from './keys.ts';
 import { Anchor, AskedStep, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
@@ -134,16 +135,18 @@ function Status({ model }: { model: CalmModel }) {
 
 /** The quiet end of a design's page. `children` are links of its own. */
 export function Footer({ model, children }: { model: CalmModel; children?: ComponentChildren }) {
+  const { session, hasPutAway } = model;
   return (
     <>
       <Anchor model={model} />
-      {(model.hasPutAway || children) && (
+      {(hasPutAway || session.doneToday.length > 0 || children) && (
         <p class="focus-foot">
-          {model.hasPutAway && (
-            <button type="button" class="focus-link" onClick={() => model.session.showPutAway()}>
+          {hasPutAway && (
+            <button type="button" class="focus-link" onClick={() => session.showPutAway()}>
               Put away · see all
             </button>
           )}
+          <DoneTodayLink session={session} />
           {children}
         </p>
       )}

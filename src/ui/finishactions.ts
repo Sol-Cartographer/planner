@@ -1,9 +1,9 @@
-/** Finishing the card on screen, for good or until it comes back, and taking that back. */
+/** Finishing the card on screen, for good or until it comes back, and opening again what was finished today. */
 
 import { toMoment } from '../core/dates.ts';
-import { finishTask, undoChange, wasFinishedElsewhere } from '../core/finishing.ts';
-import type { Finish } from '../core/finishing.ts';
-import { isOpen } from '../core/rank.ts';
+import { doneToday, finishTask, openAgain, undoChange, wasFinishedElsewhere } from '../core/finishing.ts';
+import type { DoneLine, Finish } from '../core/finishing.ts';
+import { isFinishedSince, isOpen } from '../core/rank.ts';
 import { applyReward, rewardForFinish } from '../core/rewards.ts';
 import type { Block, Day, Task } from '../core/types.ts';
 import { CardActions } from './cardactions.ts';
@@ -13,6 +13,14 @@ import { STATUS } from './sessionstate.ts';
 export abstract class FinishActions extends CardActions {
   /** The finishes that were paid here, by day and task, because a note forgets one that is taken back. */
   private readonly paid = new Set<string>();
+  /** What is left to do after each finish, one after the other. It gives the blocks that were freed after the last. */
+  private clearing: Promise<Block[]> = Promise.resolve([]);
+
+  /** What was finished today; nothing when that is switched off. */
+  get doneToday(): DoneLine[] {
+    const { look, tasks, today } = this.state;
+    return look.parts.done ? doneToday(tasks, today) : [];
+  }
 
   /** The task on screen is finished: for good, or for this time when it comes back. */
   finish(felt: number | null, pickUp: string): Promise<void> {
@@ -33,7 +41,8 @@ export abstract class FinishActions extends CardActions {
       const place = this.state.position;
       const wasOnScreen = this.card?.task.id === after.id;
       this.advance(after.id, finishedLine(after, today));
-      const cleared = this.clearAway(after);
+      const cleared = this.clearing.then(() => this.clearAway(after));
+      this.clearing = cleared;
       if (isOurs && wasOnScreen) {
         const open = answered(before);
         this.wayBack = { card: { ...card, task: open }, place, putBack: () => this.unfinish(open, after, cleared) };
@@ -46,6 +55,22 @@ export abstract class FinishActions extends CardActions {
   /** Finished some other way, with no timer and no win screen. It earns the same. */
   alreadyDone(): Promise<void> {
     return this.finish(null, '');
+  }
+
+  /** Opens a task again that was finished today, and shows its card. */
+  async openAgain(id: string): Promise<void> {
+    const { today } = this.state;
+    // Its note may still be on its way to the archive.
+    await this.clearing;
+    const changed = await this.changeTask(id, (task) => openAgain(task, today));
+    if (!changed) return;
+    const { before, after } = changed;
+    // A second press finds it open already.
+    if (isFinishedSince(before, today)) this.logTakenBack(after);
+    this.takeFinishedCardOut(after.id);
+    this.joinRun(after);
+    this.showCard(after.id);
+    await this.store.moveTask(after.id, 'tasks');
   }
 
   /** Pays for a finish, once a day for each task. False when that could not be saved. */
@@ -71,10 +96,21 @@ export abstract class FinishActions extends CardActions {
     const freed = await cleared;
     const changed = await this.changeTask(after.id, (task) => undoChange(task, before, after));
     if (!changed) return false;
-    this.log(`took back that “${changed.after.title}” was finished`);
+    this.logTakenBack(changed.after);
     await this.store.moveTask(changed.after.id, 'tasks');
     await this.day.giveBack(freed);
     return true;
+  }
+
+  private logTakenBack({ title }: Task): void {
+    this.log(`took back that “${title}” was finished`);
+  }
+
+  /** The card a task was finished on leaves the run, where it would go on to say so. */
+  private takeFinishedCardOut(id: string): void {
+    const { run, position } = this.state;
+    const left = run.filter((card, index) => index >= position || card.task.id !== id);
+    this.set({ run: left, position: position - (run.length - left.length) });
   }
 }
 

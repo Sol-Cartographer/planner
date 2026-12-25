@@ -1,4 +1,4 @@
-/** The keys of the card as commands, so that each can have a hotkey. */
+/** The keys of the card and of its page as commands, so that each can have a hotkey. */
 
 import type { FocusSession } from '../ui/session.ts';
 
@@ -47,4 +47,5 @@ export const CARD_COMMANDS: readonly CardCommand[] = [
     can: (session) => (isWaiting(session) || isRunning(session)) && session.getState().look.parts.minis,
     run: (session) => session.card && session.openAbout('minis', session.card.task.id),
   },
+  { id: 'done-today', name: 'Done today', can: (session) => session.doneToday.length > 0, run: (session) => session.openSheet('done') },
 ];

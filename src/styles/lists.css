@@ -1,6 +1,40 @@
 /* What the lists of the designs, of Full and of the sheets have in common. */
 
 .focus {
+  /* What was finished today: when, what, and the way back at the far end. */
+  .focus-done__line {
+    display: flex;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 48px;
+  }
+
+  .focus-done__line + .focus-done__line {
+    border-top: 1px solid var(--rule);
+  }
+
+  /* As wide as a time also where there is none, so that all the titles begin on one line. */
+  .focus-done__time {
+    flex: none;
+    width: 5ch;
+    color: var(--text-muted);
+    font: 500 14px/1.3 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .focus-done__what {
+    flex: 1;
+    min-width: 0;
+    padding-block: 8px;
+    font: 500 15px/1.3 var(--font-ui);
+    overflow-wrap: anywhere;
+  }
+
+  .focus-done__line > .focus-link {
+    flex: none;
+    margin: 0 -6px 0 auto;
+  }
+
   /* Its word stands on the edge of the list above it. */
   .focus-more {
     align-self: flex-start;

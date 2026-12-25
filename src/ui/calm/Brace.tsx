@@ -1,3 +1,4 @@
+import { DoneTodayLink } from '../DoneToday.tsx';
 import { SecondaryActions } from '../parts.tsx';
 import { IslandScene } from '../scenes.tsx';
 import { BraceCard } from './BraceCard.tsx';
@@ -66,6 +67,7 @@ export function Brace({ model }: { model: CalmModel }) {
 
       {/* The page has no shared footer and no Full mode to hold Look, so it ends with the same link the header keeps. */}
       <p class="brace__foot">
+        <DoneTodayLink session={session} />
         <button type="button" class="focus-link" onClick={() => session.openSheet('look')}>
           Look
         </button>

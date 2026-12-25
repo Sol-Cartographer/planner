@@ -21,7 +21,7 @@ export type Phase = 'card' | 'running' | 'won' | 'asked';
 /** The sheets about one task, which need not be the card on screen. */
 export type SubjectSheet = 'edit' | 'minis' | 'plan';
 /** `settings` is for an app that keeps a page of its own for them. Obsidian has a place for that already. */
-export type PlainSheet = 'stuck' | 'capture' | 'look' | 'settings';
+export type PlainSheet = 'stuck' | 'capture' | 'look' | 'settings' | 'done';
 export type Sheet = PlainSheet | SubjectSheet | 'block' | 'gap';
 
 export interface Timer {

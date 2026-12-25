@@ -29,6 +29,14 @@ describe('the commands of the card', () => {
     assert.deepEqual(offered((await openSession({ tasks: [URGENT] })).session), ['start', 'already-done', 'not-today', 'stuck', 'break-up']);
   });
 
+  it('have a way to what was finished today, as soon as there is something', async () => {
+    const { session } = await openSession({ tasks: [QUICK] });
+    await press(session, 'already-done');
+    assert.deepEqual(offered(session), ['done-today']);
+    await press(session, 'done-today');
+    assert.equal(session.getState().sheet, 'done');
+  });
+
   it('do what their keys do', async () => {
     const { session } = await openSession({ tasks: [URGENT, QUICK, LATER] });
     const card = () => session.card?.task.id;

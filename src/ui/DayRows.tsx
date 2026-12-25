@@ -2,11 +2,13 @@ import { timeOf } from '../core/dayplan.ts';
 import type { DayRow as Row } from '../core/dayrows.ts';
 import { DayRow } from './DayRow.tsx';
 import { daySentence, placeOf } from './dayformat.ts';
+import { DoneTodayLink } from './DoneToday.tsx';
 import type { FocusSession, SessionState } from './session.ts';
 
 /** The day in order of time: what is over, folded away, then the present minute, then what is on and what comes. */
 export function DayRows({ state, session }: { state: SessionState; session: FocusSession }) {
-  const now = state.dayShown === state.today ? state.minute : null;
+  const isToday = state.dayShown === state.today;
+  const now = isToday ? state.minute : null;
   const rows = session.day.rows();
   const behind = rows.filter((row) => placeOf(row, now) === 'behind');
   const ahead = rows.filter((row) => !behind.includes(row));
@@ -15,11 +17,16 @@ export function DayRows({ state, session }: { state: SessionState; session: Focu
 
   return (
     <>
-      {behind.length > 0 && (
-        <details class="day__earlier">
-          <summary class="focus-link">Earlier today</summary>
-          <ul>{behind.map(draw)}</ul>
-        </details>
+      {(behind.length > 0 || (isToday && session.doneToday.length > 0)) && (
+        <div class="day__back">
+          <DoneTodayLink session={session} />
+          {behind.length > 0 && (
+            <details class="day__earlier">
+              <summary class="focus-link">Earlier today</summary>
+              <ul>{behind.map(draw)}</ul>
+            </details>
+          )}
+        </div>
       )}
       {now !== null && (
         <p class="day__now">

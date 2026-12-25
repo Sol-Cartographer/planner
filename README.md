@@ -52,6 +52,8 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   tick, and the whole list is one tap away.
 - **Things that come back:** the plants, the bins, the rent. A task can come back every day, week or month, and without a
   date it counts from the day you did it. If it has a date, that moves on. However long you leave it, it is one card.
+- **Done today:** what you finished today, and when, for when you wonder whether you took your pills already. Something
+  finished by mistake can be opened again there, or taken back at once with Undo.
 - **How urgent, how long, when due:** urgency goes from 1 to 10, with words beside each number, and a
   length can be given or left out. Nothing has to be filled in: Focus also goes by dates and age.
 - **Day:** two weeks of what has a time, what is planned and what is free. Tap free time to choose

@@ -59,6 +59,7 @@ describe('what the person writes in a note while Focus is open', () => {
     ['keeping', win, (session) => session.keep(4, ''), { ...started, felt: 4 }],
     ['“Already done”', ready, (session) => session.alreadyDone(), finished],
     ['the Undo of a finish', (session) => session.alreadyDone(), (session) => session.takeBack(), {}],
+    ['opening it again', (session) => session.alreadyDone(), (session) => session.openAgain('packing'), {}],
     ['“Not today”', ready, (session) => session.notToday(), { reviewOn: TOMORROW, deferrals: 1, lastDeferred: TODAY }],
     ['the Undo of “Not today”', (session) => session.notToday(), (session) => session.takeBack(), {}],
     ['“I’m scared of it”', ready, (session) => session.stuck('scared'), { flaggedDread: true }],

@@ -145,13 +145,16 @@
 
   .brace__foot {
     display: flex;
-    justify-content: flex-end;
     border-top: 1px solid var(--hairline);
   }
 
   .brace__foot > .focus-link {
-    margin-right: -6px;
+    margin-inline: -6px;
     text-decoration: none;
+  }
+
+  .brace__foot > .focus-link:last-child {
+    margin-left: auto;
   }
 
   .brace__foot > .focus-link:hover {

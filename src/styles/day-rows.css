@@ -3,12 +3,23 @@
 .focus {
   /* --- What is over, and where it is now ---------------------------------- */
 
-  /* Pressable over a whole line's height, which it gives back to the lines around it. */
+  /* Two ways to look back on one line, and under it what was earlier. */
+  .day__back {
+    display: flow-root;
+  }
+
+  /* Pressable over a whole line's height, which they give back to the lines around them. */
+  .day__back > .focus-link {
+    float: right;
+    margin: -10px -6px -10px 0;
+  }
+
   .day__earlier > summary {
     margin: -10px 0 -10px -6px;
   }
 
   .day__earlier > ul {
+    clear: right;
     padding-top: 12px;
   }
 

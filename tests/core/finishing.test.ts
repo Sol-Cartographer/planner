@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { finishTask, undoChange } from '../../src/core/finishing.ts';
+import { doneToday, finishTask, openAgain, undoChange } from '../../src/core/finishing.ts';
 import type { Finish } from '../../src/core/finishing.ts';
 import { deferTask, putAway } from '../../src/core/tasks.ts';
 import type { Task } from '../../src/core/types.ts';
@@ -111,5 +111,54 @@ describe('undoChange', () => {
     const written = { ...after, miniTasks: [{ text: 'Take the key', done: false }, { ...hall, done: true }, can] };
     const ticks = undoChange(written, PLANTS, after).miniTasks.map(({ text, done }) => [text, done]);
     assert.deepEqual(ticks, [['Take the key', false], ['The hall', true], ['Fill the can', true]]);
+  });
+});
+
+describe('openAgain', () => {
+  it('has a finished task open and here, with everything else as it was', () => {
+    const task = makeTask({ due: '2026-12-20', reviewOn: '2026-12-12' });
+    assert.deepEqual(openAgain(finishTask(task, FINISH), TODAY), { ...task, reviewOn: null });
+  });
+
+  it('gives one that comes back its date from before, so that the next finish passes none over', () => {
+    const finished = finishTask(PLANTS, FINISH);
+    const open = openAgain(finished, TODAY);
+    assert.deepEqual([open.due, open.reviewOn, open.lastDone], [TODAY, null, null]);
+    assert.equal(finishTask(open, FINISH).due, finished.due);
+  });
+
+  it('leaves the date of one that was finished for good, which has not moved', () => {
+    assert.equal(openAgain({ ...PLANTS, done: TODAY }, TODAY).due, PLANTS.due);
+  });
+
+  it('changes nothing about one that was opened again on another device already', () => {
+    const open = openAgain(finishTask(PLANTS, FINISH), TODAY);
+    assert.equal(openAgain(open, TODAY), open);
+  });
+});
+
+describe('doneToday', () => {
+  it('is what was finished today, in the order of the day, and what has no time after that', () => {
+    const tasks = [
+      makeTask({ title: 'By hand', done: TODAY }),
+      makeTask({ title: 'Late', done: TODAY, lastDone: `${TODAY}T21:30:00` }),
+      makeTask({ title: 'By hand, with the day', comesBack: 'every day', lastDone: TODAY }),
+      makeTask({ title: 'Early', comesBack: 'every day', reviewOn: TOMORROW, lastDone: `${TODAY}T08:14:00` }),
+      makeTask({ title: 'Yesterday', done: '2026-12-14', lastDone: '2026-12-14T09:00:00' }),
+      makeTask({ title: 'Never' }),
+    ];
+    const lines = doneToday(tasks, TODAY).map(({ time, task }) => `${time} ${task.title}`.trim());
+    assert.deepEqual(lines, ['08:14 Early', '21:30 Late', 'By hand', 'By hand, with the day']);
+  });
+
+  it('ends with what was done past midnight, by somebody whose day is not over yet', () => {
+    const done = (title: string, lastDone: string) => makeTask({ title, done: TODAY, lastDone });
+    const lines = doneToday([done('Past midnight', `${TOMORROW}T00:30:00`), done('Late', `${TODAY}T21:30:00`)], TODAY);
+    assert.deepEqual(lines.map(({ time }) => time), ['21:30', '00:30']);
+  });
+
+  it('gives no time from another day', () => {
+    const [line] = doneToday([makeTask({ done: TODAY, lastDone: '2026-12-08T10:00:00' })], TODAY);
+    assert.equal(line?.time, '');
   });
 });

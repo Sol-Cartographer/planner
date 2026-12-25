@@ -76,7 +76,9 @@
   }
 
   .sill__foot {
-    padding: 0 var(--sill-gutter);
+    display: flex;
+    gap: 6px;
+    padding: 0 calc(var(--sill-gutter) - 6px);
   }
 
   .sill__foot > .focus-link {
@@ -91,10 +93,6 @@
 
   [aria-expanded='true'] > .sill__chevron {
     rotate: 180deg;
-  }
-
-  .sill__foot > .sill__away-toggle {
-    margin-left: -6px;
   }
 
   .sill__drawer {
