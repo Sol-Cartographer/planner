@@ -14,6 +14,7 @@ import {
   QUICK,
   SlowTimer,
   URGENT,
+  didIt,
   minutesBeforeNoon,
   noteOf,
   openSession,
@@ -48,7 +49,7 @@ describe('the saved timer', () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
     session.start();
     const first = await store.loadTimer();
-    await session.didIt();
+    await didIt(session);
     await session.keepGoing();
     const second = await store.loadTimer();
     assert.equal(second?.kind, 'keep-going');
@@ -59,7 +60,7 @@ describe('the saved timer', () => {
   it('is removed when it ends in a win, and is not picked up again', async () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     assert.equal(await store.loadTimer(), null);
     await session.keep(null, '');
     await session.open();
@@ -70,7 +71,7 @@ describe('the saved timer', () => {
   it('pays even when “I did it” comes before it has been written', async () => {
     const { session } = await openSession({ store: new SlowTimer({ tasks: [URGENT], progress: OPENED_TODAY }) });
     session.start();
-    await session.didIt();
+    await didIt(session);
     assert.equal(session.getState().progress.timber, 1);
   });
 
@@ -138,7 +139,7 @@ describe('the saved timer', () => {
     const { session } = await openSession({ store });
     store.saveTimer = () => Promise.reject(new Error('The file is locked.'));
     session.start();
-    await session.didIt();
+    await didIt(session);
     assert.equal((await store.loadProgress()).timber, 1);
   });
 
@@ -157,11 +158,11 @@ describe('the saved timer', () => {
         session.start();
         await giveUp(session);
         session.start();
-        await session.didIt();
+        await didIt(session);
         await session.keep(null, '');
         session.showCard('urgent');
         session.start();
-        await session.didIt();
+        await didIt(session);
         assert.equal((await store.loadProgress()).timber, 1);
       });
     }
@@ -185,7 +186,7 @@ describe('the saved timer', () => {
     await session.noteRenamed('quick', 'Quick call');
     await settle();
     assert.deepEqual(await store.loadTimer(), fromElsewhere);
-    await session.didIt();
+    await didIt(session);
     assert.equal(session.getState().phase, 'won');
     assert.equal(session.getState().progress.timber, 0);
     assert.deepEqual(await store.loadTimer(), fromElsewhere);
@@ -264,7 +265,7 @@ describe('“Did you get to it?”', () => {
   it('asks about a Keep going timer in the same way, and yes pays for keeping going', async () => {
     const { session, clock } = await openSession({ tasks: [URGENT] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.keepGoing();
     clock.advance(KEEP_GOING_SECONDS + 20 * 60);
     session.tick();

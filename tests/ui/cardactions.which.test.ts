@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { Block } from '../../src/core/types.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { LATER, OPENED_TODAY, QUICK, STRONG_DAY, URGENT, noteOf, openSession, runIds } from './sessions.ts';
+import { LATER, OPENED_TODAY, QUICK, STRONG_DAY, URGENT, didIt, noteOf, openSession, runIds } from './sessions.ts';
 
 const block = (taskId: string, time: string): Block => ({ day: TODAY, time, minutes: 30, taskId });
 
@@ -119,7 +119,7 @@ describe('the task planned for now', () => {
   it('is not offered again once its card was kept for later', async () => {
     const { session } = await openSession({ ...planned, blocks: [block('later', '12:00')] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.keep(null, '');
     assert.notEqual(session.card?.task.id, 'later');
     assert.equal(session.plannedNow, null);
@@ -163,7 +163,7 @@ describe('showing the card of any task', () => {
   it('brings back one that was dealt with earlier today', async () => {
     const { session } = await openSession({ tasks: [URGENT, QUICK] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.keep(null, '');
     session.showCard('quick');
     assert.equal(session.card?.task.id, 'quick');

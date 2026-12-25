@@ -7,7 +7,7 @@ import type { LayoutId } from '../../../src/settings.ts';
 import { ASKED, KEEP_GOING, offersKeepGoing, offersNotYet, primaryKind, smallKeys } from '../../../src/ui/calm/keys.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY } from '../../helpers.ts';
-import { LATER, QUICK, URGENT, openSession as open } from '../sessions.ts';
+import { LATER, QUICK, URGENT, didIt, openSession as open } from '../sessions.ts';
 import type { SessionOptions } from '../sessions.ts';
 
 /** The session alone, which is all these tests need. */
@@ -45,7 +45,7 @@ describe('the small keys', () => {
   it('are only Capture on the win screen, where the card is already dealt with', async () => {
     const session = await openSession({ tasks: [URGENT, QUICK] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     assert.deepEqual(keysOf(session), ['capture']);
   });
 
@@ -83,7 +83,7 @@ describe('Keep going', () => {
   it('is offered on the win screen, beside a large key that still says “More to do”', async () => {
     const session = await openSession({ tasks: [URGENT] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     assert.equal(offered(session), true);
     assert.equal(kindOf(session), 'moreToDo');
   });
@@ -101,10 +101,10 @@ describe('Keep going', () => {
   it('is offered again on the win screen that follows it', async () => {
     const session = await openSession({ tasks: [URGENT] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.keepGoing();
     assert.equal(offered(session), false);
-    await session.didIt();
+    await didIt(session);
     assert.equal(offered(session), true);
   });
 
@@ -166,7 +166,7 @@ describe('“Not yet” as a key beside the large one', () => {
     assert.equal(offered(session), false);
     session.start();
     assert.equal(offered(session), false);
-    await session.didIt();
+    await didIt(session);
     assert.equal(offered(session), false);
   });
 

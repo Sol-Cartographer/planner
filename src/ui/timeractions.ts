@@ -12,6 +12,9 @@ import { STATUS } from './sessionstate.ts';
 
 const TICK_MS = 1000;
 
+/** A press this soon after a timer began is the second half of a double tap on the key that began it. */
+const DOUBLE_TAP_MS = 2000;
+
 export abstract class TimerActions extends SessionCore {
   /** The timer that runs or is asked about. Its saved copy is the ticket for the reward, which is paid only when it ends in a win. */
   private current: SavedTimer | null = null;
@@ -79,7 +82,7 @@ export abstract class TimerActions extends SessionCore {
   /** "I did it". When the step is a mini task that ticks it too, so that it need not be said twice. */
   async didIt(): Promise<void> {
     const { card } = this;
-    if (!card || this.state.phase !== 'running') return;
+    if (!card || this.state.phase !== 'running' || this.hasJustBegun) return;
     await this.win('did the step');
     if (card.miniIndex !== null) await this.minis.tick(card.task.id, card.miniIndex, true, card.step);
   }
@@ -125,6 +128,13 @@ export abstract class TimerActions extends SessionCore {
   /** The timer goes with its task when that gets another id. */
   protected retargetTimer(from: string, to: string): void {
     if (this.current?.task === from) this.rewriteTimer({ task: to });
+  }
+
+  private get hasJustBegun(): boolean {
+    if (!this.current) return false;
+    const age = this.host.now().getTime() - Date.parse(this.current.startedAt);
+    // Below zero it is a timer from another device, whose clock is ahead of this one.
+    return age >= 0 && age < DOUBLE_TAP_MS;
   }
 
   private beginTimer(task: string, kind: TimerKind, seconds: number, reward: Reward | null): SavedTimer {

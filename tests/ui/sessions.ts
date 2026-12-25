@@ -117,10 +117,14 @@ export interface SessionOptions extends MemorySeed {
   surroundings?: Surroundings;
 }
 
-const sessions: FocusSession[] = [];
+/** The sessions of the test that runs, each with its clock. */
+const clocks = new Map<FocusSession, { advance(seconds: number): void }>();
 
 // A started timer holds an interval, and the test run would never end.
-afterEach(() => sessions.splice(0).forEach((session) => session.close()));
+afterEach(() => {
+  for (const session of clocks.keys()) session.close();
+  clocks.clear();
+});
 
 /** A session that is not opened yet, and what the app around it was told. */
 export function makeSession(options: SessionOptions = {}) {
@@ -165,7 +169,7 @@ export function makeSession(options: SessionOptions = {}) {
     },
     { ...DEFAULT_SETTINGS.look, layout: options.layout ?? DEFAULT_SETTINGS.look.layout },
   );
-  sessions.push(session);
+  clocks.set(session, clock);
   return { session, store, clock, notices, handoffs, plugin };
 }
 
@@ -173,6 +177,12 @@ export async function openSession(options: SessionOptions = {}) {
   const made = makeSession(options);
   await made.session.open();
   return made;
+}
+
+/** Presses “I did it” a few seconds after Start. At once it would count as a second tap on Start. */
+export function didIt(session: FocusSession): Promise<void> {
+  clocks.get(session)?.advance(5);
+  return session.didIt();
 }
 
 /** Lets everything that was set going finish: saving, paying, the next screen. */

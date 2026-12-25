@@ -17,6 +17,7 @@ import {
   SlowTimer,
   StubbornStore,
   URGENT,
+  didIt,
   logged,
   minutesBeforeNoon,
   noteOf,
@@ -30,7 +31,7 @@ import type { SessionOptions } from './sessions.ts';
 async function onWinScreen(options: SessionOptions = { tasks: [URGENT] }) {
   const opened = await openSession(options);
   opened.session.start();
-  await opened.session.didIt();
+  await didIt(opened.session);
   return opened;
 }
 
@@ -56,7 +57,7 @@ describe('Start', () => {
     const { session } = await openSession({ tasks: [URGENT] });
     session.start();
     assert.equal(session.getState().progress.timber, 0);
-    await session.didIt();
+    await didIt(session);
     assert.equal(session.getState().progress.timber, 1);
     assert.equal(session.getState().reward?.reason, 'For starting');
   });
@@ -69,7 +70,7 @@ describe('Start', () => {
   it('pays once, however often “I did it” is pressed', async () => {
     const { session, store } = await openSession({ tasks: [URGENT], progress: BEEN_AWAY });
     session.start();
-    await Promise.all([session.didIt(), session.didIt()]);
+    await Promise.all([didIt(session), didIt(session)]);
     assert.equal((await store.loadProgress()).timber, 3);
     assert.equal(session.getState().reward?.timber, 3);
   });
@@ -79,7 +80,7 @@ describe('Start', () => {
     await writeInNote(store, 'urgent', { starts: 1, lastStarted: TODAY });
     session.start();
     await settle();
-    await session.didIt();
+    await didIt(session);
     assert.equal(session.getState().phase, 'won');
     assert.equal(session.getState().progress.timber, 0);
   });
@@ -126,14 +127,14 @@ describe('“I did it”', () => {
     session.start();
     const above: MiniTask = { text: 'Find the bag', done: true };
     await writeInNote(store, 'packing', { miniTasks: [above, ...PACKING.miniTasks] });
-    await session.didIt();
+    await didIt(session);
     assert.equal(await ticks(store), 'xxx-');
   });
 
   it('ticks one mini task and not the next as well when it is pressed twice', async () => {
     const { session, store } = await openSession({ tasks: [PACKING] });
     session.start();
-    await Promise.all([session.didIt(), session.didIt()]);
+    await Promise.all([didIt(session), didIt(session)]);
     assert.equal(await ticks(store), 'xx-');
   });
 
@@ -141,7 +142,7 @@ describe('“I did it”', () => {
     const { session, store } = await openSession({ tasks: [PACKING] });
     session.start();
     await writeInNote(store, 'packing', { miniTasks: [] });
-    await session.didIt();
+    await didIt(session);
     assert.equal(session.getState().phase, 'won');
     assert.equal(session.getState().progress.timber, 1);
   });
@@ -155,8 +156,27 @@ describe('“I did it”', () => {
     const { session, store } = await openSession({ tasks: [PACKING] });
     await session.stuck('tooBig');
     session.start();
-    await session.didIt();
+    await didIt(session);
     assert.equal(await ticks(store), 'x--');
+  });
+
+  it('means nothing in the first two seconds, when it is the second half of a double tap on Start', async () => {
+    const { session, store, clock } = await openSession({ tasks: [PACKING] });
+    session.start();
+    clock.advance(1.9);
+    await session.didIt();
+    assert.equal(session.getState().phase, 'running');
+    assert.equal(await ticks(store), 'x--');
+    clock.advance(0.1);
+    await session.didIt();
+    assert.equal(session.getState().phase, 'won');
+  });
+
+  it('counts at once for a timer from another device, also when the clock there is ahead', async () => {
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(-1), FIRST_TIMER_SECONDS, null);
+    const { session } = await openSession({ tasks: [URGENT], timer });
+    await session.didIt();
+    assert.equal(session.getState().phase, 'won');
   });
 
   // These say nothing about whether the step got finished.
@@ -210,7 +230,7 @@ describe('Keep going', () => {
     assert.equal(session.getState().progress.timber, 1);
     assert.equal(session.getState().reward, null);
 
-    await session.didIt();
+    await didIt(session);
     assert.deepEqual(session.getState().reward, { timber: 1, stone: 0, reason: 'For keeping going' });
 
     await session.keepGoing();
@@ -279,7 +299,7 @@ describe('telling the app a timer began', () => {
     session.start();
     await settle();
     assert.equal(session.getState().phase, 'running');
-    await session.didIt();
+    await didIt(session);
     assert.equal(session.getState().progress.timber, 1);
   });
 });
@@ -290,7 +310,7 @@ describe('a dreaded task', () => {
     const { session } = await openSession({ tasks: [dreaded] });
     session.start();
     assert.equal(session.card?.step, 'Only look. Find the number.');
-    await session.didIt();
+    await didIt(session);
     assert.deepEqual(session.getState().reward, { timber: 1, stone: 1, reason: 'For facing it' });
   });
 });

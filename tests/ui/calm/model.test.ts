@@ -16,7 +16,7 @@ import {
 import { clockText } from '../../../src/ui/format.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY, makeTask } from '../../helpers.ts';
-import { PACKING, QUICK, TOMORROW, URGENT, openSession as open, settle } from '../sessions.ts';
+import { PACKING, QUICK, TOMORROW, URGENT, didIt, openSession as open, settle } from '../sessions.ts';
 import type { SessionOptions } from '../sessions.ts';
 
 /** The session alone, which is all these tests need. */
@@ -40,7 +40,7 @@ describe('what the card says while a timer runs', () => {
   it('does not call a Keep going run a step, and says the step is where the card began', async () => {
     const session = await openSession({ tasks: [URGENT] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.keepGoing();
     assert.equal(session.getState().timer?.kind, 'keep-going');
     assert.equal(statusLine(session.getState()), RUNNING_STATUS['keep-going']);
@@ -54,7 +54,7 @@ describe('what the card says while a timer runs', () => {
     assert.equal(labelOf(session), null);
 
     session.start();
-    await session.didIt();
+    await didIt(session);
     assert.equal(statusLine(session.getState()), session.getState().status);
     assert.equal(labelOf(session), null);
   });
@@ -79,7 +79,7 @@ describe('the label over a step from a list', () => {
   it('is never “You began with” while one keeps going, since the step came up since', async () => {
     const session = await openSession({ tasks: [FRESH] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.keepGoing();
     assert.equal(session.card?.step, 'Fold the shirts');
     assert.equal(labelOf(session), NOW_ONLY_THIS);

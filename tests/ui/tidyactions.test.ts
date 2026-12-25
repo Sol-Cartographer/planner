@@ -9,7 +9,7 @@ import { newSavedTimer } from '../../src/core/timer.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { makeTask } from '../helpers.ts';
-import { OPENED_TODAY, QUICK, URGENT, minutesBeforeNoon, openSession, runIds, writeInNote } from './sessions.ts';
+import { OPENED_TODAY, QUICK, URGENT, didIt, minutesBeforeNoon, openSession, runIds, writeInNote } from './sessions.ts';
 
 const VERSION = '0.4.0';
 const YES: TidyConsent = { answer: 'yes', version: VERSION };
@@ -39,7 +39,7 @@ describe('the note of a finished task', () => {
     await session.alreadyDone();
     assert.deepEqual(await store.loadShelves(), { tasks: ['urgent'], archive: ['quick'] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.finish(null, '');
     assert.deepEqual(await store.loadShelves(), { tasks: [], archive: ['urgent', 'quick'] });
   });
@@ -47,7 +47,7 @@ describe('the note of a finished task', () => {
   it('stays when the card is kept for later', async () => {
     const { session, store } = await openSession({ tasks: [URGENT] });
     session.start();
-    await session.didIt();
+    await didIt(session);
     await session.keep(null, '');
     assert.deepEqual(await store.loadShelves(), { tasks: ['urgent'], archive: [] });
   });

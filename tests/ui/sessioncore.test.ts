@@ -16,6 +16,7 @@ import {
   StubbornStore,
   TOMORROW,
   URGENT,
+  didIt,
   logged,
   noteOf,
   openSession,
@@ -32,7 +33,7 @@ const GONE = 'That note is gone, so its card went too.';
 const ready: Act = () => undefined;
 const win: Act = (session) => {
   session.start();
-  return session.didIt();
+  return didIt(session);
 };
 const editTitle = (title: string): Act => (session) =>
   session.edit(PACKING, { title, step: PACKING.step, due: '', minutes: PACKING.minutes, urgency: null });
@@ -218,7 +219,7 @@ describe('a note that is gone', () => {
     session.start();
     await settle();
     await store.trashTask('quick');
-    await Promise.all([session.didIt(), session.noteChanged('quick')]);
+    await Promise.all([didIt(session), session.noteChanged('quick')]);
     assert.equal(session.getState().phase, 'card');
     assert.equal(session.card?.task.id, 'urgent');
     assert.equal(session.getState().progress.timber, 1);
@@ -289,7 +290,7 @@ describe('the island', () => {
     session.start();
     await settle();
     store.refusing = true;
-    await session.didIt();
+    await didIt(session);
     const { phase, reward, progress, problem } = session.getState();
     assert.deepEqual({ phase, reward, problem }, { phase: 'won', reward: null, problem: CANNOT_SAVE });
     assert.equal(progress.timber, 0);

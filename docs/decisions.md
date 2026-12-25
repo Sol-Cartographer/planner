@@ -31,7 +31,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Asking for help never costs the reward.** A start given up through "I'm stuck", "Another" or "Not yet" is paid at
   the next start on that task that day. Whoever asked for help and then did the work was the one who got nothing.
 - **"I did it" ticks the mini task on the card**, because that is what the key says. A timer that ran out
-  ticks nothing: it does not know.
+  ticks nothing: it does not know. In a timer's first two seconds the key does nothing, because that press is
+  the second half of a double tap on Start.
 - **A dreaded task that has never been started is shown as a two-minute look.**
 - **A timer found long expired asks one quiet question: "Did you get to it?"** Yes pays and shows
   the win screen; no puts the card back without comment. The work usually happens in another
