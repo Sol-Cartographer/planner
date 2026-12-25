@@ -190,7 +190,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   time or a date. After the run it names what tomorrow would offer first. It is plain words with
   no links to notes, and its last line is the address that opens Focus, because tapping the
   widget opens the note and that line is then the one tap back. It is always kept; there is no
-  switch for it.
+  switch for it. Only the iPhone app, which has a widget of its own, leaves it out of its own folder, and
+  keeps it in one the person picked, because that can be in their vault.
 - **An iPhone app over the same notes is begun** (owner, 24 Dec 2026; replaces "no separate app or server for
   now"), for people without Obsidian and to ring while it is closed, which a plugin cannot. There is still no
   server. Task ids stay stable and rules stay in `src/core`, because the app uses them too.

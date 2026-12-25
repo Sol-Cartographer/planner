@@ -61,7 +61,7 @@ export class PhoneApp {
     this.phoneSays = phoneSays;
     this.files = new PhoneFiles(phone);
     this.draft = new Draft(settings.draft, (draft) => this.keep({ draft }));
-    this.store = new NoteStore(this.files, () => toDay(now()));
+    this.store = new PhoneNotes(this);
     this.host = createHost(this, options);
     this.ahead = new Ahead(this);
     this.session = this.newSession();
@@ -168,6 +168,23 @@ export class PhoneApp {
   private changed(): void {
     this.ahead.keepUp();
     this.draw();
+  }
+}
+
+/**
+ * The notes on the phone. `next.md` is for Obsidian's own widget, so it is written only in a folder the person picked,
+ * which can be in their vault.
+ */
+class PhoneNotes extends NoteStore {
+  private readonly app: PhoneApp;
+
+  constructor(app: PhoneApp) {
+    super(app.files, () => toDay(app.now()));
+    this.app = app;
+  }
+
+  override async saveNext(text: string): Promise<void> {
+    if (this.app.phoneSays.home.kind === 'picked') await super.saveNext(text);
   }
 }
 

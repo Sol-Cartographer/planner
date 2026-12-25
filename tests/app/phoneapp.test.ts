@@ -203,6 +203,15 @@ describe('another folder', () => {
     assert.deepEqual([phone.pings, phone.widget, state().tasks], [[], [], []]);
   });
 
+  it('has the note for Obsidian’s widget, which nobody would read in the app’s own', async () => {
+    const { app, phone } = await openApp({ notes: TAX });
+    assert.equal(phone.files.texts.has('next.md'), false);
+    phone.folderToPick = vault();
+    await app.changeFolder('folder.pick');
+    await settle();
+    assert.match(phone.files.texts.get('next.md') ?? '', /^Rent\n.*\(obsidian:\/\/focus\)\n$/s);
+  });
+
   it('is left for the app’s own again', async () => {
     const { app, phone } = await openApp({ notes: TAX });
     phone.folderToPick = vault();
