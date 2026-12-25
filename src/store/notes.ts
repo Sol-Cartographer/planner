@@ -79,7 +79,7 @@ export class NoteStore implements Store {
   }
 
   async createTask(draft: TaskDraft, today: Day): Promise<Task> {
-    const id = await this.makeNote('tasks', draft.title, (name) => newNote(newTask(draft, name, today)));
+    const id = await this.makeNote('tasks', draft.title, (name) => newNote(newTask(draft, name, today), draft.body));
     return newTask(draft, id, today);
   }
 
@@ -123,6 +123,10 @@ export class NoteStore implements Store {
 
   async loadTray(): Promise<string[]> {
     return parseTray(await this.readOrEmpty('tray.md'));
+  }
+
+  async addToTray(thought: string): Promise<void> {
+    await this.changeText('tray.md', (text) => withLinesAtEnd(text, [`- ${thought}`]));
   }
 
   async removeFromTray(thought: string): Promise<void> {

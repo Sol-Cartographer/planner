@@ -32,6 +32,12 @@ export function testDaysOfEveryStore(makeStore: (seed?: MemorySeed) => Store): v
       assert.deepEqual(await makeStore({ tray: ['first', 'second'] }).loadTray(), ['first', 'second']);
     });
 
+    it('takes a thought in at the end', async () => {
+      const store = makeStore({ tray: ['first'] });
+      await store.addToTray('- [ ] second *one*');
+      assert.deepEqual(await store.loadTray(), ['first', '- [ ] second *one*']);
+    });
+
     it('lets one copy of a thought go, the oldest', async () => {
       const store = makeStore({ tray: ['milk', 'call Sam', 'milk'] });
       await store.removeFromTray('milk');

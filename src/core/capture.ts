@@ -11,6 +11,9 @@
  */
 const LINE_MARKER = /^\s*(?:#{1,6}\s+|(?:[-*+]|\d+[.)])(?:\s+|$)(?:\[(.)\](?:\s+|$))?)/u;
 
+/** What shapes a sentence and is no part of the word beside it: quotes, brackets, dashes and the like. */
+const AROUND_A_WORD = /^[\p{Pi}\p{Pf}\p{Ps}\p{Pe}\p{Pd}.,;:!?…"']+|[\p{Pi}\p{Pf}\p{Ps}\p{Pe}\p{Pd}.,;:!?…"']+$/gu;
+
 /** A line taken apart into its marks and its words. */
 export interface LineParts {
   /** Everything in front of the words as it was written, indentation and spaces too; empty when there are no marks. */
@@ -44,4 +47,15 @@ export function titleFromText(text: string): string | null {
     if (words !== '') return words;
   }
   return null;
+}
+
+/** Whether a word of the thought is in none of the titles that were made of it, whatever their order and however it is written there. */
+export function leaveWordsOut(titles: readonly string[], thought: string): boolean {
+  const kept = new Set(titles.flatMap(wordsOf));
+  return wordsOf(thought).some((word) => !kept.has(word));
+}
+
+function wordsOf(text: string): string[] {
+  const words = text.toLowerCase().split(/\s+/);
+  return words.map((word) => word.replace(AROUND_A_WORD, '')).filter((word) => word !== '');
 }

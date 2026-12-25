@@ -221,9 +221,12 @@ export function secondsAvailable(clock: Pick<ClockLook, 'minutes'>): boolean {
  * tray, everything open is put away for today, or the planner is empty.
  */
 export function emptyMessage({ state, hasPutAway }: Pick<CalmModel, 'state' | 'hasPutAway'>): { title: string; line: string } {
-  const { run, tray } = state;
+  const { run, tray, sorting } = state;
   if (run.length > 0) {
     return { title: 'Today’s run is done', line: 'Anything more is a bonus. Stopping here is a good day.' };
+  }
+  if (sorting) {
+    return { title: 'Nothing is on a card yet', line: 'The tray is being sorted. That takes a moment.' };
   }
   if (tray.length > 0) {
     const thoughts = tray.length === 1 ? '1 thought is' : `${tray.length} thoughts are`;

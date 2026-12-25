@@ -121,9 +121,10 @@ function framed(body: string, lineBreak: string): string {
   return body === '' ? '' : `\n${body}\n`.replaceAll('\n', lineBreak);
 }
 
-/** The text of a new note for this task. */
-export function newNote(task: Task): string {
-  return withFields(framed(writeBody('', task.miniTasks), '\n'), fieldsOf(task));
+/** The text of a new note for this task, with these words above its mini tasks. */
+export function newNote(task: Task, words = ''): string {
+  const body = [words, writeBody('', task.miniTasks)].filter((part) => part !== '').join('\n\n');
+  return withFields(framed(body, '\n'), fieldsOf(task));
 }
 
 /**

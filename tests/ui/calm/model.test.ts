@@ -139,6 +139,12 @@ describe('what is said when there is no card', () => {
     assert.doesNotMatch(`${message.title} ${message.line}`, /\d/);
   });
 
+  it('asks for nothing while what was caught is being sorted already', async () => {
+    const session = await openSession({ assistant: { id: 'local', complete: () => new Promise(() => undefined) } });
+    await session.capture('Call the vet');
+    assert.doesNotMatch(messageOf(session).line, /Sort the tray/);
+  });
+
   it('says the run is done when its cards were worked through', async () => {
     const session = await openSession({ tasks: [URGENT] });
     await session.alreadyDone();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { lineParts, titleFromText } from '../../src/core/capture.ts';
+import { leaveWordsOut, lineParts, titleFromText } from '../../src/core/capture.ts';
 
 describe('lineParts', () => {
   it('takes the marks off a line and leaves its words', () => {
@@ -60,4 +60,21 @@ describe('titleFromText', () => {
     assert.equal(titleFromText('-\n- [ ]\n- [ ] Call the dentist'), 'Call the dentist');
     assert.equal(titleFromText('- [ ]'), null);
   });
+});
+
+describe('titles made of a thought', () => {
+  const cases: [string, string[], boolean][] = [
+    ['call mum!', ['Call mum'], false],
+    ['buy milk, call Sam', ['Call Sam', 'Buy milk'], false],
+    ['“vet” (urgent) - today', ['Urgent today: the vet'], false],
+    ['call mum, his number is 555 0134', ['Call mum about his number'], true],
+    ['cinema at 8', ['Go to the cinema'], true],
+    ['learn C++', ['Learn C'], true],
+    ['cal mum', ['Call mum'], true],
+  ];
+  for (const [thought, titles, isMissing] of cases) {
+    it(`${isMissing ? 'leave words out of' : 'have every word of'} “${thought}”: ${titles.join(', ')}`, () => {
+      assert.equal(leaveWordsOut(titles, thought), isMissing);
+    });
+  }
 });

@@ -101,12 +101,12 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
   );
 }
 
-/** Lines that were added to the tray's note from outside, by a Shortcut or by hand. Drawn only when there are some. */
+/** What the assistant is still to sort, and lines that were added to the tray's note from outside. Drawn only when there are some. */
 function TrayModule({ state, session }: { state: SessionState; session: FocusSession }) {
   if (state.tray.length === 0) return null;
   const sorting = session.assisted ? 'Sorting gives each a first step and an estimate.' : 'Sorting makes each one a task as written.';
   return (
-    <Module title="The tray" note={`Added from outside Focus, by a Shortcut or by hand. ${sorting}`}>
+    <Module title="The tray" note={`Thoughts that are not tasks yet. ${sorting}`}>
       <ul class="full__tray">
         {state.tray.map((thought) => (
           <li class="full__thought">

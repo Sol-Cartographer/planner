@@ -21,8 +21,10 @@ describe('the notes besides tasks', () => {
     await store.saveTimer(newSavedTimer('Pay', 'start', new Date('2026-12-15T12:00:00Z'), 300, null));
     await store.changeBlocks(TODAY, TODAY, () => [tax]);
     await store.addAppointment(dentist);
+    await store.addToTray('milk');
     await store.appendLog(TODAY, '09:01 opened');
 
+    assert.equal(files.texts.get('tray.md'), '- milk\n');
     assert.equal(
       files.texts.get('island.md'),
       '---\ntimber: 1\nstone: 0\nlast-opened:\nenergy: normal\nenergy-day:\ncomeback-paid: true\n---\n\nFocus keeps the island here. Timber comes from starting and finishing; stone from facing something you dreaded. Nothing is ever taken away.\n',
@@ -77,6 +79,13 @@ describe('the notes besides tasks', () => {
     assert.equal(files.texts.size, 0);
     assert.deepEqual(files.trashed, []);
   });
+});
+
+it('the note of a new task has the words it was made of below its properties, where they are not taken for anything else', async () => {
+  const { files, store } = storeOver();
+  await store.createTask({ title: 'Call mum', body: 'mum, 555 0134' }, TODAY);
+  assert.match(files.texts.get('tasks/Call mum.md') ?? '', /\n---\n\nmum, 555 0134\n$/);
+  assert.deepEqual((await store.loadTasks()).map(({ pickUp, miniTasks }) => ({ pickUp, miniTasks })), [{ pickUp: '', miniTasks: [] }]);
 });
 
 describe('writing nothing', () => {

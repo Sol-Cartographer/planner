@@ -1,12 +1,24 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 
 import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
-import { LATER, OPENED_TODAY, StubbornStore, TellsFirst, URGENT, openSession, runIds } from './sessions.ts';
+import type { FocusSession } from '../../src/ui/session.ts';
+import { LATER, OPENED_TODAY, StubbornStore, TellsFirst, URGENT, openSession, runIds, settle } from './sessions.ts';
 
 const failing: AiProvider = { id: 'local', complete: () => Promise.reject(new AiError('No key is set.')) };
+
+/** An assistant that is asked and answers only when a test says so, with tasks of these titles. */
+function slowAssistant() {
+  const asked: Array<(reply: string) => void> = [];
+  const assistant: AiProvider = { id: 'local', complete: () => new Promise((resolve) => asked.push(resolve)) };
+  const answer = async (...titles: string[]) => {
+    asked.shift()?.(JSON.stringify(titles.map((title) => ({ title }))));
+    await settle();
+  };
+  return { assistant, answer };
+}
 
 describe('catching a thought', () => {
   it('makes the first thought of an empty planner the first card', async () => {
@@ -42,18 +54,6 @@ describe('catching a thought', () => {
     assert.equal(session.card?.task.source, 'Projects/Flat.md');
   });
 
-  it('takes the first step from the assistant, and the thought as written when that fails', async () => {
-    const reply = '[{"title": "Call the vet", "step": "Find the number.", "minutes": 10}]';
-    const helpful: AiProvider = { id: 'local', complete: async () => reply };
-    const first = await openSession({ assistant: helpful });
-    await first.session.capture('vet!!');
-    assert.equal(first.session.card?.step, 'Find the number.');
-
-    const second = await openSession({ assistant: failing });
-    await second.session.capture('Call the vet');
-    assert.equal(second.session.card?.task.title, 'Call the vet');
-  });
-
   it('makes one task of it, also when the app tells of the new note before the store has answered', async () => {
     const store = new TellsFirst({ tasks: [URGENT], progress: OPENED_TODAY });
     const { session } = await openSession({ store });
@@ -63,16 +63,108 @@ describe('catching a thought', () => {
     assert.deepEqual(runIds(session), ['urgent', 'Buy stamps']);
   });
 
-  it('says when it could not be saved, so that the words can stay in the field', async () => {
-    const store = new StubbornStore({ tasks: [URGENT], progress: OPENED_TODAY });
-    const { session } = await openSession({ store });
+  for (const [who, assistant] of [['nobody to sort it', null], ['an assistant', failing]] as const) {
+    it(`says when it could not be saved, so that the words can stay in the field, with ${who}`, async () => {
+      const store = new StubbornStore({ tasks: [URGENT], progress: OPENED_TODAY });
+      const { session } = await openSession({ store, assistant });
+      session.openSheet('capture');
+      store.refusing = true;
+      assert.equal(await session.capture('Buy stamps'), false);
+      assert.equal(session.getState().sheet, 'capture');
+      store.refusing = false;
+      assert.equal(await session.capture('Buy stamps'), true);
+      assert.equal(session.getState().problem, null);
+    });
+  }
+});
+
+describe('catching a thought with an assistant', () => {
+  it('has it in the tray and closes the sheet before the assistant says anything', async () => {
+    const { session, store } = await openSession({ assistant: slowAssistant().assistant });
     session.openSheet('capture');
-    store.refusing = true;
-    assert.equal(await session.capture('Buy stamps'), false);
-    assert.equal(session.getState().sheet, 'capture');
-    store.refusing = false;
-    assert.equal(await session.capture('Buy stamps'), true);
-    assert.equal(session.getState().problem, null);
+    assert.equal(await session.capture(' call\nthe vet '), true);
+    assert.deepEqual(await store.loadTray(), ['call the vet']);
+    const { sheet, status } = session.getState();
+    assert.deepEqual({ sheet, status }, { sheet: null, status: 'Saved.' });
+  });
+
+  it('makes a task of it once the assistant has answered, and then says where it went', async () => {
+    const { assistant, answer } = slowAssistant();
+    const { session, store } = await openSession({ assistant });
+    await session.capture('vet!!');
+    await answer('Call the vet');
+    assert.equal(session.card?.task.title, 'Call the vet');
+    assert.equal(session.getState().status, 'Your first card');
+    assert.deepEqual(await store.loadTray(), []);
+  });
+
+  it('makes a task of it as written when the assistant fails', async () => {
+    const { session, store } = await openSession({ assistant: failing });
+    await session.capture('Call the vet');
+    await settle();
+    assert.equal(session.card?.task.title, 'Call the vet');
+    assert.deepEqual(await store.loadTray(), []);
+  });
+
+  it('does not say where it went once something else was said', async () => {
+    const { assistant, answer } = slowAssistant();
+    const { session } = await openSession({ tasks: [URGENT], assistant });
+    await session.capture('vet!!');
+    await session.notToday();
+    await answer('Call the vet');
+    assert.equal(session.getState().tasks.length, 2);
+    assert.equal(session.getState().status, 'Back tomorrow');
+  });
+
+  it('sorts a second one after the first, and says where that one went', async () => {
+    const { assistant, answer } = slowAssistant();
+    const { session, store } = await openSession({ assistant });
+    await session.capture('vet');
+    await session.capture('stamps');
+    await answer('Call the vet');
+    assert.deepEqual(await store.loadTray(), ['stamps']);
+    assert.equal(session.getState().status, 'Saved.');
+    await answer('Buy stamps');
+    assert.deepEqual(session.getState().tasks.map(({ title }) => title), ['Call the vet', 'Buy stamps']);
+    assert.equal(session.getState().status, 'Saved. It is in today’s run.');
+  });
+
+  const dealtWith: [string, (session: FocusSession, store: MemoryStore) => Promise<unknown>, string[]][] = [
+    ['the person made a task of', (session) => session.makeTask('vet'), ['vet', 'Renew the gym']],
+    ['the person dropped', (session) => session.dropThought('vet'), ['Renew the gym']],
+    ['another tab took out of the tray', (_, store) => store.removeFromTray('vet'), ['Renew the gym']],
+  ];
+  for (const [what, deal, titles] of dealtWith) {
+    it(`leaves alone what ${what} meanwhile, and goes on with the next`, async () => {
+      const { assistant, answer } = slowAssistant();
+      const { session, store } = await openSession({ assistant });
+      for (const thought of ['vet', 'gym']) await session.capture(thought);
+      await deal(session, store);
+      await answer('Call the vet');
+      await answer('Renew the gym');
+      assert.deepEqual(session.getState().tasks.map(({ title }) => title), titles);
+      assert.deepEqual(session.getState().tray, []);
+    });
+  }
+
+  it('remembers the note it was sent from', async () => {
+    const { assistant, answer } = slowAssistant();
+    const { session } = await openSession({ assistant });
+    await session.capture('lease', 'Projects/Flat.md');
+    await answer('Check the lease');
+    assert.equal(session.card?.task.source, 'Projects/Flat.md');
+  });
+
+  it('puts the whole thought into every note made of it when their titles leave words of it out', async () => {
+    const { assistant, answer } = slowAssistant();
+    const { session, store } = await openSession({ assistant });
+    const createTask = mock.method(store, 'createTask');
+    await session.capture('Call Sam, 555 0134, and buy milk');
+    await answer('Call Sam', 'Buy milk');
+    await session.capture('milk, buy');
+    await answer('Buy milk');
+    const bodies = createTask.mock.calls.map(({ arguments: [draft] }) => draft.body);
+    assert.deepEqual(bodies, ['Call Sam, 555 0134, and buy milk', 'Call Sam, 555 0134, and buy milk', undefined]);
   });
 });
 

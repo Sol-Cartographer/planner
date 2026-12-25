@@ -1,19 +1,25 @@
 /** Catching thoughts, and making tasks of them. */
 
 import { sortThoughts } from '../ai/assistant.ts';
+import { leaveWordsOut } from '../core/capture.ts';
+import { cleanWords } from '../core/minitasks.ts';
 import type { RunCard, Task, TaskDraft } from '../core/types.ts';
 import { STATUS, closing } from './sessionstate.ts';
 import { SheetActions } from './sheetactions.ts';
 
 export abstract class ThoughtActions extends SheetActions {
+  /** The notes that thoughts in the tray were sent from, because the tray itself holds only their words. */
+  private readonly sources = new Map<string, string>();
+
   /** Whether sorting the tray gives thoughts a first step and a length, or makes each a task as written. */
   get assisted(): boolean {
     return this.host.assistant() !== null;
   }
 
   /**
-   * Catches a thought, which becomes a task at once while the card on screen stays where it is.
-   * `source` is the note it was sent from. False when it could not be saved, so a screen can keep the words.
+   * Catches a thought, while the card on screen stays where it is. It becomes a task at once, or goes into the tray
+   * when there is an assistant to ask. `source` is the note it was sent from. False when it could not be saved, so a
+   * screen can keep the words.
    */
   async capture(thought: string, source: string | null = null): Promise<boolean> {
     const text = thought.trim();
@@ -21,13 +27,7 @@ export abstract class ThoughtActions extends SheetActions {
       this.closeSheet();
       return true;
     }
-    const asked = this.state;
-    const drafts = await this.draftsFrom(text);
-    const created = await this.save(this.create(drafts, source));
-    if (!created) return false;
-    this.takeIn(created);
-    this.set({ ...closing(asked, this.state), status: this.savedLine(created, asked.run.length === 0) });
-    return true;
+    return this.assisted ? this.putInTray(text, source) : this.makeTaskNow(text, source);
   }
 
   /** Turns one thought from the tray into a task as it stands. */
@@ -46,31 +46,74 @@ export abstract class ThoughtActions extends SheetActions {
 
   /** Turns the whole tray into tasks, one thought after the other, so that whatever goes wrong loses none and doubles one at most. */
   async sortTray(): Promise<void> {
-    const { tray: thoughts, sorting } = this.state;
-    if (thoughts.length === 0 || sorting) return;
+    if (this.state.tray.length === 0 || this.state.sorting) return;
     this.set({ sorting: true });
-    for (const thought of thoughts) {
-      if (!(await this.moveOutOfTray(thought, await this.draftsFrom(thought)))) break;
-    }
+    // One that is caught meanwhile is last in the tray, and has its turn as well.
+    let [next] = this.state.tray;
+    while (next !== undefined && (await this.sort(next))) [next] = this.state.tray;
     this.set({ sorting: false });
+  }
+
+  private async makeTaskNow(title: string, source: string | null): Promise<boolean> {
+    const asked = this.state;
+    const created = await this.save(this.create([{ title }], source));
+    if (!created) return false;
+    this.takeIn(created);
+    this.set({ ...closing(asked, this.state), status: this.savedLine(created, asked.run.length === 0) });
+    return true;
+  }
+
+  /** In the tray a thought is safe, however long the assistant takes over it, so nobody has to wait for that. */
+  private async putInTray(text: string, source: string | null): Promise<boolean> {
+    const asked = this.state;
+    // There each line is a thought of its own.
+    const thought = cleanWords(text);
+    const isIn = await this.save(this.store.addToTray(thought).then(() => true));
+    if (!isIn) return false;
+    if (source !== null) this.sources.set(thought, source);
+    this.set({ ...closing(asked, this.state), tray: [...this.state.tray, thought], status: STATUS.saved });
+    void this.sortTray();
+    return true;
+  }
+
+  /** Makes tasks of a thought in the tray. False when they could not be saved. */
+  private async sort(thought: string): Promise<boolean> {
+    const drafts = await this.draftsFrom(thought);
+    // An assistant takes a while, and by now the person or another tab may have dealt with the thought.
+    const tray = await this.save(this.store.loadTray());
+    if (!tray) return false;
+    if (tray.includes(thought)) return this.moveOutOfTray(thought, drafts);
+    this.set({ tray });
+    return true;
   }
 
   /** The thought leaves the tray only once its tasks are there. False when either could not be saved. */
   private async moveOutOfTray(thought: string, drafts: readonly TaskDraft[]): Promise<boolean> {
-    const created = await this.save(this.create(drafts));
+    const created = await this.save(this.create(drafts, this.sources.get(thought) ?? null));
     if (!created) return false;
+    this.sources.delete(thought);
+    const wasEmpty = this.state.run.length === 0;
     this.takeIn(created);
-    return this.dropThought(thought);
+    if (!(await this.dropThought(thought))) return false;
+    // Said of the last one that was caught, and only while nothing else was said.
+    const { tray, status } = this.state;
+    if (tray.length === 0 && status === STATUS.saved) this.set({ status: this.savedLine(created, wasEmpty) });
+    return true;
   }
 
-  /** The tasks in one thought. Without an assistant, or when it fails, the thought is a task as written. */
+  /**
+   * The tasks in one thought. Without an assistant, or when it fails, the thought is a task as written. An assistant's
+   * titles are its own words, so what they leave out of the thought stands in the notes.
+   */
   private async draftsFrom(thought: string): Promise<TaskDraft[]> {
     const assistant = this.host.assistant();
     const sorted = assistant ? await sortThoughts(assistant, [thought], this.state.today).catch(() => []) : [];
-    return sorted.length > 0 ? sorted : [{ title: thought }];
+    if (sorted.length === 0) return [{ title: thought }];
+    const titles = sorted.map(({ title }) => title);
+    return leaveWordsOut(titles, thought) ? sorted.map((draft) => ({ ...draft, body: thought })) : sorted;
   }
 
-  private async create(drafts: readonly TaskDraft[], source: string | null = null): Promise<Task[]> {
+  private async create(drafts: readonly TaskDraft[], source: string | null): Promise<Task[]> {
     const created: Task[] = [];
     for (const draft of drafts) created.push(await this.store.createTask({ ...draft, source }, this.state.today));
     return created;

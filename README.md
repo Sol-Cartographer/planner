@@ -59,7 +59,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   settings, which say where to find it. Focus only reads it, and writes none of it down.
 - **Full:** today's run, everything with a time, start-by dates, how dreaded tasks really felt, the
   island, and everything put away.
-- **Capture:** every thought becomes a task at once, and the card on screen does not move.
+- **Capture:** every thought is saved at once and becomes a task, and the card on screen does not move.
 - **Look:** six designs, twenty-five themes, Obsidian's own colours or a theme of your own, one theme for
   the light and one for the dark, button shapes, fonts and text size. Parts you do not use can be
   switched off, and a look can be copied and given away. [docs/theming.md](docs/theming.md) says what a
@@ -69,7 +69,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   the hard stop, and when a timer ends.
 - **An assistant, if you want one:** Claude, OpenAI, Gemini or a local model, with your own key. It gives a
   new task its first step, length and date, and makes a step smaller when you are stuck. Without it,
-  simple rules do that.
+  simple rules do that. What you typed is saved before it is asked, and every word of it stays in the note.
 
 ## Working with your notes
 
@@ -96,7 +96,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 | `archive/<title>.md` | the same note once the task is finished, moved whole |
 | `plan.md` | time set aside for tasks: `- 2026-12-24 14:00-14:45 [[Tax upload]]` |
 | `appointments.md` | `- 2026-12-15 09:30-10:15 Team call`, one per line; the end may be left out |
-| `tray.md` | thoughts added from outside Focus, one bullet each, until it next opens |
+| `tray.md` | thoughts that are not tasks yet, one bullet each: added from outside Focus, or waiting for the assistant |
 | `island.md` | timber, stone and today's energy |
 | `next.md` | what is next, in two lines, kept up to date for a Home Screen widget |
 | `timer.md` | the timer that is running, with its real start and end; removed when it ends |

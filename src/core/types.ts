@@ -83,6 +83,8 @@ export interface TaskDraft {
   due?: Day | null;
   waitingOn?: string | null;
   source?: string | null;
+  /** The person's own words, to stand in its note as they are where the title does not have them all. */
+  body?: string;
 }
 
 /** A fixed commitment with a clock time. The day is planned around these. */

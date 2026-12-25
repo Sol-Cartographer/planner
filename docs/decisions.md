@@ -12,7 +12,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   coming back.** Finishing is not the only thing worth marking.
 - **Every captured thought becomes a task at once, and the card on screen does not move.** One
   rule that is true the first time and every time. An earlier version hid thoughts in a tray and
-  the planner looked broken.
+  the planner looked broken. Only with an assistant does it go through `tray.md`: it is saved there at once, which is
+  all the screen waits for, and where it went is said when the assistant has answered.
 - **While something is being typed, the largest key saves it.** A big key that discards is a trap.
   Where capture opens in a sheet, the sheet's own Save is that key and the key beneath keeps its
   ordinary words; it never promises a save it cannot perform.
@@ -157,6 +158,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   is still taken for it, and the property is written only once a win screen changes that line.
 - **A thought leaves `tray.md` only once its task is there**, one thought at a time, so whatever goes wrong
   loses none and doubles one at most. When the assistant fails, the thoughts become tasks as written.
+- **An assistant never costs the person a word.** Where the titles it makes of a thought leave words out, a number
+  or a name perhaps, the whole thought stands in the body of each note that was made of it. Those are the person's
+  words, and the only ones Focus ever puts there.
 - **`yaml` is bundled to read and change properties** (about 100 KB). Obsidian's own functions write the
   whole block anew and cannot run in tests; this way each byte that was not meant to change is checked.
 - **Blocks live in `plan.md`, one line each, and link to their task.** Unlike the log, the link is

@@ -124,6 +124,10 @@ export class MemoryStore implements Store {
     return [...this.tray];
   }
 
+  async addToTray(thought: string): Promise<void> {
+    this.tray = [...this.tray, thought];
+  }
+
   /** Removes the oldest copy of the thought, so a thought captured twice is still there once. */
   async removeFromTray(thought: string): Promise<void> {
     const index = this.tray.indexOf(thought.trim());
