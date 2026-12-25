@@ -4,7 +4,8 @@
  *   node esbuild.config.mjs            the Obsidian plugin, into build/plugin
  *   node esbuild.config.mjs --preview  the browser preview, into build/preview
  *
- * Both share every source file; only the entry point differs.
+ * Both share every source file; only the entry point differs. `--out=build/other` puts the result
+ * in another folder, so that several people can look at their own work at the same time.
  */
 import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -14,7 +15,8 @@ import { build } from 'esbuild';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const preview = process.argv.includes('--preview');
-const outdir = join(root, 'build', preview ? 'preview' : 'plugin');
+const chosenFolder = process.argv.find((argument) => argument.startsWith('--out='))?.slice('--out='.length);
+const outdir = join(root, chosenFolder ?? (preview ? 'build/preview' : 'build/plugin'));
 
 /** Oldest engines we support. Both have `color-mix` and container queries, which the styles rely on. */
 const target = ['chrome111', 'safari16.4'];
@@ -36,7 +38,7 @@ if (preview) {
     outfile: join(outdir, 'app.js'),
     format: 'iife',
   });
-  await copyFile(join(root, 'preview/index.html'), join(outdir, 'index.html'));
+  for (const page of ['index.html', 'all.html']) await copyFile(join(root, 'preview', page), join(outdir, page));
 } else {
   await build({
     ...shared,

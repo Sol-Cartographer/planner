@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  All six designs side by side, so that one look answers "does this fit everywhere?".
+
+    all.html?w=375&h=812&scale=0.5        the pane's size, and how small to draw it
+    all.html?layouts=folio,sill           only these
+    all.html?looks=dusk,paper&layouts=cove  one design in several themes
+    anything else, like mode=day or empty=1, is handed on to every preview
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus preview, all designs</title>
+    <style>
+      body { margin: 8px; background: #888; font: 12px system-ui; display: flex; flex-wrap: wrap; gap: 8px; }
+      figure { margin: 0; }
+      iframe { border: 0; transform-origin: 0 0; display: block; }
+    </style>
+  </head>
+  <body>
+    <script>
+      const query = new URLSearchParams(location.search);
+      const take = (name, otherwise) => {
+        const value = query.get(name) ?? otherwise;
+        query.delete(name);
+        return value;
+      };
+      const width = Number(take('w', '375'));
+      const height = Number(take('h', '812'));
+      const scale = Number(take('scale', '0.5'));
+      const layouts = take('layouts', 'instrument,lantern,cove,folio,sill,brace').split(',');
+      const themes = take('looks', '').split(',');
+      for (const layout of layouts) {
+        for (const theme of themes) {
+          const address = new URLSearchParams(query);
+          address.set('layout', layout);
+          if (theme !== '') address.set('theme', theme);
+          const box = document.createElement('figure');
+          box.style.width = `${width * scale}px`;
+          box.style.height = `${height * scale + 16}px`;
+          const frame = document.createElement('iframe');
+          frame.src = `index.html?${address}`;
+          frame.width = width;
+          frame.height = height;
+          frame.style.transform = `scale(${scale})`;
+          const name = document.createElement('figcaption');
+          name.textContent = [layout, theme].filter(Boolean).join(' · ');
+          const clip = document.createElement('div');
+          clip.style.cssText = `width:${width * scale}px;height:${height * scale}px;overflow:hidden`;
+          clip.append(frame);
+          box.append(name, clip);
+          document.body.append(box);
+        }
+      }
+    </script>
+  </body>
+</html>
