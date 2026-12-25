@@ -25,7 +25,6 @@ export function LookLetters({ look, onChange }: { look: Look; onChange: (changes
         {FONTS.map((font) => (
           <Option
             label={font.name}
-            title={`By ${font.by}`}
             chosen={look.font === font.id}
             style={{ fontFamily: font.display }}
             onChoose={() => onChange({ font: font.id })}

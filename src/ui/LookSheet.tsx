@@ -66,11 +66,7 @@ function Designs({ look, onChange }: SectionProps) {
           <Option label={layout.name} title={layout.idea} chosen={look.layout === layout.id} onChoose={() => onChange({ layout: layout.id })} />
         ))}
       </div>
-      {chosen && (
-        <p class="focus-small">
-          {chosen.idea} By {chosen.by}.
-        </p>
-      )}
+      {chosen && <p class="focus-small">{chosen.idea}</p>}
     </>
   );
 }
@@ -82,7 +78,6 @@ function Shapes({ look, onChange }: SectionProps) {
       {SHAPES.map((shape) => (
         <Option
           label={shape.name}
-          title={`By ${shape.by}`}
           chosen={look.shape === shape.id}
           style={{ borderRadius: shape.radius }}
           onChoose={() => onChange({ shape: shape.id })}

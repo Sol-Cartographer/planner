@@ -70,7 +70,7 @@ export function LookColours({
             {group.themes.map((theme) => (
               <ThemeTile
                 name={theme.name}
-                title={`${theme.mood} (by ${theme.by})`}
+                title={theme.mood}
                 colours={themeColours(theme.id, look, around)}
                 chosen={shown === theme.id}
                 onChoose={() => onChange(choose(theme.id))}

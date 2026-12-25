@@ -1,7 +1,6 @@
 import type { Look } from '../settings.ts';
 import type { AppTheme, Surroundings } from './surroundings.ts';
 import { MATCH_THEME_ID } from './themes.ts';
-import type { Designer } from './themes.ts';
 
 /**
  * Fonts, and how large they are drawn.
@@ -12,7 +11,6 @@ import type { Designer } from './themes.ts';
 export interface Font extends FontStacks {
   id: string;
   name: string;
-  by: Designer;
 }
 
 export interface FontStacks {
@@ -50,7 +48,6 @@ export const FONTS: readonly Font[] = [
   {
     id: 'grotesk',
     name: 'Grotesk',
-    by: 'Fable',
     text: `'Helvetica Neue', ${SANS_FALLBACK}`,
     display: `'Helvetica Neue', ${SANS_FALLBACK}`,
     mono: `Menlo, ${MONO_FALLBACK}`,
@@ -58,7 +55,6 @@ export const FONTS: readonly Font[] = [
   {
     id: 'bookish',
     name: 'Bookish',
-    by: 'Fable',
     text: `Charter, 'Iowan Old Style', ${SERIF_FALLBACK}`,
     display: `Baskerville, 'Hoefler Text', ${SERIF_FALLBACK}`,
     mono: `'Courier New', ${MONO_FALLBACK}`,
@@ -66,31 +62,28 @@ export const FONTS: readonly Font[] = [
   {
     id: 'typewriter',
     name: 'Typewriter',
-    by: 'Fable',
     text: `'Avenir Next', ${SANS_FALLBACK}`,
     display: `'American Typewriter', ${SERIF_FALLBACK}`,
     mono: `'Courier New', ${MONO_FALLBACK}`,
   },
-  { id: 'vellum', name: 'Vellum', by: 'Neon', text: `Optima, ${SANS_FALLBACK}`, display: `'Iowan Old Style', ${SERIF_FALLBACK}`, mono: `Menlo, ${MONO_FALLBACK}` },
-  { id: 'slate', name: 'Slate', by: 'Neon', text: `system-ui, 'Gill Sans', ${SANS_FALLBACK}`, display: `ui-serif, Georgia, serif`, mono: MONO_FALLBACK },
+  { id: 'vellum', name: 'Vellum', text: `Optima, ${SANS_FALLBACK}`, display: `'Iowan Old Style', ${SERIF_FALLBACK}`, mono: `Menlo, ${MONO_FALLBACK}` },
+  { id: 'slate', name: 'Slate', text: `system-ui, 'Gill Sans', ${SANS_FALLBACK}`, display: `ui-serif, Georgia, serif`, mono: MONO_FALLBACK },
   {
     id: 'lamplight',
     name: 'Lamplight',
-    by: 'Neon',
     text: `ui-rounded, ${SANS_FALLBACK}`,
     display: `Palatino, 'Hoefler Text', ${SERIF_FALLBACK}`,
     mono: `'Courier New', ${MONO_FALLBACK}`,
   },
-  { id: 'bookplate', name: 'Bookplate', by: 'Astra', text: `'Gill Sans', ${SANS_FALLBACK}`, display: `'Iowan Old Style', Georgia, ui-serif, serif`, mono: `Menlo, ${MONO_FALLBACK}` },
+  { id: 'bookplate', name: 'Bookplate', text: `'Gill Sans', ${SANS_FALLBACK}`, display: `'Iowan Old Style', Georgia, ui-serif, serif`, mono: `Menlo, ${MONO_FALLBACK}` },
   {
     id: 'sounding',
     name: 'Sounding',
-    by: 'Astra',
     text: `system-ui, 'Helvetica Neue', ${SANS_FALLBACK}`,
     display: `ui-rounded, 'Avenir Next', ${SANS_FALLBACK}`,
     mono: MONO_FALLBACK,
   },
-  { id: 'nocturne', name: 'Nocturne', by: 'Astra', text: `Optima, ${SANS_FALLBACK}`, display: `'Hoefler Text', Palatino, ui-serif, serif`, mono: `'Courier New', ${MONO_FALLBACK}` },
+  { id: 'nocturne', name: 'Nocturne', text: `Optima, ${SANS_FALLBACK}`, display: `'Hoefler Text', Palatino, ui-serif, serif`, mono: `'Courier New', ${MONO_FALLBACK}` },
 ];
 
 /**
