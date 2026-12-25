@@ -40,15 +40,30 @@ export function testDaysOfEveryStore(makeStore: (seed?: MemorySeed) => Store): v
 
     it('lets one copy of a thought go, the oldest', async () => {
       const store = makeStore({ tray: ['milk', 'call Sam', 'milk'] });
-      await store.removeFromTray('milk');
+      await store.takeFromTray('milk', [], TODAY);
       assert.deepEqual(await store.loadTray(), ['call Sam', 'milk']);
     });
 
     it('is left alone when the thought is not in it, or there is no tray', async () => {
       const store = makeStore({ tray: ['milk'] });
-      await store.removeFromTray('bread');
+      await store.takeFromTray('bread', [], TODAY);
       assert.deepEqual(await store.loadTray(), ['milk']);
-      await makeStore().removeFromTray('bread');
+      await makeStore().takeFromTray('bread', [], TODAY);
+    });
+
+    it('gives a thought up for the tasks that are made of it', async () => {
+      const store = makeStore({ tray: ['vet and gym', 'milk'] });
+      const made = await store.takeFromTray('vet and gym', [{ title: 'Call the vet' }, { title: 'Renew the gym' }], TODAY);
+      assert.deepEqual(made.map(({ title }) => title), ['Call the vet', 'Renew the gym']);
+      assert.deepEqual(await store.loadTasks(), made);
+      assert.deepEqual(await store.loadTray(), ['milk']);
+    });
+
+    it('has one task made of each copy of a thought, however many ask for it at once', async () => {
+      const store = makeStore({ tray: ['milk', 'milk'] });
+      const ask = () => store.takeFromTray('milk', [{ title: 'milk' }], TODAY);
+      const made = await Promise.all([ask(), ask(), ask()]);
+      assert.deepEqual(made.map((tasks) => tasks.map(({ id }) => id)), [['milk'], ['milk 2'], []]);
     });
   });
 

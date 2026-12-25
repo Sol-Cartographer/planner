@@ -43,7 +43,12 @@ export interface Store {
   loadTray(): Promise<string[]>;
   /** Puts a thought of one line at the end. */
   addToTray(thought: string): Promise<void>;
-  removeFromTray(thought: string): Promise<void>;
+  /**
+   * The one way out of the tray: makes a task of each draft, then takes the thought out, and returns the tasks. With no
+   * drafts it is only taken out. One thought goes after the other, whichever tab asks, and one that is not in the tray
+   * any more makes no task. Rejects when something could not be written, and the thought is then still there.
+   */
+  takeFromTray(thought: string, drafts: readonly TaskDraft[], today: Day): Promise<Task[]>;
 
   /** The appointments on these days, both included. */
   loadAppointments(from: Day, to: Day): Promise<Appointment[]>;

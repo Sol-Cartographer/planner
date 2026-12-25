@@ -38,7 +38,7 @@ describe('the notes besides tasks', () => {
   it('keep what the person wrote in them', async () => {
     const theirs = { 'tray.md': '# Tray\n\n* milk\n* bread', 'appointments.md': '# Mine\nBring cake.\n', 'plan.md': 'My week\n', 'log/2026-12.md': 'A hard month.\n' };
     const { files, store } = storeOver(theirs);
-    await store.removeFromTray('milk');
+    await store.takeFromTray('milk', [], TODAY);
     await store.addAppointment(dentist);
     await store.changeBlocks(TODAY, TODAY, () => [tax]);
     await store.appendLog(TODAY, '09:01 opened');
@@ -53,7 +53,7 @@ describe('the notes besides tasks', () => {
   it('keep the line breaks they have, also on the lines that are added', async () => {
     const theirs = { 'tray.md': '- milk\r\n', 'appointments.md': 'Mine\r\n', 'plan.md': 'My week\r\n', 'log/2026-12.md': 'A hard month.\r\n' };
     const { files, store } = storeOver(theirs);
-    await store.removeFromTray('milk');
+    await store.takeFromTray('milk', [], TODAY);
     await store.addAppointment(dentist);
     await store.changeBlocks(TODAY, TODAY, () => [tax]);
     await store.appendLog(TODAY, '09:01 opened');
@@ -98,7 +98,7 @@ describe('writing nothing', () => {
     };
     const store = noteStore(files);
     await store.changeTask('Pay', (task) => ({ ...task }));
-    await store.removeFromTray('bread');
+    await store.takeFromTray('bread', [], TODAY);
     await store.removeAppointment({ ...dentist, time: '10:00' });
     await store.changeBlocks(TODAY, TODAY, (blocks) => blocks);
     await store.changeProgress((progress) => ({ ...progress }));
@@ -111,7 +111,7 @@ describe('writing nothing', () => {
   it('makes no note either', async () => {
     const { files, store } = storeOver();
     await store.changeTask('Pay', (task) => ({ ...task, urgency: 8 }));
-    await store.removeFromTray('bread');
+    await store.takeFromTray('bread', [], TODAY);
     await store.removeAppointment(dentist);
     await store.changeBlocks(TODAY, TODAY, () => []);
     await store.changeProgress((progress) => progress);

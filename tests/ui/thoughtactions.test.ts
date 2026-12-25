@@ -5,7 +5,8 @@ import { AiError } from '../../src/ai/provider.ts';
 import type { AiProvider } from '../../src/ai/provider.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
-import { LATER, OPENED_TODAY, StubbornStore, TellsFirst, URGENT, openSession, runIds, settle } from './sessions.ts';
+import { TODAY } from '../helpers.ts';
+import { LATER, OPENED_TODAY, StubbornStore, TellsFirst, URGENT, makeSession, openSession, runIds, settle } from './sessions.ts';
 
 const failing: AiProvider = { id: 'local', complete: () => Promise.reject(new AiError('No key is set.')) };
 
@@ -132,7 +133,7 @@ describe('catching a thought with an assistant', () => {
   const dealtWith: [string, (session: FocusSession, store: MemoryStore) => Promise<unknown>, string[]][] = [
     ['the person made a task of', (session) => session.makeTask('vet'), ['vet', 'Renew the gym']],
     ['the person dropped', (session) => session.dropThought('vet'), ['Renew the gym']],
-    ['another tab took out of the tray', (_, store) => store.removeFromTray('vet'), ['Renew the gym']],
+    ['another tab took out of the tray', (_, store) => store.takeFromTray('vet', [], TODAY), ['Renew the gym']],
   ];
   for (const [what, deal, titles] of dealtWith) {
     it(`leaves alone what ${what} meanwhile, and goes on with the next`, async () => {
@@ -176,6 +177,14 @@ describe('the tray', () => {
     assert.deepEqual(session.getState().tray, []);
   });
 
+  it('has one task for every thought, also when two tabs open at the same time', async () => {
+    const store = new MemoryStore({ tray: ['Call the vet', 'Call the vet', 'Renew the gym'], progress: OPENED_TODAY });
+    const tabs = [makeSession({ store }), makeSession({ store })];
+    await Promise.all(tabs.map(({ session }) => session.open()));
+    assert.deepEqual((await store.loadTasks()).map(({ title }) => title).sort(), ['Call the vet', 'Call the vet', 'Renew the gym']);
+    assert.deepEqual(tabs.map(({ session }) => session.getState().tray), [[], []]);
+  });
+
   it('makes tasks of the thoughts as written when the assistant fails', async () => {
     const { session, store } = await openSession({ tray: ['vet!!', 'gym'], assistant: failing });
     assert.deepEqual(session.getState().tasks.map((task) => task.title), ['vet!!', 'gym']);
@@ -191,9 +200,9 @@ describe('the tray', () => {
 
   it('that cannot be written stops the sweep, so that one thought is doubled at most, and says so', async () => {
     const store = new MemoryStore({ tray: ['Call Sam', 'Buy milk'], progress: OPENED_TODAY });
-    store.removeFromTray = () => Promise.reject(new Error('The file is locked.'));
+    const takeFromTray = mock.method(store, 'takeFromTray', () => Promise.reject(new Error('The file is locked.')));
     const { session } = await openSession({ store });
-    assert.deepEqual(session.getState().tasks.map((task) => task.title), ['Call Sam']);
+    assert.equal(takeFromTray.mock.callCount(), 1);
     assert.deepEqual(session.getState().tray, ['Call Sam', 'Buy milk']);
     assert.match(session.getState().problem ?? '', /could not be saved/);
   });
@@ -208,5 +217,13 @@ describe('the tray', () => {
     await session.dropThought('Renew the gym');
     assert.deepEqual(await store.loadTray(), []);
     assert.equal(session.getState().tasks.length, 1);
+  });
+
+  it('loses a thought that is dropped, and nothing else is changed or said', async () => {
+    const { session } = await openSession({ tasks: [URGENT], assistant: slowAssistant().assistant });
+    await session.capture('vet');
+    const before = session.getState();
+    await session.dropThought('vet');
+    assert.deepEqual(session.getState(), { ...before, tray: [] });
   });
 });

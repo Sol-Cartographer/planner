@@ -58,6 +58,7 @@ export function taskIdAt(path: string): string | null {
 export class NoteStore implements Store {
   private readonly files: Files;
   private readonly today: () => Day;
+  private lastTaken: Promise<unknown> = Promise.resolve();
 
   constructor(files: Files, today: () => Day) {
     this.files = files;
@@ -129,8 +130,11 @@ export class NoteStore implements Store {
     await this.changeText('tray.md', (text) => withLinesAtEnd(text, [`- ${thought}`]));
   }
 
-  async removeFromTray(thought: string): Promise<void> {
-    await this.changeText('tray.md', (text) => removeTrayLine(text, thought));
+  /** Each waits for the one before, or two tabs that ask for the same thought would both find it there. */
+  takeFromTray(thought: string, drafts: readonly TaskDraft[], today: Day): Promise<Task[]> {
+    const turn = this.lastTaken.then(() => this.takeNow(thought, drafts, today));
+    this.lastTaken = turn.catch(() => undefined);
+    return turn;
   }
 
   async loadAppointments(from: Day, to: Day): Promise<Appointment[]> {
@@ -209,6 +213,14 @@ export class NoteStore implements Store {
     } catch {
       return false;
     }
+  }
+
+  private async takeNow(thought: string, drafts: readonly TaskDraft[], today: Day): Promise<Task[]> {
+    if (!(await this.loadTray()).includes(thought)) return [];
+    const tasks: Task[] = [];
+    for (const draft of drafts) tasks.push(await this.createTask(draft, today));
+    await this.changeText('tray.md', (text) => removeTrayLine(text, thought));
+    return tasks;
   }
 
   /**

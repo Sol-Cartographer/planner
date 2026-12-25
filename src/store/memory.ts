@@ -128,10 +128,12 @@ export class MemoryStore implements Store {
     this.tray = [...this.tray, thought];
   }
 
-  /** Removes the oldest copy of the thought, so a thought captured twice is still there once. */
-  async removeFromTray(thought: string): Promise<void> {
-    const index = this.tray.indexOf(thought.trim());
-    if (index !== -1) this.tray = this.tray.filter((_, position) => position !== index);
+  /** Takes the oldest copy of the thought. It is all done at one stroke, so nobody has to wait for a turn as in the vault. */
+  async takeFromTray(thought: string, drafts: readonly TaskDraft[], today: Day): Promise<Task[]> {
+    const index = this.tray.indexOf(thought);
+    if (index === -1) return [];
+    this.tray = this.tray.filter((_, position) => position !== index);
+    return Promise.all(drafts.map((draft) => this.createTask(draft, today)));
   }
 
   async loadAppointments(from: Day, to: Day): Promise<Appointment[]> {

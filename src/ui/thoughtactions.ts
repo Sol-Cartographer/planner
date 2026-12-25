@@ -51,16 +51,11 @@ export abstract class ThoughtActions extends SheetActions {
 
   /** Turns one thought from the tray into a task as it stands. */
   async makeTask(thought: string): Promise<void> {
-    await this.moveOutOfTray(thought, [{ title: thought }]);
+    await this.takeFromTray(thought, [{ title: thought }]);
   }
 
-  /** False when the tray could not be written. */
-  async dropThought(thought: string): Promise<boolean> {
-    const isOut = await this.save(this.store.removeFromTray(thought).then(() => true));
-    if (!isOut) return false;
-    const index = this.state.tray.indexOf(thought);
-    this.set({ tray: this.state.tray.filter((_, place) => place !== index) });
-    return true;
+  async dropThought(thought: string): Promise<void> {
+    await this.takeFromTray(thought, []);
   }
 
   /** Turns the whole tray into tasks, one thought after the other, so that whatever goes wrong loses none and doubles one at most. */
@@ -68,17 +63,19 @@ export abstract class ThoughtActions extends SheetActions {
     if (this.state.tray.length === 0 || this.state.sorting) return;
     this.set({ sorting: true });
     // One that is caught meanwhile is last in the tray, and has its turn as well.
-    let [next] = this.state.tray;
-    while (next !== undefined && (await this.sort(next))) [next] = this.state.tray;
+    for (let [next] = this.state.tray; next !== undefined; [next] = this.state.tray) {
+      const drafts = await this.draftsFrom(next);
+      if (!(await this.takeFromTray(next, drafts))) break;
+    }
     this.set({ sorting: false });
   }
 
   private async makeTaskNow(title: string, source: string | null): Promise<boolean> {
     const asked = this.state;
-    const created = await this.save(this.create([{ title }], source));
+    const created = await this.save(this.store.createTask({ title, source }, asked.today));
     if (!created) return false;
-    this.takeIn(created);
-    this.set({ ...closing(asked, this.state), status: this.savedLine(created, asked.run.length === 0) });
+    this.takeIn([created]);
+    this.set({ ...closing(asked, this.state), status: this.savedLine([created], asked.run.length === 0) });
     return true;
   }
 
@@ -95,28 +92,21 @@ export abstract class ThoughtActions extends SheetActions {
     return true;
   }
 
-  /** Makes tasks of a thought in the tray. False when they could not be saved. */
-  private async sort(thought: string): Promise<boolean> {
-    const drafts = await this.draftsFrom(thought);
-    // An assistant takes a while, and by now the person or another tab may have dealt with the thought.
-    const tray = await this.save(this.store.loadTray());
-    if (!tray) return false;
-    if (tray.includes(thought)) return this.moveOutOfTray(thought, drafts);
-    this.set({ tray });
-    return true;
-  }
-
-  /** The thought leaves the tray only once its tasks are there. False when either could not be saved. */
-  private async moveOutOfTray(thought: string, drafts: readonly TaskDraft[]): Promise<boolean> {
-    const created = await this.save(this.create(drafts, this.sources.get(thought) ?? null));
+  /** Takes a thought out of the tray, with a task made of each draft. False when that could not be saved. */
+  private async takeFromTray(thought: string, drafts: readonly TaskDraft[]): Promise<boolean> {
+    const { run, today } = this.state;
+    const source = this.sources.get(thought) ?? null;
+    const created = await this.save(this.store.takeFromTray(thought, drafts.map((draft) => ({ ...draft, source })), today));
     if (!created) return false;
     this.sources.delete(thought);
-    const wasEmpty = this.state.run.length === 0;
+    const index = this.state.tray.indexOf(thought);
+    this.set({ tray: this.state.tray.filter((_, place) => place !== index) });
+    // It was dropped, or the person or another tab has dealt with it meanwhile.
+    if (created.length === 0) return true;
     this.takeIn(created);
-    if (!(await this.dropThought(thought))) return false;
     // Said of the last one that was caught, and only while nothing else was said.
     const { tray, status } = this.state;
-    if (tray.length === 0 && status === STATUS.saved) this.set({ status: this.savedLine(created, wasEmpty) });
+    if (tray.length === 0 && status === STATUS.saved) this.set({ status: this.savedLine(created, run.length === 0) });
     return true;
   }
 
@@ -130,12 +120,6 @@ export abstract class ThoughtActions extends SheetActions {
     if (sorted.length === 0) return [{ title: thought }];
     const titles = sorted.map(({ title }) => title);
     return leaveWordsOut(titles, thought) ? sorted.map((draft) => ({ ...draft, body: thought })) : sorted;
-  }
-
-  private async create(drafts: readonly TaskDraft[], source: string | null): Promise<Task[]> {
-    const created: Task[] = [];
-    for (const draft of drafts) created.push(await this.store.createTask({ ...draft, source }, this.state.today));
-    return created;
   }
 
   /** Where a caught thought went. An emptied run is built anew from everything, so its first card can be an older task. */

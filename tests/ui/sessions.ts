@@ -63,6 +63,10 @@ export class StubbornStore extends MemoryStore {
     return this.answer(() => super.addToTray(thought));
   }
 
+  override takeFromTray(...thought: Parameters<MemoryStore['takeFromTray']>) {
+    return this.answer(() => super.takeFromTray(...thought));
+  }
+
   override async trashTask(id: string) {
     const putBack = await this.answer(() => super.trashTask(id));
     return putBack && (() => this.answer(putBack));

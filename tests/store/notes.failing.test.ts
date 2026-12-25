@@ -48,6 +48,16 @@ describe('files that fail', () => {
     }
   });
 
+  it('leave a thought in the tray when one of its tasks could not be made, and hold up no other', async () => {
+    const { store } = failingAt('write', 'tasks/Renew the gym.md');
+    for (const thought of ['vet and gym', 'milk']) await store.addToTray(thought);
+    const both = store.takeFromTray('vet and gym', [{ title: 'Call the vet' }, { title: 'Renew the gym' }], TODAY);
+    const next = store.takeFromTray('milk', [{ title: 'milk' }], TODAY);
+    await assert.rejects(both, /cannot write/);
+    assert.equal((await next).length, 1);
+    assert.deepEqual(await store.loadTray(), ['vet and gym']);
+  });
+
   it('leave a note where it is when it cannot be moved', async () => {
     const { files, store } = failingAt('move', 'tasks/Pay.md');
     assert.equal(await store.moveTask('Pay', 'archive'), false);
