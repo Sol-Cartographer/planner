@@ -38,6 +38,21 @@ describe('createProvider', () => {
     }
   });
 
+  it('waits twenty seconds for an answer and no longer, whichever provider was asked', async ({ mock }) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    for (const id of ['anthropic', 'openai', 'gemini', 'local'] as const) {
+      const provider = mustExist(createProvider(settingsFor(id), () => new Promise(() => undefined)));
+      let error: unknown = null;
+      const asked = provider.complete(SAMPLE_REQUEST).catch((reason) => (error = reason));
+      mock.timers.tick(19_999);
+      await Promise.resolve();
+      assert.equal(error, null);
+      mock.timers.tick(1);
+      await asked;
+      assert.match(String(error), /AiError: The request to .+ failed: there was no answer in time/);
+    }
+  });
+
   it('uses the default model when none is named', async () => {
     for (const id of ['anthropic', 'openai'] as const) {
       const fake = replyingWith(REPLIES[id]);

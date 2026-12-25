@@ -1,7 +1,7 @@
 /**
  * The parts of a completion that every provider does the same way: check that
- * a setting is filled in, send the request, and turn anything that goes wrong
- * into an `AiError` in plain words.
+ * a setting is filled in, send the request, wait for the answer only so long,
+ * and turn anything that goes wrong into an `AiError` in plain words.
  *
  * The user's key never appears in an error message: every detail that comes
  * from outside (a thrown error, a provider's own message) is passed through
@@ -13,6 +13,8 @@ import type { JsonRecord } from './json.ts';
 import { AiError } from './provider.ts';
 import type { PostJson } from './provider.ts';
 
+/** How long an answer may take. The person who asked is waiting as well, and everything works without one. */
+const LONGEST_WAIT_MS = 20_000;
 const HIDDEN_KEY = '[key hidden]';
 const MAX_DETAIL_LENGTH = 300;
 const ELLIPSIS = '…';
@@ -77,13 +79,22 @@ export function declinedError(providerName: string): AiError {
  */
 async function post(postJson: PostJson, request: OutgoingRequest): Promise<unknown> {
   try {
-    return await postJson(request.url, request.headers, request.body);
+    return await inTime(postJson(request.url, request.headers, request.body));
   } catch (error) {
     const detail = error instanceof Error ? error.message : '';
     throw new AiError(
       withDetail(`The request to ${request.providerName} failed`, detail, request.apiKey),
     );
   }
+}
+
+/** The answer, or an error once it has taken too long. */
+function inTime<T>(answer: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('there was no answer in time')), LONGEST_WAIT_MS);
+  });
+  return Promise.race([answer, tooLate]).finally(() => clearTimeout(timer));
 }
 
 /**

@@ -95,7 +95,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 
 - **Tasks are notes.** The person owns their data and can link to it.
 - **The assistant is optional and pluggable** (Claude, OpenAI, Gemini, local), with the person's
-  own key. Everything works without it; first steps then come from rules.
+  own key. Everything works without it; first steps then come from rules. It has twenty seconds for
+  whatever it is asked, and after that Focus goes on as if there were none.
 - **Fonts come from the device.** The plugin downloads nothing.
 - **Text is written on the page ground too**, so a theme's ink and muted colours must carry on
   ground, body, key and well. The theme test holds all of them; the shades mixed in `base.css`
