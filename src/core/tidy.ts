@@ -39,7 +39,6 @@ export interface TidyOffer {
   dailyLogs: number;
 }
 
-/** The shelf a task's note belongs on. */
 export function shelfFor(task: Task): Shelf {
   return task.done === null ? 'tasks' : 'archive';
 }

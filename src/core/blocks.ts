@@ -13,7 +13,6 @@ export function sameBlocks(one: readonly Block[], other: readonly Block[]): bool
   return one.length === other.length && one.every((block) => other.some((candidate) => sameBlock(block, candidate)));
 }
 
-/** Whether a block has not begun yet. */
 export function isAhead(block: Block, today: Day, now: number): boolean {
   return block.day > today || (block.day === today && (minuteOfDay(block.time) ?? 0) > now);
 }

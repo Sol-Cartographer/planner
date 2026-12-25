@@ -110,12 +110,10 @@ export function putAway(task: Task, today: Day, days: number = PUT_AWAY_DAYS): T
   return { ...task, reviewOn: addDays(today, days) };
 }
 
-/** Records that a timer was started on the task today. */
 export function startTask(task: Task, today: Day): Task {
   return { ...task, starts: task.starts + 1, lastStarted: today };
 }
 
-/** Marks the task as finished today, unless it was before. */
 export function finishTask(task: Task, today: Day): Task {
   return { ...task, done: task.done ?? today };
 }
@@ -134,12 +132,10 @@ export function receiveWaiting(task: Task): Task {
   return { ...task, waitingOn: null };
 }
 
-/** Records how bad the user expects the task to feel, 1 to 10. */
 export function rateExpected(task: Task, value: number): Task {
   return { ...task, expected: cleanRating(value) };
 }
 
-/** Records how the task actually felt, 1 to 10, to set against what was expected. */
 export function rateFelt(task: Task, value: number): Task {
   return { ...task, felt: cleanRating(value) };
 }

@@ -53,7 +53,6 @@ export function rewardForFinish(task: Task): Reward {
   };
 }
 
-/** Adds a reward to what the user has. */
 export function applyReward(progress: Progress, reward: Reward): Progress {
   return {
     ...progress,
@@ -115,7 +114,6 @@ export function payWin(progress: Progress, forStart: Reward | null): { progress:
   return { progress: comeback.progress, reward };
 }
 
-/** Sets the energy the user chose for today. */
 export function setEnergy(progress: Progress, energy: Energy, today: Day): Progress {
   return { ...progress, energy, energyDay: today };
 }

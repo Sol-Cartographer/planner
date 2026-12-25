@@ -8,7 +8,8 @@
 
 import ICAL from 'ical.js';
 
-import { addDays, daysBetween, toDay } from '../core/dates.ts';
+import { addDays, daysBetween, minuteAt, toDay } from '../core/dates.ts';
+import { MINUTES_PER_DAY, timeOf } from '../core/dayplan.ts';
 import type { Appointment, Day, Outside } from '../core/types.ts';
 import { addUnder, eventsIn } from './events.ts';
 import type { CalendarEvent } from './events.ts';
@@ -19,8 +20,6 @@ import type { Written } from './zones.ts';
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_DAY = 24 * 60 * 60;
 const MS_PER_DAY = SECONDS_PER_DAY * MS_PER_SECOND;
-const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
 /** The clocks of two zones can be more than a day apart, so events are looked for this many days further out. */
 const ZONE_MARGIN_DAYS = 2;
@@ -180,12 +179,12 @@ function appointmentsFrom(title: string, moment: number, length: number, from: D
   const firstDay = toDay(begins);
   const lastDay = toDay(ends);
   return daysWithin(firstDay, lastDay, from, to).flatMap((day) => {
-    const start = day === firstDay ? minuteOf(begins) : 0;
-    const end = day === lastDay ? minuteOf(ends) : MINUTES_PER_DAY;
+    const start = day === firstDay ? minuteAt(begins) : 0;
+    const end = day === lastDay ? minuteAt(ends) : MINUTES_PER_DAY;
     const minutes = end - start;
     // What ends at midnight is not on the day that begins there.
     if (day !== firstDay && minutes === 0) return [];
-    return [{ day, time: clockTime(start), title, minutes: minutes > 0 ? minutes : null }];
+    return [{ day, time: timeOf(start), title, minutes: minutes > 0 ? minutes : null }];
   });
 }
 
@@ -195,13 +194,4 @@ function daysWithin(firstDay: Day, lastDay: Day, from: Day, to: Day): Day[] {
   const end = lastDay < to ? lastDay : to;
   for (let day = firstDay > from ? firstDay : from; day <= end; day = addDays(day, 1)) days.push(day);
   return days;
-}
-
-function minuteOf(date: Date): number {
-  return date.getHours() * MINUTES_PER_HOUR + date.getMinutes();
-}
-
-function clockTime(minute: number): string {
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${pad(Math.floor(minute / MINUTES_PER_HOUR))}:${pad(minute % MINUTES_PER_HOUR)}`;
 }

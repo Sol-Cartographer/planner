@@ -1,5 +1,6 @@
 import { parseDay } from '../core/dates.ts';
 import type { Day } from '../core/types.ts';
+import { isBlank } from './bodylines.ts';
 
 /**
  * The log as Focus keeps it in the vault: one note per month, a heading per day.
@@ -43,10 +44,6 @@ export function dailyLogDay(name: string): Day | null {
 /** The days that have an old daily log note among these note names, oldest first. */
 export function dailyLogDays(names: readonly string[]): Day[] {
   return names.flatMap((name) => dailyLogDay(name) ?? []).sort();
-}
-
-function isBlank(line: string): boolean {
-  return line.trim() === '';
 }
 
 function headingDay(line: string): Day | null {

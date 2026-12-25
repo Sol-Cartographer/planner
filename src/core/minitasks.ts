@@ -83,7 +83,6 @@ export function addMiniTasks(task: Task, texts: readonly string[]): Task {
   return added.length === 0 ? task : { ...task, miniTasks: [...task.miniTasks, ...added] };
 }
 
-/** The task with the mini task at this place replaced. */
 function withMiniTask(task: Task, index: number, mini: MiniTask): Task {
   return { ...task, miniTasks: task.miniTasks.map((current, place) => (place === index ? mini : current)) };
 }
@@ -105,7 +104,6 @@ export function renameMiniTask(task: Task, index: number, text: string): Task {
   return withMiniTask(task, index, { ...mini, text: words });
 }
 
-/** Takes a mini task off the list. */
 export function removeMiniTask(task: Task, index: number): Task {
   if (task.miniTasks[index] === undefined) return task;
   return { ...task, miniTasks: task.miniTasks.filter((_, place) => place !== index) };
