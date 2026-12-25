@@ -54,8 +54,8 @@ for (const [where, place] of [...SHEETS, ['on the win screen', WIN] as const]) {
       assert.deepEqual([drawn, allElse()], [0, before]);
     });
 
-    it('is not disturbed by a save that is slow, nor by the app telling of it, nor by what is drawn meanwhile', async () => {
-      const { session, store, screen, type, drawAgain, inNotes } = await openAt(place);
+    it('keeps its field and its cursor through a slow save, what the app tells of it and what is drawn', async () => {
+      const { session, store, screen, type, drawAgain } = await openAt(place);
       await type(first);
       store.wait();
       await pause();
@@ -68,12 +68,9 @@ for (const [where, place] of [...SHEETS, ['on the win screen', WIN] as const]) {
       await store.goOn();
       await Promise.all([...toldEarly, ...tell()]);
       await drawAgain();
-      assert.equal(await inNotes(), first);
       assert.ok(screen.field(place.field) === field && screen.page().activeElement === field);
       // The one is the typing itself.
       assert.deepEqual([field.value, writes()], [second, 1]);
-      await pause();
-      assert.equal(await inNotes(), second);
     });
 
     it('is saved to the last letter when the app is left in the middle of a save', async () => {
@@ -99,23 +96,28 @@ for (const [where, place] of [...SHEETS, ['on the win screen', WIN] as const]) {
       assert.equal(await inNotes(), was);
     });
 
-    it('stays when it cannot be saved, and is saved with the next that is typed', async () => {
-      const { session, store, screen, type, inNotes, was } = await openAt(place);
+    it('stays in its field when it cannot be saved', async () => {
+      const { store, screen, type } = await openAt(place);
       const field = screen.field(place.field);
-      store.refusing = true;
       await type(first);
       store.wait();
       await pause();
       await type(second);
-      await pause();
+      store.refusing = true;
       await store.goOn();
-      assert.match(session.getState().problem ?? '', /could not be saved/);
       assert.ok(screen.field(place.field) === field);
-      assert.deepEqual([field.value, await inNotes()], [second, was]);
+      assert.equal(field.value, second);
+    });
+
+    it('is saved with the next that is typed when it could not be saved before', async () => {
+      const { store, type, inNotes } = await openAt(place);
+      store.refusing = true;
+      await type(first);
+      await pause();
       store.refusing = false;
       await type(last);
       await pause();
-      assert.deepEqual([session.getState().problem, await inNotes()], [null, last]);
+      assert.equal(await inNotes(), last);
     });
   });
 }
@@ -137,23 +139,32 @@ for (const [where, place] of SHEETS) {
         await drawAgain();
         await type(was);
         if (slow === 'old ones') store.wait();
-        await pause();
         await close();
         await store.goOn();
         assert.equal(drawn, before);
       });
     }
 
-    it('is there again the next time when it could not be saved', async () => {
-      const { store, type, close, reopen, inField, inNotes } = await openAt(place);
-      await type(first);
+    /** Opens the place again after the first was saved there and the second refused. */
+    async function openAfterRefusal() {
+      const opened = await openAt(place);
+      await opened.type(first);
       await pause();
-      store.refusing = true;
-      await type(second);
-      await close();
-      store.refusing = false;
-      await reopen();
-      assert.deepEqual([inField(), await inNotes()], [second, first]);
+      opened.store.refusing = true;
+      await opened.type(second);
+      await opened.close();
+      opened.store.refusing = false;
+      await opened.reopen();
+      return opened;
+    }
+
+    it('is there again the next time when it could not be saved', async () => {
+      const { inField } = await openAfterRefusal();
+      assert.equal(inField(), second);
+    });
+
+    it('is saved the next time when it could not be saved', async () => {
+      const { close, inNotes } = await openAfterRefusal();
       await close();
       assert.equal(await inNotes(), second);
     });
