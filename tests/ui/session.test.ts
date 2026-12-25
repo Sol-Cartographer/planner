@@ -341,6 +341,17 @@ describe('a note that was renamed', () => {
     assert.notEqual(session.keyOf('quick'), key);
   });
 
+  it('gets nothing that is meant for another that has its old name when Focus opens afresh', async () => {
+    const { session, store } = await openSession({ tasks: [QUICK] });
+    await renameNote(store, 'quick', 'Quick call');
+    await session.noteRenamed('quick', 'Quick call');
+    const other = await store.createTask({ title: 'quick' }, TODAY);
+    await session.open();
+    await session.edit(other, { title: 'Call Ana', step: other.step, due: '', minutes: null, urgency: null });
+    assert.equal((await noteOf(store, 'quick')).title, 'Call Ana');
+    assert.equal((await noteOf(store, 'Quick call')).title, QUICK.title);
+  });
+
   it('gets what was typed when it still had its old name', async () => {
     const { session, store } = await openSession({ tasks: [QUICK] });
     await renameNote(store, 'quick', 'Quick call');

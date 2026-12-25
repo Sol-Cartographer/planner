@@ -149,6 +149,7 @@ export abstract class SessionCore {
 
   /** What a note is called by now that had this name when somebody last looked. */
   private nameNow(name: string): string {
+    if (this.taskById(name)) return name;
     return this.state.tasks.find(({ id }) => this.keyOf(id) === this.keyOf(name))?.id ?? name;
   }
 
