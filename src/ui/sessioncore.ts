@@ -119,11 +119,10 @@ export abstract class SessionCore {
     next.canUndo = patch.canUndo ?? (was.canUndo && !movesOn);
     next.tidied = patch.tidied ?? (was.tidied && !movesOn);
 
-    if (next.mode !== was.mode) {
-      next.dayLine = '';
-      next.undoLine = null;
-    }
-    if (this.taken && !this.taken.stands(next)) next.undoLine = null;
+    const isAnotherScreen = next.mode !== was.mode;
+    const hasStarted = next.phase === 'running' && was.phase !== 'running';
+    if (isAnotherScreen) next.dayLine = '';
+    if (isAnotherScreen || hasStarted || (this.taken && !this.taken.stands(next))) next.undoLine = null;
     if (next.undoLine === null) this.taken = null;
 
     // No card leaves while one is being worked, so those finished or put away in their notes meanwhile leave now.

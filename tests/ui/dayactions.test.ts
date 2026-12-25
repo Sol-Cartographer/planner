@@ -162,10 +162,8 @@ describe('moving a block', () => {
 
   it('makes nothing of one that is no longer in the plan, and shows the plan as it is', async () => {
     const { session, store } = await openSession({ tasks: TASKS, blocks: [own] });
-    session.day.openBlock(own);
     await store.changeBlocks(TODAY, TODAY, () => [block('later', '16:00')]);
     assert.equal(await session.day.moveBlock(own, { day: TOMORROW, time: '15:00', minutes: 30 }), false);
-    assert.equal(session.getState().sheet, null);
     assert.deepEqual(rows(session), ['12:00 free', '16:00 later', '16:40 free']);
     assert.deepEqual(await planOf(store, TOMORROW), []);
   });

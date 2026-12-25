@@ -8,7 +8,7 @@ import { broughtUp, buildRun, toCard, toppedUp, withTask, withoutCard } from '..
 import { respondToStuck } from '../core/stuck.ts';
 import { deferTask, finishTask, putAway, rateExpected, receiveWaiting, undoPutOff, withWinAnswers } from '../core/tasks.ts';
 import type { Energy, RunCard, StuckReason, Task } from '../core/types.ts';
-import { STATUS } from './sessionstate.ts';
+import { STATUS, closing } from './sessionstate.ts';
 import { TimerActions } from './timeractions.ts';
 
 export abstract class CardActions extends TimerActions {
@@ -115,6 +115,7 @@ export abstract class CardActions extends TimerActions {
     if (!card) return;
     const abandoned = this.abandonTimer();
     this.set({ phase: 'card', timer: null, asked: null });
+    const asked = this.state;
     await abandoned;
 
     const { step: builtIn, seconds, flagDread, energy } = respondToStuck(reason);
@@ -127,7 +128,7 @@ export abstract class CardActions extends TimerActions {
     if (this.card?.task.id === card.task.id && this.state.phase === 'card') {
       const smaller = { ...this.card, step, miniIndex: null, seconds };
       const run = this.state.run.map((other) => (other === this.card ? smaller : other));
-      this.set({ run, sheet: null, status: STATUS.smaller });
+      this.set({ run, ...closing(asked, this.state), status: STATUS.smaller });
     }
     if (flagDread) await this.changeTask(card.task.id, (task) => ({ ...task, flaggedDread: true }));
     if (energy) await this.changeProgress((progress) => setEnergy(progress, energy, this.state.today));

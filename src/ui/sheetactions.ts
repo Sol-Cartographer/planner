@@ -7,7 +7,7 @@ import { editTask } from '../core/tasks.ts';
 import type { TaskEdit } from '../core/tasks.ts';
 import type { RunCard, Task, TaskDraft } from '../core/types.ts';
 import { CardActions } from './cardactions.ts';
-import { STATUS } from './sessionstate.ts';
+import { STATUS, closing } from './sessionstate.ts';
 import type { PlainSheet, SessionState, SubjectSheet } from './sessionstate.ts';
 
 export abstract class SheetActions extends CardActions {
@@ -82,12 +82,12 @@ export abstract class SheetActions extends CardActions {
       this.closeSheet();
       return true;
     }
-    const wasEmpty = this.state.run.length === 0;
+    const asked = this.state;
     const drafts = await this.draftsFrom(text);
     const created = await this.save(this.create(drafts, source));
     if (!created) return false;
     this.takeIn(created);
-    this.set({ sheet: null, status: this.savedLine(created, wasEmpty) });
+    this.set({ ...closing(asked, this.state), status: this.savedLine(created, asked.run.length === 0) });
     return true;
   }
 
@@ -126,15 +126,14 @@ export abstract class SheetActions extends CardActions {
 
   /** Puts a task and its card back where they were `before`. A card whose place has gone by comes next. */
   private bringBack(task: Task, before: SessionState): void {
-    const { tasks, run, position, phase } = this.state;
+    const { tasks, run, position } = this.state;
     // The app may have told of the note already, and then the task has joined as a new one would.
     const others = tasks.filter((other) => other.id !== task.id);
     const place = before.run.findIndex((card, index) => index >= before.position && card.task.id === task.id);
     const card = before.run[place];
-    const firstOpen = phase === 'card' ? position : position + 1;
     this.set({
       tasks: insertedAt(others, task, before.tasks.indexOf(task)),
-      run: card ? insertedAt(withoutCard(run, position, task.id), card, Math.max(place, firstOpen)) : run,
+      run: card ? insertedAt(withoutCard(run, position, task.id), card, Math.max(place, position)) : run,
       status: STATUS.next,
     });
   }

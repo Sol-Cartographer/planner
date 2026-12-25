@@ -6,6 +6,7 @@ import type { AiProvider } from '../../src/ai/provider.ts';
 import type { TaskEdit } from '../../src/core/tasks.ts';
 import type { Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
+import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
   LATER,
@@ -86,6 +87,28 @@ describe('a sheet', () => {
     session.setMode('full');
     assert.deepEqual(about(), [null, null, null]);
   });
+
+  const PLANNED = { day: TODAY, time: '14:00', minutes: 30, taskId: 'urgent' };
+  const saves: [string, (session: FocusSession) => Promise<unknown>][] = [
+    ['a thought is being saved', (session) => session.capture('Buy stamps')],
+    ['a task is being planned', (session) => session.day.plan('quick', { day: TODAY, time: '15:00', minutes: 15 })],
+    ['a block is being taken off', (session) => session.day.removeBlock(PLANNED)],
+    ['a card is being made smaller', (session) => session.stuck('tooBig')],
+  ];
+  for (const [what, save] of saves) {
+    it(`stays when it was opened while ${what}, and the one that asked closes`, async () => {
+      const { session } = await openSession({ tasks: [URGENT, QUICK], blocks: [PLANNED] });
+      session.openSheet('capture');
+      await save(session);
+      assert.equal(session.getState().sheet, null);
+
+      session.openSheet('capture');
+      const saving = save(session);
+      session.openSheet('look');
+      await saving;
+      assert.equal(session.getState().sheet, 'look');
+    });
+  }
 });
 
 describe('editing a task', () => {
@@ -174,15 +197,6 @@ describe('letting go of a task', () => {
     assert.deepEqual(session.getState().tasks.map((task) => task.id), ['urgent', 'quick', 'later']);
     assert.deepEqual(runIds(session), ['quick', 'urgent', 'later']);
     assert.equal(session.getState().undoLine, null);
-  });
-
-  it('brings the card back behind the one that is being worked by then', async () => {
-    const { session } = await openSession({ tasks: [URGENT, QUICK] });
-    await session.letGo('quick');
-    session.start();
-    await session.undo();
-    assert.deepEqual(runIds(session), ['urgent', 'quick']);
-    assert.equal(session.getState().phase, 'running');
   });
 
   it('goes and comes back the same when the app tells of the note before the store has answered', async () => {

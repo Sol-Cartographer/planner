@@ -95,6 +95,7 @@ for (const { what, line, take, untrueOnce } of kinds) {
     const ends: [string, Act][] = [
       ['another mode is shown', (session) => session.setMode('full')],
       ['the planner is opened afresh', (session) => session.open()],
+      ['a timer is started', (session) => session.start()],
       untrueOnce,
     ];
     for (const [end, act] of ends) {

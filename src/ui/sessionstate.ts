@@ -148,6 +148,16 @@ export const STATUS = {
   gone: 'That note is gone, so its card went too.',
 } as const;
 
+/**
+ * What closes the sheet that was open `then`, for after a save that took its time. Nothing when another
+ * was opened meanwhile, because something may be half typed in that one.
+ */
+export function closing(then: SessionState, now: SessionState): Pick<SessionState, 'sheet'> | null {
+  const isStillOpen =
+    then.sheet === now.sheet && then.subject === now.subject && then.gap === now.gap && then.blockOpen === now.blockOpen;
+  return isStillOpen ? { sheet: null } : null;
+}
+
 /** The state before anything has been read. */
 export function unopened(look: Look, now: Date): SessionState {
   const today = toDay(now);

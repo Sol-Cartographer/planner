@@ -12,6 +12,7 @@ import { RUN_SIZE } from '../core/run.ts';
 import { cleanMinutes } from '../core/tasks.ts';
 import type { Appointment, Block, Day, Task } from '../core/types.ts';
 import type { Inner } from './sessioncore.ts';
+import { closing } from './sessionstate.ts';
 import type { Gap, SessionState } from './sessionstate.ts';
 
 const NUMBERS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
@@ -72,6 +73,7 @@ export class DayActions {
 
   /** Sets time aside for a task. False when the time is no time of day, the task is not known, or it could not be saved. */
   async plan(taskId: string, { day, time, minutes }: Slot): Promise<boolean> {
+    const asked = this.state;
     const task = this.taskById(taskId);
     const start = minuteOfDay(time);
     if (!task || start === null) return false;
@@ -82,6 +84,7 @@ export class DayActions {
     }
     const block = { day, time: timeOf(start), minutes: cleanMinutes(minutes) ?? blockMinutes(task), taskId };
     if (!(await this.putIn(block))) return false;
+    this.session.set({ ...closing(asked, this.state) });
     this.sayPlanned(block);
     return true;
   }
@@ -97,11 +100,7 @@ export class DayActions {
     // On its own day it changes in its place, so that words written beside it in the plan stay with it.
     const inPlace = (other: Block) => (staysOnDay && isIt(other) ? moved : other);
     const planned = await this.changeDay(block.day, (blocks) => blocks.map(inPlace));
-    if (!planned) return false;
-    if (!planned.before.some(isIt)) {
-      this.session.set({ sheet: null });
-      return false;
-    }
+    if (!planned?.before.some(isIt)) return false;
     if (!staysOnDay) {
       // Put in there before it is taken out here, so that a failure half-way leaves it twice and never nowhere.
       const isMoved = (await this.putIn(moved)) && (await this.takeOut(block));
@@ -112,9 +111,10 @@ export class DayActions {
   }
 
   async removeBlock(block: Block): Promise<void> {
+    const asked = this.state;
     const changed = await this.takeOut(block);
     if (!changed) return;
-    this.session.set({ sheet: null, dayLine: '' });
+    this.session.set({ ...closing(asked, this.state), dayLine: '' });
     const wasThere = changed.before.length > changed.after.length;
     if (!wasThere) return;
 
@@ -262,7 +262,7 @@ export class DayActions {
     const when = block.day === today ? block.time : `${block.time} ${whenWords(block.day, today)}`;
     const line = `Planned for ${when}`;
     const cardAsked = mode === 'calm' && run[position]?.task.id === block.taskId;
-    this.session.set({ sheet: null, dayLine: line, ...(cardAsked && { status: line }) });
+    this.session.set({ dayLine: line, ...(cardAsked && { status: line }) });
     this.logPlanned(block);
   }
 
