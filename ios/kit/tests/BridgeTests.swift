@@ -98,6 +98,8 @@ struct BridgeTests {
   }
 
   @Test func `nothing is finished between the reading of a note and the writing of it`() async throws {
+    // The pause of the app, because other tests can hold up this thread for longer than a moment.
+    let bridge = Bridge()
     let isWritten = Mutex(false)
     bridge.answer("read", Nothing.self) { _, _ in "text" }
     bridge.carryOut("write", Nothing.self) { _, _ in isWritten.withLock { $0 = true } }
