@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import { describe, it, mock } from 'node:test';
+
+import { DEFAULT_SETTINGS } from '../src/settings.ts';
+import type { PartsLook, Settings } from '../src/settings.ts';
+import { Modal, Notice, Setting } from './obsidian/obsidian.ts';
+import { loadPlugin, settled } from './obsidian/plugin.ts';
+
+const ONE_TASK = { 'Focus/tasks/Call mum.md': '' };
+const CARD_COMMANDS = ['Start, or I did it', 'Already done', 'Not today', "I'm stuck", 'Break it up'];
+
+const without = (part: keyof PartsLook): Partial<Settings> => ({
+  look: { ...DEFAULT_SETTINGS.look, parts: { ...DEFAULT_SETTINGS.look.parts, [part]: false } },
+});
+
+describe('the commands', () => {
+  it('come without hotkeys, which are the person’s to give', async () => {
+    const { told } = await loadPlugin();
+    assert.ok(told.commands.every(({ hotkeys }) => hotkeys === undefined));
+  });
+
+  it('open the tab on the screen they name', async () => {
+    const { run, session } = await loadPlugin();
+    for (const [name, mode] of [['Open the day', 'day'], ['Open Full', 'full'], ['Open Calm', 'calm']] as const) {
+      await run(name);
+      assert.equal(session().getState().mode, mode);
+    }
+  });
+
+  it('offer what is done to a card only while an open tab has one', async () => {
+    const { run, isOffered } = await loadPlugin(ONE_TASK);
+    assert.deepEqual(CARD_COMMANDS.filter(isOffered), []);
+    await run('Open');
+    assert.deepEqual(CARD_COMMANDS.filter(isOffered), CARD_COMMANDS);
+    await run('Not today');
+    assert.deepEqual(CARD_COMMANDS.filter(isOffered), []);
+  });
+
+  it('bring the card on screen before they do something to it', async () => {
+    const { run, session } = await loadPlugin(ONE_TASK);
+    await run('Open Full');
+    await run('Start, or I did it');
+    const { mode, phase } = session().getState();
+    assert.deepEqual([mode, phase], ['calm', 'running']);
+  });
+
+  it('offer to read the notes again only while the open tab would do it', async () => {
+    const { run, isOffered } = await loadPlugin(ONE_TASK);
+    const offered = [isOffered('Reload from notes')];
+    // The last two are Start and then its end, which leave a timer and a win on screen.
+    for (const name of ['Open', 'Start, or I did it', 'Start, or I did it']) {
+      await run(name);
+      offered.push(isOffered('Reload from notes'));
+    }
+    assert.deepEqual(offered, [false, true, false, false]);
+  });
+
+  it('leave out what the person has switched off', async () => {
+    const withoutDay = await loadPlugin(ONE_TASK, without('day'));
+    assert.equal(withoutDay.isOffered('Open the day'), false);
+    assert.equal(withoutDay.isOffered('Plan this card'), false);
+    const withoutMinis = await loadPlugin(ONE_TASK, without('minis'));
+    await withoutMinis.run('Open');
+    assert.equal(withoutMinis.isOffered('Break it up'), false);
+  });
+
+  it('plan the card on screen, or say that there is none', async () => {
+    const { run, session } = await loadPlugin(ONE_TASK);
+    await run('Plan this card');
+    const { sheet, subject } = session().getState();
+    assert.deepEqual([sheet, subject], ['plan', 'Call mum']);
+
+    const empty = await loadPlugin();
+    await empty.run('Plan this card');
+    assert.equal(empty.session().getState().sheet, null);
+    assert.equal(Notice.told.length, 1);
+  });
+
+  it('make a table of the tasks once, and open it', async () => {
+    const { run, app } = await loadPlugin();
+    await run('Make a table of my tasks');
+    assert.match(app.vault.texts.get('Focus/Tasks.base') ?? '', /type: table/);
+    assert.equal(app.workspace.leaves[0]?.file, 'Focus/Tasks.base');
+
+    app.vault.texts.set('Focus/Tasks.base', 'as the person made it');
+    await run('Make a table of my tasks');
+    assert.equal(app.vault.texts.get('Focus/Tasks.base'), 'as the person made it');
+  });
+});
+
+describe('a caught thought', () => {
+  it('becomes a task, with a tab open or without', async () => {
+    const { run, app } = await loadPlugin();
+    for (const thought of ['Call mum', 'Water the plants']) {
+      await run('Catch a thought');
+      Setting.last.type(thought);
+      await Setting.last.press();
+      assert.equal(Modal.open.length, 0);
+      assert.ok(app.vault.texts.has(`Focus/tasks/${thought}.md`));
+      await run('Open');
+    }
+  });
+
+  it('is one task, however often Save is pressed', async () => {
+    const { run, app } = await loadPlugin();
+    await run('Catch a thought');
+    Setting.last.type('Call mum');
+    await Promise.all([Setting.last.press(), Setting.last.press()]);
+    assert.deepEqual([...app.vault.texts.keys()], ['Focus/tasks/Call mum.md']);
+  });
+
+  it('is confirmed on the screen of an open tab', async () => {
+    const { run, session } = await loadPlugin();
+    await run('Open');
+    await run('Catch a thought');
+    Setting.last.type('Call mum');
+    await Setting.last.press();
+    assert.equal(session().getState().status, 'Your first card');
+  });
+
+  it('stays in the box, which says why, when it could not be saved', async () => {
+    const { run, app } = await loadPlugin();
+    const { create } = app.vault;
+    app.vault.create = async () => Promise.reject(new Error('The disk is full.'));
+    await run('Catch a thought');
+    Setting.last.type('Call mum');
+    await Setting.last.press();
+    assert.equal(Modal.open.length, 1);
+    assert.match(Setting.last.desc, /could not be saved/);
+
+    app.vault.create = create;
+    await Setting.last.press();
+    assert.equal(Modal.open.length, 0);
+    assert.ok(app.vault.texts.has('Focus/tasks/Call mum.md'));
+  });
+
+  it('is not lost when it came with an address and could not be saved', async () => {
+    const { openAddress, app } = await loadPlugin();
+    app.vault.create = async () => Promise.reject(new Error('The disk is full.'));
+    await openAddress({ capture: 'Call mum' });
+    assert.equal(Modal.open.length, 1);
+    assert.equal(Setting.last.typed, 'Call mum');
+  });
+});
+
+describe('a line sent to Focus', () => {
+  const editor = { getSelection: () => '', getCursor: () => ({ line: 0 }), getLine: () => '- [ ] Call mum' };
+
+  it('becomes a task that knows its note, and the person is told whether it was saved', async () => {
+    const { told, app } = await loadPlugin();
+    const send = async () => {
+      told.commands.find(({ name }) => name === 'Send this line to Focus')?.editorCallback?.(editor, { file: { path: 'Diary/Monday.md' } });
+      await settled();
+      return Notice.told.at(-1);
+    };
+    assert.equal(await send(), 'Saved to Focus: Call mum');
+    assert.match(app.vault.texts.get('Focus/tasks/Call mum.md') ?? '', /\[\[Diary\/Monday\.md\]\]/);
+
+    app.vault.create = async () => Promise.reject(new Error('The disk is full.'));
+    assert.match((await send()) ?? '', /could not be saved/);
+  });
+});
+
+describe('obsidian://focus', () => {
+  for (const [what, parameters, mode] of [
+    ['opens Focus as it always does', {}, 'calm'],
+    ['opens the Day screen when it is asked for', { screen: 'day' }, 'day'],
+    ['ignores a screen it does not know', { screen: 'night' }, 'calm'],
+  ] as const) {
+    it(what, async () => {
+      const { openAddress, session } = await loadPlugin();
+      await openAddress(parameters);
+      assert.equal(session().getState().mode, mode);
+    });
+  }
+});
+
+describe('the check every half minute', () => {
+  const NOW = new Date('2026-12-15T13:59:40');
+
+  it('keeps the clock of an open tab, and announces what begins today', async () => {
+    mock.timers.enable({ apis: ['Date', 'setInterval'], now: NOW });
+    const { run, session } = await loadPlugin({
+      ...ONE_TASK,
+      'Focus/tasks/Tax.md': '',
+      'Focus/plan.md': '- 2026-12-15 14:00-14:30 [[Call mum]]\n- 2026-12-16 14:00-14:30 [[Tax]]\n',
+    });
+    await run('Open');
+    mock.timers.tick(30_000);
+    await settled();
+    assert.equal(session().getState().minute, 14 * 60);
+    assert.deepEqual(Notice.told.map((notice) => notice.split('\n')[0]), ['Planned for now: Call mum']);
+  });
+
+  it('announces no blocks when the day is switched off', async () => {
+    mock.timers.enable({ apis: ['Date', 'setInterval'], now: NOW });
+    await loadPlugin({ ...ONE_TASK, 'Focus/plan.md': '- 2026-12-15 14:00-14:30 [[Call mum]]\n' }, without('day'));
+    mock.timers.tick(30_000);
+    await settled();
+    assert.deepEqual(Notice.told, []);
+  });
+});

@@ -1,13 +1,17 @@
 import { Notice, Platform, requestUrl } from 'obsidian';
-import type { App } from 'obsidian';
+import type { App, PluginManifest } from 'obsidian';
 
 import { createProvider } from '../ai/index.ts';
+import type { AiProvider, PostJson } from '../ai/provider.ts';
+import { CalendarFeeds, calendarAddresses } from '../calendar/feeds.ts';
+import { minuteOfDay } from '../core/alerts.ts';
 import { handoffAddress } from '../core/handoff.ts';
 import type { TidyConsent } from '../core/tidy.ts';
-import type { AiProvider, PostJson } from '../ai/provider.ts';
+import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Look, Settings } from '../settings.ts';
 import type { NoteStore } from '../store/notes.ts';
 import type { Host } from '../ui/session.ts';
+import { obsidianSurroundings } from './surroundings.ts';
 import type { VaultFiles } from './vaultfiles.ts';
 
 /** How long an in-app notice stays up. */
@@ -42,27 +46,52 @@ export function notify(title: string, body: string): void {
   }
 }
 
-/** What the host is given by the plugin, which owns the settings file and knows its own version. */
+/** What the host is given by the plugin, which owns the settings file. */
 export interface HostContext {
   settings: () => Settings;
-  /** The plugin's version, from its manifest. */
-  version: string;
+  manifest: PluginManifest;
   saveLook: (look: Look) => void;
   saveTidyConsent: (consent: TidyConsent) => void;
 }
 
-/** Opens the file and not a link to it, because Obsidian makes a new note for a link that leads nowhere. */
+/** Opens the file at this vault path and not a link to it, because Obsidian makes a new note for a link that leads nowhere. */
+export async function openFile(app: App, path: string): Promise<void> {
+  const file = app.vault.getFileByPath(path);
+  if (file !== null) await app.workspace.getLeaf('tab').openFile(file);
+}
+
 async function openTaskNote(app: App, store: NoteStore, files: VaultFiles, id: string): Promise<void> {
   const path = await store.pathOf(id);
-  const file = path === null ? null : app.vault.getFileByPath(files.fullPath(path));
-  if (file !== null) await app.workspace.getLeaf('tab').openFile(file);
+  if (path !== null) await openFile(app, files.fullPath(path));
+}
+
+/** The window of Obsidian's settings, which is no part of its public API. */
+interface SettingsWindow {
+  open(): void;
+  /** Gives nothing back when there is no such page. */
+  openTabById(id: string): unknown;
+}
+
+/** Opens this plugin's own page the way other plugins do it, or says where it is when Obsidian has changed that way. */
+function openSettings(app: App, { id, name }: PluginManifest): void {
+  const { setting } = app as unknown as { setting: SettingsWindow };
+  try {
+    setting.open();
+    if (setting.openTabById(id)) return;
+  } catch {
+    // The notice says it all.
+  }
+  new Notice(`Open Obsidian’s settings and choose ${name} under “Community plugins”.`, NOTICE_MS);
 }
 
 /** What a Focus session needs from Obsidian. */
 export function createHost(app: App, store: NoteStore, files: VaultFiles, context: HostContext): Host {
-  const { settings } = context;
+  const { settings, manifest } = context;
+  const now = () => new Date();
+  const feeds = new CalendarFeeds(async (address) => (await requestUrl(address)).text, now);
+  const addresses = () => calendarAddresses(settings().calendars);
   return {
-    now: () => new Date(),
+    now,
     notify,
     openTask: (id) => void openTaskNote(app, store, files, id),
     openNote: (path) => void app.workspace.openLinkText(path, '', 'tab'),
@@ -73,11 +102,17 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
       const address = handoffAddress(settings().shortcut, Platform.isMobile, seconds);
       if (address !== null) window.open(address);
     },
-    outside: async () => ({ outside: { appointments: [], allDay: [] }, unread: 0 }),
-    calendarConnected: () => false,
-    connectCalendar: () => undefined,
-    planHours: () => ({ from: settings().dayStart, until: settings().hardStop }),
-    version: () => context.version,
+    outside: (from, to) => feeds.read(addresses(), from, to),
+    calendarConnected: () => addresses().length > 0,
+    connectCalendar: () => openSettings(app, manifest),
+    openSettings: () => openSettings(app, manifest),
+    surroundings: obsidianSurroundings,
+    planHours: () => {
+      const { dayStart, hardStop } = settings();
+      // Without a start that can be read, tomorrow would be planned from midnight.
+      return { from: minuteOfDay(dayStart) === null ? DEFAULT_SETTINGS.dayStart : dayStart, until: hardStop };
+    },
+    version: () => manifest.version,
     tidyConsent: () => settings().tidy,
     saveTidyConsent: context.saveTidyConsent,
   };

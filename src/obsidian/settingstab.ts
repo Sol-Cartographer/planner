@@ -3,7 +3,9 @@ import type { App, Plugin } from 'obsidian';
 
 import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
 import type { ProviderId } from '../ai/provider.ts';
+import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Settings } from '../settings.ts';
+import { ABOUT_ADDRESSES, WHERE_THE_ADDRESS_IS, understood } from './calendarwords.ts';
 
 const PROVIDERS: Record<ProviderId, string> = {
   none: 'None (Focus works without one)',
@@ -17,9 +19,11 @@ const PROVIDERS: Record<ProviderId, string> = {
 export interface SettingsOwner {
   config: Settings;
   updateSettings(change: (settings: Settings) => void): Promise<void>;
+  /** Has the open Focus tabs read the connected calendars afresh. */
+  readCalendars(): void;
 }
 
-/** Focus's page in Obsidian's settings: the assistant, the folder, the hard stop and the Shortcut run at Start. */
+/** Focus's page in Obsidian's settings: the assistant, the notes and the hours of the day, the Shortcut run at Start, the calendars. */
 export class FocusSettingTab extends PluginSettingTab {
   private readonly owner: SettingsOwner;
 
@@ -95,6 +99,16 @@ export class FocusSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName('The day starts at')
+      .setDesc('The time before which nothing is planned, as HH:MM.')
+      .addText((text) =>
+        text
+          .setPlaceholder(DEFAULT_SETTINGS.dayStart)
+          .setValue(settings.dayStart)
+          .onChange((value) => this.owner.updateSettings((s) => (s.dayStart = value.trim()))),
+      );
+
+    new Setting(containerEl)
       .setName('Hard stop')
       .setDesc('The time after which nothing is planned, as HH:MM. Appointments go in appointments.md, one per line: - 2026-12-15 09:30 Team call')
       .addText((text) =>
@@ -109,5 +123,44 @@ export class FocusSettingTab extends PluginSettingTab {
       .addText((text) =>
         text.setValue(settings.shortcut).onChange((value) => this.owner.updateSettings((s) => (s.shortcut = value.trim()))),
       );
+
+    this.displayCalendars();
+  }
+
+  /** The calendars are read only now, because an address that is half typed would be asked for as it stands. */
+  override hide(): void {
+    super.hide();
+    this.owner.readCalendars();
+  }
+
+  private displayCalendars(): void {
+    const { containerEl } = this;
+    const { calendars } = this.owner.config;
+    const answer = createDiv({ text: understood(calendars), attr: { role: 'status' } });
+
+    new Setting(containerEl).setName('Your calendar').setHeading();
+
+    new Setting(containerEl)
+      .setName('Addresses')
+      .setDesc(
+        createFragment((desc) => {
+          desc.appendText(ABOUT_ADDRESSES);
+          desc.append(answer);
+        }),
+      )
+      .addTextArea((area) => {
+        area.inputEl.rows = 4;
+        // An address is long, and broken over several lines it would look like several.
+        area.inputEl.wrap = 'off';
+        area
+          .setPlaceholder('https://')
+          .setValue(calendars)
+          .onChange((value) => {
+            answer.setText(understood(value));
+            return this.owner.updateSettings((s) => (s.calendars = value));
+          });
+      });
+
+    for (const { calendar, steps } of WHERE_THE_ADDRESS_IS) new Setting(containerEl).setName(`The address in ${calendar}`).setDesc(steps);
   }
 }

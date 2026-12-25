@@ -7,7 +7,7 @@
  * Both share every source file; only the entry point differs. `--out=build/other` puts the result
  * in another folder, so that several people can look at their own work at the same time.
  */
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +22,19 @@ const outdir = join(root, chosenFolder ?? (preview ? 'build/preview' : 'build/pl
 const target = ['chrome111', 'safari16.4'];
 
 const shared = { bundle: true, target, logLevel: 'info', minify: !preview, sourcemap: preview };
+
+/** The libraries inside `main.js` with their licences, which ask to go along with every copy and which minifying strips. */
+async function notices() {
+  const packageOf = async (folder) => JSON.parse(await readFile(join(root, folder, 'package.json'), 'utf8'));
+  const { dependencies } = await packageOf('.');
+  const notice = async (name) => {
+    const { version, license } = await packageOf(`node_modules/${name}`);
+    const text = await readFile(join(root, 'node_modules', name, 'LICENSE'), 'utf8');
+    return `${name} ${version}, ${license}\nSource: https://www.npmjs.com/package/${name}/v/${version}\n\n${text.trim()}`;
+  };
+  const all = await Promise.all(Object.keys(dependencies).map(notice));
+  return `/*\nFocus contains these libraries, unchanged.\n\n${all.join('\n\n---\n\n')}\n*/`;
+}
 
 await mkdir(outdir, { recursive: true });
 
@@ -45,6 +58,7 @@ if (preview) {
     entryPoints: [join(root, 'src/main.ts')],
     outfile: join(outdir, 'main.js'),
     format: 'cjs',
+    footer: { js: await notices() },
     // Obsidian provides these at run time; bundling them would break the plugin.
     external: ['obsidian', 'electron', '@codemirror/*', '@lezer/*'],
   });

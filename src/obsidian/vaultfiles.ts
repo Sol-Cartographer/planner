@@ -47,12 +47,20 @@ export class VaultFiles implements Files {
     return turn;
   }
 
-  /** Obsidian's own rename, because that keeps the links to the note pointing at it. */
+  /**
+   * Obsidian's own rename, because that keeps the links to the note pointing at it. Once the note is
+   * moved it may ask the person whether to update them, and only the links wait for that answer.
+   */
   async move(from: string, to: string): Promise<boolean> {
     const file = this.file(from);
     if (file === null || this.file(to) !== null) return false;
     await this.makeFolderOf(to);
-    await this.app.fileManager.renameFile(file, this.fullPath(to));
+    const { vault, fileManager } = this.app;
+    await new Promise<void>((resolve, reject) => {
+      const listening = vault.on('rename', (renamed) => renamed === file && resolve());
+      const settled = fileManager.renameFile(file, this.fullPath(to)).then(resolve, reject);
+      void settled.then(() => vault.offref(listening));
+    });
     return true;
   }
 
