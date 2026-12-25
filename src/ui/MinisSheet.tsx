@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { findMiniTask } from '../core/minitasks.ts';
 import type { MiniTask, Task } from '../core/types.ts';
 import { useOnLeaving } from './leaving.ts';
+import { OpenMini } from './OpenMini.tsx';
 import { BottomSheet } from './parts.tsx';
 import type { FocusSession } from './session.ts';
 import { Tick } from './Tick.tsx';
@@ -186,7 +187,7 @@ function List({ miniTasks, open, onTick, onOpen, onType, onMove, onRemove, onClo
         <li key={index === open?.place ? 'open' : index} class="minis__line" data-done={mini.done}>
           <Tick words={mini.text} done={mini.done} onTick={() => onTick(index, !mini.done)} />
           {index === open?.place ? (
-            <OpenLineFields
+            <OpenMini
               typed={open.typed}
               place={index}
               isLast={index === miniTasks.length - 1}
@@ -224,68 +225,4 @@ function List({ miniTasks, open, onTick, onOpen, onType, onMove, onRemove, onClo
 function scrollTo(list: HTMLElement, { offsetTop, offsetHeight }: HTMLElement): void {
   const below = offsetTop + offsetHeight - list.clientHeight;
   list.scrollTop = Math.min(offsetTop, Math.max(below, list.scrollTop));
-}
-
-function OpenLineFields({
-  typed,
-  place,
-  isLast,
-  onType,
-  onMove,
-  onRemove,
-  onClose,
-}: {
-  typed: string;
-  place: number;
-  isLast: boolean;
-  onType: (typed: string) => void;
-  onMove: (by: -1 | 1) => void;
-  onRemove: () => void;
-  onClose: () => void;
-}) {
-  const field = useRef<HTMLInputElement>(null);
-  const pressed = useRef<HTMLButtonElement | null>(null);
-
-  // A line that moves loses the keyboard. It comes back to the key that was pressed, or at the end of the list to the words.
-  useLayoutEffect(() => (pressed.current?.isConnected ? pressed.current : field.current)?.focus(), [place]);
-
-  const move = (by: -1 | 1) => (event: { currentTarget: HTMLButtonElement }) => {
-    pressed.current = event.currentTarget;
-    onMove(by);
-  };
-
-  return (
-    <form
-      class="minis__open"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <input
-        ref={field}
-        class="focus-input"
-        type="text"
-        value={typed}
-        aria-label="Its words"
-        autocomplete="off"
-        onInput={(event) => onType(event.currentTarget.value)}
-      />
-      <div class="minis__keys">
-        {place > 0 && (
-          <button type="button" class="focus-link" onClick={move(-1)}>
-            Up
-          </button>
-        )}
-        {!isLast && (
-          <button type="button" class="focus-link" onClick={move(1)}>
-            Down
-          </button>
-        )}
-        <button type="button" class="focus-link" onClick={onRemove}>
-          Take it off the list
-        </button>
-      </div>
-    </form>
-  );
 }
