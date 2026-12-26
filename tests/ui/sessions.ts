@@ -204,6 +204,7 @@ export function makeSession(options: SessionOptions = {}) {
     consent: options.consent ?? NO_TIDY_CONSENT,
     hours: { from: '08:00', until: '17:30' },
     startMinutes: USUAL_START_MINUTES,
+    keepGoingMinutes: null as number | null,
     isConnected: options.outside !== undefined,
     savedLook: null as Look | null,
     calendars: async () => ({ outside: options.outside ?? { appointments: [], allDay: [] }, unread: 0 }),
@@ -229,6 +230,7 @@ export function makeSession(options: SessionOptions = {}) {
       },
       planHours: () => plugin.hours,
       startMinutes: () => plugin.startMinutes,
+      keepGoingMinutes: () => plugin.keepGoingMinutes,
       version: () => plugin.version,
       tidyConsent: () => plugin.consent,
       saveTidyConsent: (consent) => {

@@ -76,7 +76,7 @@ says when it was finished last, in local time, and is written at every finish.
 Two properties of `island.md` are about how long "Keep going" runs (`src/core/keepgoing.ts`), and an older note has neither.
 `keep-going` is how long it has come to run, in minutes. `keep-going-in-a-row` is how many in a row ran to their end or, below
 zero, were given up. One counts only with the ticket for its reward, which is the saved timer: so once, on whichever device it
-ends. What the key says is `session.keepGoingMinutes`, because how long Start runs counts as well.
+ends. What the key says is `session.keepGoingMinutes`, because how long Start runs and what the person has set count as well.
 
 ## A connected calendar
 

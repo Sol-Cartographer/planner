@@ -64,6 +64,13 @@ describe('withDefaults', () => {
     }
   });
 
+  it('lets “Keep going” grow when what was saved about that is no length', () => {
+    for (const keepGoingMinutes of [undefined, 0, 'ten']) {
+      assert.equal(withDefaults({ keepGoingMinutes } as Parameters<typeof withDefaults>[0]).keepGoingMinutes, null);
+    }
+    assert.equal(withDefaults({ keepGoingMinutes: 45 }).keepGoingMinutes, 45);
+  });
+
   it('treats a save from before the tidy as never asked', () => {
     assert.deepEqual(withDefaults({ folder: 'Planner', shortcut: 'Focus timer' }).tidy, NO_TIDY_CONSENT);
   });

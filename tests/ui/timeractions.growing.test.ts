@@ -100,6 +100,16 @@ describe('a stretch of “Keep going”', () => {
     assert.equal(session.keepGoingMinutes, 22);
   });
 
+  it('is as long as the person has set, and then nothing is learned', async () => {
+    const { session, store, plugin, pass } = await inStretch();
+    plugin.keepGoingMinutes = 45;
+    await pass(KEEP_GOING_SECONDS);
+    await session.keepGoing();
+    assert.equal(session.getState().timer?.total, 45 * 60);
+    await session.another();
+    assert.deepEqual(await learnedIn(store), [10, 0]);
+  });
+
   it('says nothing when what was learned cannot be saved', async () => {
     const store = new StubbornStore({ tasks: [URGENT, QUICK], progress: OPENED_TODAY });
     const { session } = await inStretch({ store });

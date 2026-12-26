@@ -132,6 +132,7 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
       return { from: minuteOfDay(dayStart) === null ? DEFAULT_SETTINGS.dayStart : dayStart, until: hardStop };
     },
     startMinutes: () => settings().startMinutes,
+    keepGoingMinutes: () => settings().keepGoingMinutes,
     version: () => manifest.version,
     tidyConsent: () => settings().tidy,
     saveTidyConsent: context.saveTidyConsent,

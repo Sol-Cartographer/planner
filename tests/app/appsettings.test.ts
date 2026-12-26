@@ -4,12 +4,13 @@ import { describe, it } from 'node:test';
 import { settingsFrom } from '../../src/app/appsettings.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 
-const { look, dayStart, hardStop, startMinutes, tidy } = DEFAULT_SETTINGS;
+const { look, dayStart, hardStop, startMinutes, keepGoingMinutes, tidy } = DEFAULT_SETTINGS;
 const DEFAULTS = {
   look,
   dayStart,
   hardStop,
   startMinutes,
+  keepGoingMinutes,
   tidy,
   showsCalendar: false,
   pingsPutOff: false,
@@ -27,7 +28,7 @@ describe('the settings of the app', () => {
 
   it('come back as they were saved', () => {
     const chosen = { showsCalendar: true, pingsPutOff: true, dailyWord: false, dailyWordAt: '09:15', draft: 'Call mu' };
-    const own = { ...DEFAULTS, look: { ...look, theme: 'paper' }, hardStop: '16:00', startMinutes: 12, ...chosen };
+    const own = { ...DEFAULTS, look: { ...look, theme: 'paper' }, hardStop: '16:00', startMinutes: 12, keepGoingMinutes: 45, ...chosen };
     assert.deepEqual(settingsFrom(JSON.stringify(own)), own);
   });
 

@@ -1,10 +1,11 @@
 import { PluginSettingTab, Setting } from 'obsidian';
-import type { App, Plugin } from 'obsidian';
+import type { App, Plugin, TextComponent } from 'obsidian';
 
 import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
 import type { ProviderId } from '../ai/provider.ts';
 import { minuteOfDay } from '../core/alerts.ts';
 import { MAX_TIMER_MINUTES, MIN_MINUTES, cleanTimer } from '../core/tasks.ts';
+import { DEFAULT_PROGRESS } from '../core/types.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Settings } from '../settings.ts';
 import { ABOUT_ADDRESSES, WHERE_THE_ADDRESS_IS, understood } from './calendarwords.ts';
@@ -154,19 +155,25 @@ export class FocusSettingTab extends PluginSettingTab {
   private displayTimer(): void {
     const { containerEl, owner } = this;
     const usual = DEFAULT_SETTINGS.startMinutes;
+    const range = `In minutes, from ${MIN_MINUTES} to ${MAX_TIMER_MINUTES}.`;
     new Setting(containerEl).setName('Timer').setHeading();
 
     new Setting(containerEl)
       .setName('Start runs for')
-      .setDesc(`In minutes, from ${MIN_MINUTES} to ${MAX_TIMER_MINUTES}. A single task can have its own: press the pencil on its card.`)
+      .setDesc(`${range} A single task can have its own: press the pencil on its card.`)
       .addText((text) => {
-        const show = () => text.setValue(String(owner.config.startMinutes));
-        text.inputEl.type = 'number';
-        // Once the field is left it says what was saved, which is never out of range.
-        text.inputEl.addEventListener('blur', show);
-        show()
-          .setPlaceholder(String(usual))
-          .onChange((value) => owner.updateSettings((s) => (s.startMinutes = cleanTimer(Number.parseFloat(value)) ?? usual)));
+        const save = (minutes: number | null) => owner.updateSettings((s) => (s.startMinutes = minutes ?? usual));
+        makeMinutesField(text.setPlaceholder(String(usual)), () => owner.config.startMinutes, save);
+      });
+
+    new Setting(containerEl)
+      .setName('Keep going runs for')
+      .setDesc(
+        `${range} Leave it empty and it grows with you: ${DEFAULT_PROGRESS.keepGoing} at first, a little more when that goes well, a little less when it was too long.`,
+      )
+      .addText((text) => {
+        const save = (minutes: number | null) => owner.updateSettings((s) => (s.keepGoingMinutes = minutes));
+        makeMinutesField(text.setPlaceholder('Grows with you'), () => owner.config.keepGoingMinutes, save);
       });
 
     new Setting(containerEl)
@@ -202,6 +209,15 @@ export class FocusSettingTab extends PluginSettingTab {
 
     for (const { calendar, steps } of WHERE_THE_ADDRESS_IS) new Setting(containerEl).setName(`The address in ${calendar}`).setDesc(steps);
   }
+}
+
+/** Turns a field into one for minutes. `save` is given null when what is typed is no length. */
+function makeMinutesField(text: TextComponent, saved: () => number | null, save: (minutes: number | null) => Promise<void>): void {
+  const show = () => text.setValue(String(saved() ?? ''));
+  text.inputEl.type = 'number';
+  // Once the field is left it says what was saved, which is never out of range.
+  text.inputEl.addEventListener('blur', show);
+  show().onChange((value) => save(cleanTimer(Number.parseFloat(value))));
 }
 
 /** The line under a field that answers what is typed there; a screen reader says it aloud. */

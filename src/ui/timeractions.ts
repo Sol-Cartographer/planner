@@ -2,6 +2,7 @@
 
 import { timeIsUp } from '../core/alerts.ts';
 import { afterStretch, keepGoingMinutes } from '../core/keepgoing.ts';
+import type { TimerLengths } from '../core/keepgoing.ts';
 import { payWin, rewardForKeepingGoing, rewardForStart } from '../core/rewards.ts';
 import { runLedBy, startSeconds } from '../core/run.ts';
 import { startTask, withWinAnswers } from '../core/tasks.ts';
@@ -42,7 +43,11 @@ export abstract class TimerActions extends SessionCore {
 
   /** How long "Keep going" runs, in minutes. */
   get keepGoingMinutes(): number {
-    return keepGoingMinutes(this.state.progress, this.startMinutes);
+    return keepGoingMinutes(this.state.progress, this.lengths);
+  }
+
+  private get lengths(): TimerLengths {
+    return { startMinutes: this.startMinutes, keepGoingMinutes: this.host.keepGoingMinutes() };
   }
 
   /** Starts the card's timer, which runs whatever becomes of the note. */
@@ -170,7 +175,7 @@ export abstract class TimerActions extends SessionCore {
   private countGivenUp(stretch: SavedTimer): void {
     const task = this.taskById(stretch.task);
     if (!task || !isStillToDo(task, stretch)) return;
-    const counting = this.store.changeProgress((progress) => afterStretch(progress, 'givenUp', this.startMinutes));
+    const counting = this.store.changeProgress((progress) => afterStretch(progress, 'givenUp', this.lengths));
     void counting.then((progress) => this.set({ progress }), () => undefined);
   }
 
@@ -225,7 +230,7 @@ export abstract class TimerActions extends SessionCore {
       const paid = await this.changeProgress((progress) => {
         const win = payWin(progress, forStart);
         reward = win.reward;
-        return forStart && isKeptUp ? afterStretch(win.progress, 'ranOut', this.startMinutes) : win.progress;
+        return forStart && isKeptUp ? afterStretch(win.progress, 'ranOut', this.lengths) : win.progress;
       });
       this.log(`${how} · “${title}”`);
       if (this.card?.task.id !== id) return;

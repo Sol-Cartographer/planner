@@ -11,6 +11,9 @@ export const TASK_LENGTHS = [5, 15, 30, 60, 120, 240];
 /** The lengths offered for Start, in minutes. */
 export const START_LENGTHS = [2, 5, 10, 15, 25];
 
+/** The same for "Keep going". */
+export const KEEP_GOING_LENGTHS = [10, 15, 25, 45, 60];
+
 /** How often a task can come back by one press. The first is never. */
 const RHYTHMS = [null, 'every day', 'every week', 'every 2 weeks', 'every month'];
 

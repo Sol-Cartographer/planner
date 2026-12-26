@@ -132,6 +132,8 @@ export interface Host {
   planHours(): { from: string; until: string };
   /** How long Start usually runs, in minutes. */
   startMinutes(): number;
+  /** How long "Keep going" runs, in minutes; null while it grows with the person. */
+  keepGoingMinutes(): number | null;
   /** The plugin's version; "Not now" to the tidy question is remembered against it. */
   version(): string;
   tidyConsent(): TidyConsent;

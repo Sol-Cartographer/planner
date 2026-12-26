@@ -75,6 +75,8 @@ export interface Settings {
   hardStop: string;
   /** How long Start runs, in minutes, on every task that has no length of its own for it. */
   startMinutes: number;
+  /** How long "Keep going" runs, in minutes; null while it grows with the person (`core/keepgoing.ts`). */
+  keepGoingMinutes: number | null;
   /**
    * The name of an Apple Shortcut run when a timer starts on a phone or tablet, so it can ring at
    * the end while Obsidian is paused. Empty for none.
@@ -113,6 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dayStart: '08:00',
   hardStop: '17:30',
   startMinutes: USUAL_START_MINUTES,
+  keepGoingMinutes: null,
   shortcut: '',
   calendars: '',
   tidy: NO_TIDY_CONSENT,
@@ -137,6 +140,7 @@ export function withDefaults(saved: SavedSettings | null | undefined): Settings 
     look: { ...DEFAULT_LOOK, ...look, clock: { ...DEFAULT_CLOCK, ...look.clock }, parts: { ...EVERY_PART, ...look.parts } },
     ai: { ...DEFAULT_SETTINGS.ai, ...saved?.ai },
     startMinutes: cleanTimer(saved?.startMinutes) ?? DEFAULT_SETTINGS.startMinutes,
+    keepGoingMinutes: cleanTimer(saved?.keepGoingMinutes),
     tidy: { ...NO_TIDY_CONSENT, ...saved?.tidy },
   };
 }

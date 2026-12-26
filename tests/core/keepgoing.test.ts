@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { afterStretch, keepGoingMinutes } from '../../src/core/keepgoing.ts';
+import type { TimerLengths } from '../../src/core/keepgoing.ts';
 import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
 import type { Progress } from '../../src/core/types.ts';
 
-/** How long Start usually runs, in minutes. */
-const START = 5;
+const USUAL: TimerLengths = { startMinutes: 5, keepGoingMinutes: null };
 
 const grownTo = (keepGoing: number): Progress => ({ ...DEFAULT_PROGRESS, keepGoing });
 
 /** What is known after these stretches: `+` for each that ran out, and `-` for each that was given up. */
-const afterAll = (ends: string, before: Progress, start = START) =>
-  [...ends].reduce((progress, end) => afterStretch(progress, end === '+' ? 'ranOut' : 'givenUp', start), before);
+const afterAll = (ends: string, before: Progress, lengths: TimerLengths) =>
+  [...ends].reduce((progress, end) => afterStretch(progress, end === '+' ? 'ranOut' : 'givenUp', lengths), before);
 
 describe('how long “Keep going” runs', () => {
   const inARow: [string, string, number][] = [
@@ -31,7 +31,7 @@ describe('how long “Keep going” runs', () => {
   ];
   for (const [what, ends, minutes] of inARow) {
     it(`${what}: ${ends || 'none yet'}`, () => {
-      assert.equal(keepGoingMinutes(afterAll(ends, DEFAULT_PROGRESS), START), minutes);
+      assert.equal(keepGoingMinutes(afterAll(ends, DEFAULT_PROGRESS, USUAL), USUAL), minutes);
     });
   }
 
@@ -43,11 +43,24 @@ describe('how long “Keep going” runs', () => {
     ['is an hour also where Start runs longer', 10, 90, '', 60],
     ['gets shorter again from an hour', 60, 5, '--', 58],
   ];
-  for (const [what, before, start, ends, minutes] of bounds) {
-    it(what, () => assert.equal(keepGoingMinutes(afterAll(ends, grownTo(before), start), start), minutes));
+  for (const [what, before, startMinutes, ends, minutes] of bounds) {
+    it(what, () => {
+      const lengths = { ...USUAL, startMinutes };
+      assert.equal(keepGoingMinutes(afterAll(ends, grownTo(before), lengths), lengths), minutes);
+    });
   }
 
   it('does not get longer by giving up where Start had kept it long, once Start is shorter again', () => {
-    assert.equal(keepGoingMinutes(afterAll('--', grownTo(10), 15), START), 10);
+    const progress = afterAll('--', grownTo(10), { ...USUAL, startMinutes: 15 });
+    assert.equal(keepGoingMinutes(progress, USUAL), 10);
+  });
+
+  it('is what the person has set, whatever that is, and nothing grows meanwhile', () => {
+    for (const minutes of [3, 90]) {
+      const asSet = { ...USUAL, keepGoingMinutes: minutes };
+      const progress = afterAll('+++', DEFAULT_PROGRESS, asSet);
+      assert.equal(keepGoingMinutes(progress, asSet), minutes);
+      assert.deepEqual(progress, DEFAULT_PROGRESS);
+    }
   });
 });

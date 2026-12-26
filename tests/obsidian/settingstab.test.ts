@@ -148,3 +148,23 @@ describe('how long Start runs, on the settings page', () => {
     });
   }
 });
+
+describe('how long “Keep going” runs, on the settings page', () => {
+  const typed: [string, string, number | null, string][] = [
+    ['is taken as it is typed', '15', 15, '15'],
+    ['is brought into range when it is too long', '200', 180, '180'],
+    ['grows with the person when it is none', '0', null, ''],
+    ['grows with the person once the field is empty', '', null, ''],
+  ];
+  for (const [what, text, minutes, shown] of typed) {
+    it(what, async () => {
+      const { plugin, session } = await atSettings();
+      await plugin.updateSettings((settings) => (settings.keepGoingMinutes = 30));
+      const row = Setting.named.get('Keep going runs for');
+      row?.type(text);
+      assert.deepEqual([plugin.config.keepGoingMinutes, session().keepGoingMinutes], [minutes, minutes ?? 10]);
+      row?.leave();
+      assert.equal(row?.typed, shown);
+    });
+  }
+});

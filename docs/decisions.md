@@ -127,6 +127,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   Start is, because Focus suggests no more in one go.
 - **Nothing is ever said about that length**, not when it grows and not when it shrinks. A record would make a score of it,
   and a smaller number a verdict. The number on the key is all there is.
+- **A length for "Keep going" that the person sets wins, and then nothing grows.** A single task has none of its own.
 - **The clock is three switches, all on by default: minutes, seconds, and the progress line.**
   The owner wants to see seconds; someone who does not can turn them off (owner, 15 Dec 2026;
   replaces the single "Quiet clock" switch).

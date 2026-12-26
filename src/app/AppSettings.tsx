@@ -3,10 +3,11 @@ import { useState } from 'preact/hooks';
 import { HEADS_UP_MINUTES } from '../core/alerts.ts';
 import { spanText } from '../core/anchor.ts';
 import { cleanTimer } from '../core/tasks.ts';
+import { DEFAULT_PROGRESS } from '../core/types.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
-import { Group } from '../ui/choices.tsx';
+import { Choices, Group } from '../ui/choices.tsx';
 import { TimeField } from '../ui/dayparts.tsx';
-import { START_LENGTHS } from '../ui/editing.ts';
+import { KEEP_GOING_LENGTHS, START_LENGTHS } from '../ui/editing.ts';
 import { Section, Toggle } from '../ui/lookcontrols.tsx';
 import { MinutesChoice } from '../ui/MinutesChoice.tsx';
 import { BottomSheet } from '../ui/parts.tsx';
@@ -81,14 +82,22 @@ function DailyWord({ app }: { app: PhoneApp }) {
 }
 
 function TimerSection({ app }: { app: PhoneApp }) {
-  const { startMinutes } = app.settings;
-  const change = (minutes: number | null) => app.changeSettings({ startMinutes: minutes ?? DEFAULT_SETTINGS.startMinutes });
+  const { startMinutes, keepGoingMinutes } = app.settings;
+  const setStart = (minutes: number | null) => app.changeSettings({ startMinutes: minutes ?? DEFAULT_SETTINGS.startMinutes });
+  const setKeepGoing = (minutes: number | null) => app.changeSettings({ keepGoingMinutes: minutes });
   return (
     <Section title="Timer" chosen={spanText(startMinutes)}>
       <Group label="Start runs for">
-        <MinutesChoice options={START_LENGTHS} chosen={startMinutes} clean={cleanTimer} onChoose={change} onType={change} />
+        <MinutesChoice options={START_LENGTHS} chosen={startMinutes} clean={cleanTimer} onChoose={setStart} onType={setStart} />
       </Group>
       <p class="focus-small">The pencil on a card gives a single task a length of its own.</p>
+      <Group label="Keep going runs for">
+        <Choices options={[null]} chosen={keepGoingMinutes} name={() => 'Grows with you'} onChoose={setKeepGoing} />
+        <MinutesChoice options={KEEP_GOING_LENGTHS} chosen={keepGoingMinutes} clean={cleanTimer} onChoose={setKeepGoing} onType={setKeepGoing} />
+      </Group>
+      <p class="focus-small">
+        Grows with you: {DEFAULT_PROGRESS.keepGoing} minutes at first, a little more when that goes well, a little less when it was too long.
+      </p>
     </Section>
   );
 }

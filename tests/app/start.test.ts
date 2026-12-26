@@ -121,6 +121,17 @@ for (const [typed, minutes] of [['12', 12], ['', 5]] as const) {
   });
 }
 
+it('“Keep going” runs as long as is typed in the settings, until it is left to grow again', async () => {
+  const phone = new PretendPhone();
+  const { press, field } = await show(phone);
+  for (const words of ['Look', 'More settings']) await press(words);
+  const keepGoing = handsOn(field('Keep going runs for'));
+  await keepGoing.type('Another number of minutes', '12');
+  assert.equal(settingsFrom(phone.settings).keepGoingMinutes, 12);
+  await keepGoing.press('Grows with you');
+  assert.equal(settingsFrom(phone.settings).keepGoingMinutes, null);
+});
+
 describe('where there is no Obsidian', () => {
   const showSentTask = (layout: LayoutId = 'instrument') => {
     const phone = new PretendPhone(new MemoryFiles({ 'tasks/Check the lease.md': '---\nsource: Projects/Flat.md\n---\n' }));
