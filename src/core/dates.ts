@@ -93,11 +93,16 @@ export function addDays(day: Day, count: number): Day {
   return toDay(localNoon(day, count));
 }
 
-/** The same date `count` months later, or the last day of a month that is too short to have it. */
-export function addMonths(day: Day, count: number): Day {
+/** 31 for the 31st of any month. */
+export function dayOfMonth(day: Day): number {
+  return localNoon(day).getDate();
+}
+
+/** That day of the month `count` months later, the same one unless said otherwise, or the last of a month that is too short to have it. */
+export function addMonths(day: Day, count: number, wanted = dayOfMonth(day)): Day {
   const date = localNoon(day);
   const lastOfMonth = new Date(date.getFullYear(), date.getMonth() + count + 1, 0, NOON_HOUR);
-  return toDay(new Date(lastOfMonth.setDate(Math.min(date.getDate(), lastOfMonth.getDate()))));
+  return toDay(new Date(lastOfMonth.setDate(Math.min(wanted, lastOfMonth.getDate()))));
 }
 
 /**

@@ -88,7 +88,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 - **Make a table of my tasks** (a command): all open tasks as a table you can sort and edit, with
   Obsidian's Bases (1.10 or later).
 - **How often a task comes back** stands in its property `comes-back`, in plain words: `every day`, `every 2 weeks`,
-  `weekly`. To end it, choose "Never" where you edit the card, or fill in `done`.
+  `monthly on the 1st`. To end it, choose "Never" where you edit the card, or fill in `done`.
 - What a card can do is also a command, so it can have a hotkey: "Start, or I did it", "Already done",
   "Not today", "Break it up" and more.
 - A line added to `tray.md` from outside, for example by an Apple Shortcut, becomes a task the next time

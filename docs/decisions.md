@@ -45,6 +45,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Without a date the next time counts from the day it was done, and with one the date moves on.** Plants need water a
   week after they got some; rent is due on the first, however late it was paid. A date moves on once a day at most, or
   a finish pressed twice would pass one over.
+- **A date keeps its day.** What is due on the 31st is due on the 28th of February and on the 31st of March. The note holds
+  only the next date, so once a month was too short, its rule says which day is meant: `every month on the 31st`. Focus
+  writes that only then, because until then the date says it. A date that is changed by hand is changed that once, and the
+  rule stays.
 - **It comes back as new**, with its mini tasks open and not put off. What stays is a line that was typed for next time
   as it was finished, and how it felt. A dreaded card says how it felt where it asks how bad it will be, because nothing
   one can hear at that moment is of more use.

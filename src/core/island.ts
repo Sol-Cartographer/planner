@@ -81,7 +81,7 @@ const ORDER = new Intl.PluralRules('en-GB', { type: 'ordinal' });
 const ORDER_ENDINGS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two: 'nd', few: 'rd' };
 
 /** `2nd`, `3rd`, `12th`. */
-function ordinal(number: number): string {
+export function ordinal(number: number): string {
   return `${number}${ORDER_ENDINGS[ORDER.select(number)] ?? 'th'}`;
 }
 
