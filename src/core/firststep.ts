@@ -8,7 +8,7 @@
  */
 
 /** Used when the title gives nothing to go on. */
-export const DEFAULT_STEP = 'Open it and look for two minutes.';
+export const DEFAULT_STEP = 'Open it and have a look.';
 
 interface StepRule {
   /** Matches the verb the title opens with. */
@@ -33,7 +33,7 @@ const RULES: readonly StepRule[] = [
     step: (thing) => `Open a blank note and write one rough line for ${thing}.`,
   },
   { opensWith: /^(read|review|check|study|watch)\b/i, step: (thing) => `Open ${thing} and look at only the first part.` },
-  { opensWith: /^(clean|tidy|pack|fix|sort|wash)\b/i, step: (thing) => `Touch one piece of ${thing} for two minutes.` },
+  { opensWith: /^(clean|tidy|pack|fix|sort|wash)\b/i, step: (thing) => `Touch one piece of ${thing}. You can stop there.` },
   { opensWith: /^(buy|order)\b/i, step: (thing) => `Open the shop page and find ${thing}.` },
 ];
 

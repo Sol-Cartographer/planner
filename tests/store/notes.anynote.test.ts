@@ -53,7 +53,7 @@ const BODIES = [
 const ADDED: Record<string, string> = {
   title: ' Call mum',
   why: '',
-  step: ' Open it and look for two minutes.',
+  step: ' Open it and have a look.',
   'pick-up': '',
   minutes: '',
   urgency: '',

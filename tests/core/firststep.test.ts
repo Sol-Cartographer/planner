@@ -10,7 +10,7 @@ describe('suggestStep', () => {
     assert.equal(suggestStep('Renew the gym'), 'Find the page or form for the gym and leave it open.');
     assert.equal(suggestStep('Write project update'), 'Open a blank note and write one rough line for project update.');
     assert.equal(suggestStep('Review lease.'), 'Open lease and look at only the first part.');
-    assert.equal(suggestStep('Tidy the desk'), 'Touch one piece of the desk for two minutes.');
+    assert.equal(suggestStep('Tidy the desk'), 'Touch one piece of the desk. You can stop there.');
     assert.equal(suggestStep('Buy printer ink'), 'Open the shop page and find printer ink.');
   });
 
@@ -31,5 +31,9 @@ describe('suggestStep', () => {
     assert.equal(suggestStep('Callback form'), DEFAULT_STEP);
     assert.equal(suggestStep('Taxes'), DEFAULT_STEP);
     assert.equal(suggestStep(''), DEFAULT_STEP);
+  });
+
+  it('leaves it to the key under it to say for how long', () => {
+    for (const title of ['Taxes', 'Tidy the desk']) assert.doesNotMatch(suggestStep(title), /minute/);
   });
 });

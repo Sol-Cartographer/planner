@@ -8,7 +8,7 @@ describe('STUCK_LABELS', () => {
     assert.deepEqual(STUCK_LABELS, {
       unclear: { label: 'Don’t know how to start', hint: 'Ask' },
       tooBig: { label: 'It’s too big', hint: 'Shrink' },
-      scared: { label: 'I’m scared of it', hint: '2 min' },
+      scared: { label: 'I’m scared of it', hint: 'Look' },
       noEnergy: { label: 'No energy today', hint: 'Rest' },
     });
   });
@@ -35,7 +35,7 @@ describe('respondToStuck', () => {
 
   it('asks for two minutes of looking and marks the task as dreaded when the user is scared', () => {
     assert.deepEqual(respondToStuck('scared'), {
-      step: 'Two minutes. Only look at it. Finishing is not allowed.',
+      step: 'Only look at it. Finishing is not allowed.',
       seconds: 120,
       flagDread: true,
       energy: null,
