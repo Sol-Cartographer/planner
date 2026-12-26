@@ -14,7 +14,7 @@ import { useOnLeaving } from '../leaving.ts';
 import { awayFromRun } from '../returning.ts';
 import { useAfterTyping } from '../saving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
-import { useEscapeToCloseSheet, useFocusBackFromSheet, useLeavingWithPage, useSettled, useWorkedMini } from './hooks.ts';
+import { useAsBefore, useEscapeToCloseSheet, useFocusBackFromSheet, useLeavingWithPage, useSettled, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
 import { askedView, finishAction, keepAction, keepGoingAction, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
 import type { AskedView, OfferedAction, PrimaryAction, SmallKey } from './keys.ts';
@@ -111,6 +111,8 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
   useAfterTyping([felt, pickUp], noteAnswers);
 
   const worked = useWorkedMini(session);
+  const canSwitch = useAsBefore(session.canSwitch, state);
+  const hasPutAway = useAsBefore(awayFromRun(state).length > 0, state);
   const asked = askedView(state, session);
   const primary = primaryAction(state, session, card, felt, pickUp);
   // The keys offered beside the large one wait with it, because a card that changes its height moves them to where it was.
@@ -129,7 +131,7 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     status: statusLine(state),
     stepLabel: stepLabel(state, card),
     worked,
-    smallKeys: smallKeys(state, card, session.canSwitch),
+    smallKeys: smallKeys(state, card, canSwitch),
     clock: state.timer ? clockText(state.timer, state.look.clock) : null,
     showLine: state.look.clock.line,
     elapsed: state.timer ? elapsedShare(state.timer) : 0,
@@ -139,7 +141,7 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     keepGoing: offersKeepGoing(state, card) ? whenSettled(keepGoingAction(session, felt, pickUp)) : null,
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
-    hasPutAway: awayFromRun(state).length > 0,
+    hasPutAway,
     why: card ? whyLine(state, card) : '',
     anchor: anchorLine(state, hardStop),
     island: {

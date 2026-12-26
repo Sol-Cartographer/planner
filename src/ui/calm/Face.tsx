@@ -7,7 +7,7 @@ import type { AskedView } from './keys.ts';
 import { Anchor, AskedStep, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { clockForm, emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
-import { ListLink, Step } from './Step.tsx';
+import { ListLink, Step, StepLabel } from './Step.tsx';
 import { WinPanel } from './Win.tsx';
 
 /**
@@ -74,7 +74,7 @@ export function Face({ model, clockIn }: { model: CalmModel; clockIn: 'body' | '
 
       <div class="focus-face__step">
         <div class="focus-face__step-head">
-          <span class="focus-legend">{model.stepLabel ?? (isOnlyALook(card) ? 'Only a look' : 'First, only this')}</span>
+          <StepLabel model={model} own={isOnlyALook(card) ? 'Only a look' : 'First, only this'} />
           <ListLink model={model} />
         </div>
         <p>

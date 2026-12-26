@@ -66,7 +66,8 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   keeps a picture of its last screen and a cache on the device, and an event can be in those.
 - **Full:** today's run, everything with a time, start-by dates, how dreaded tasks really felt, the
   island, and everything put away.
-- **Capture:** every thought is saved at once and becomes a task, and the card on screen does not move.
+- **Capture:** every thought is saved at once and becomes a task, and the card on screen does not move. While the timer
+  runs, it leads you straight back to your step.
 - **Look:** six designs, twenty-five themes, Obsidian's own colours or a theme of your own, one theme for
   the light and one for the dark, button shapes, fonts and text size. Parts you do not use can be
   switched off, and a look can be copied and given away. [docs/theming.md](docs/theming.md) says what a

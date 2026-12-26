@@ -11,6 +11,7 @@ import { Sill } from './calm/Sill.tsx';
 import { drawsOwnSheets } from './calm/keys.ts';
 import { useCalm } from './calm/model.ts';
 import type { CalmModel } from './calm/model.ts';
+import { BackToStep } from './calm/Step.tsx';
 import { appearance } from './appearance.ts';
 import { BlockSheet } from './BlockSheet.tsx';
 import { Day } from './Day.tsx';
@@ -99,6 +100,8 @@ export function App({ session, hardStop, page, children }: AppProps) {
       {state.sheet === 'block' && state.blockOpen && <BlockSheet block={state.blockOpen} session={session} />}
       {state.sheet === 'done' && <DoneTodaySheet session={session} />}
       <UndoLine session={session} />
+      {/* Beside the page, which cannot be heard while a sheet is up. */}
+      <BackToStep model={model} />
 
       {state.sheet === 'look' && <LookSheet session={session} look={state.look} />}
       {children}

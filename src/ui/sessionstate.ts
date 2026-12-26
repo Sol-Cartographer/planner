@@ -93,6 +93,8 @@ export interface SessionState {
   asked: Asked | null;
   /** The short line above the title. */
   status: string;
+  /** Counts the times that a thought was kept while the timer runs on this step. From the first on, the line over it leads back to it. */
+  thoughtsKept: number;
   /** What the last win paid. */
   reward: Reward | null;
   /** True while the assistant is turning the tray into tasks. */
@@ -210,6 +212,7 @@ export function unopened(look: Look, now: Date): SessionState {
     timer: null,
     asked: null,
     status: STATUS.first,
+    thoughtsKept: 0,
     reward: null,
     sorting: false,
     problem: null,

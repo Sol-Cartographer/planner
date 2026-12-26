@@ -37,6 +37,11 @@
     font: 400 14px/20px var(--font-ui);
   }
 
+  /* It comes while the timer runs, into the gap over the step, so that nothing moves. */
+  .brace__back-to {
+    margin-top: -20px;
+  }
+
   .brace .focus-left-off {
     margin-top: 12px;
     font-size: 14px;

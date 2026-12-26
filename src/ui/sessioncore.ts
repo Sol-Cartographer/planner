@@ -144,6 +144,10 @@ export abstract class SessionCore {
     if (isAnotherScreen || hasStarted || (this.taken && !this.taken.stands(next))) next.undoLine = null;
     if (next.undoLine === null) this.taken = null;
 
+    // “Kept. Back to” is said over one step, and leads back to no other.
+    const isAnotherStep = next.run[next.position]?.step !== this.card?.step;
+    if (hasStarted || next.phase !== 'running' || isAnotherStep) next.thoughtsKept = 0;
+
     // No card leaves while one is being worked, so those finished or put away in their notes meanwhile leave now.
     const isBackAtRest = next.phase === 'card' && was.phase !== 'card';
     if (isBackAtRest) next.run = withoutIdleCards(next.run, next.position, next.today);

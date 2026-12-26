@@ -6,20 +6,10 @@ import type { AiProvider } from '../../src/ai/provider.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY } from '../helpers.ts';
+import { slowAssistant } from './assistants.ts';
 import { LATER, OPENED_TODAY, StubbornStore, TellsFirst, URGENT, makeSession, openSession, runIds, settle } from './sessions.ts';
 
 const failing: AiProvider = { id: 'local', complete: () => Promise.reject(new AiError('No key is set.')) };
-
-/** An assistant that is asked and answers only when a test says so, with tasks of these titles. */
-function slowAssistant() {
-  const asked: Array<(reply: string) => void> = [];
-  const assistant: AiProvider = { id: 'local', complete: () => new Promise((resolve) => asked.push(resolve)) };
-  const answer = async (...titles: string[]) => {
-    asked.shift()?.(JSON.stringify(titles.map((title) => ({ title }))));
-    await settle();
-  };
-  return { assistant, answer };
-}
 
 describe('catching a thought', () => {
   it('makes the first thought of an empty planner the first card', async () => {

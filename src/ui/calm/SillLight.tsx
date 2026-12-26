@@ -2,7 +2,7 @@ import type { RunCard } from '../../core/types.ts';
 import { SECONDS_PER_MINUTE, elapsedMinutesShare } from '../format.ts';
 import { isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
-import { ListLink, StepWords, useStep } from './Step.tsx';
+import { BACK_TO, ListLink, StepLabel, StepWords, useStep } from './Step.tsx';
 import type { StepView } from './Step.tsx';
 
 /**
@@ -34,8 +34,10 @@ export function SillLight({ model, card }: { model: CalmModel; card: RunCard }) 
  * The step's state is the caller's, so that it is the same in both drawings.
  */
 function Words({ model, card, step }: { model: CalmModel; card: RunCard; step: StepView }) {
-  const running = model.state.phase === 'running';
+  const { phase, thoughtsKept } = model.state;
+  const running = phase === 'running';
   const clock = running ? model.clock : null;
+  const hasLabel = clock === null || model.stepLabel !== null;
 
   return (
     <>
@@ -45,7 +47,8 @@ function Words({ model, card, step }: { model: CalmModel; card: RunCard; step: S
             {clock}
           </span>
         )}
-        {(clock === null || model.stepLabel !== null) && <span class="focus-legend">{model.stepLabel ?? ownLabel(model, card)}</span>}
+        {hasLabel && <StepLabel model={model} own={ownLabel(model, card)} />}
+        {!hasLabel && thoughtsKept > 0 && <span class="focus-legend sill__back-to">{BACK_TO}</span>}
         <ListLink model={model} />
       </div>
       <p class="sill__step">

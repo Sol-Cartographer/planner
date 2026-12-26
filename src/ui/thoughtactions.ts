@@ -3,11 +3,12 @@
 import { sortThoughts } from '../ai/assistant.ts';
 import { leaveWordsOut } from '../core/capture.ts';
 import { cleanWords } from '../core/minitasks.ts';
+import { timerStanding } from '../core/timer.ts';
 import type { RunCard, Task, TaskDraft } from '../core/types.ts';
 import type { Look } from '../settings.ts';
 import type { Store } from '../store/store.ts';
 import { STATUS, closing } from './sessionstate.ts';
-import type { Host } from './sessionstate.ts';
+import type { Host, SessionState } from './sessionstate.ts';
 import { SheetActions } from './sheetactions.ts';
 
 export abstract class ThoughtActions extends SheetActions {
@@ -61,7 +62,9 @@ export abstract class ThoughtActions extends SheetActions {
   /** For thoughts that were added to the tray from outside while Focus was open. One that cannot be read now waits for the next opening. */
   async readTray(): Promise<void> {
     const tray = await this.store.loadTray().catch(() => null);
-    if (tray) this.set({ tray });
+    if (!tray) return;
+    const isMore = tray.some((thought) => !this.state.tray.includes(thought));
+    this.set({ tray, ...(isMore && this.leadingBack(this.interrupts)) });
   }
 
   /** Turns the whole tray into tasks, one thought after the other, so that whatever goes wrong loses none and doubles one at most. */
@@ -76,24 +79,49 @@ export abstract class ThoughtActions extends SheetActions {
     this.set({ sorting: false });
   }
 
+  /**
+   * Whether a thought comes in the middle of a step now. The clock says so and not the screen, because a timer that nobody
+   * watched can be over long before that is seen.
+   */
+  private get interrupts(): boolean {
+    const { running } = this;
+    return running !== null && timerStanding(running, this.host.now()) === 'running';
+  }
+
+  /** Has the line over the step lead back to it, for a thought that came in the middle of it and is kept now. */
+  private leadingBack(interrupted: boolean): Partial<SessionState> {
+    return interrupted ? { thoughtsKept: this.state.thoughtsKept + 1 } : {};
+  }
+
   private async makeTaskNow(title: string, source: string | null): Promise<boolean> {
     const asked = this.state;
+    const interrupted = this.interrupts;
     const created = await this.save(this.store.createTask({ title, source }, asked.today));
     if (!created) return false;
     this.takeIn([created]);
-    this.set({ ...closing(asked, this.state), status: this.savedLine([created], asked.run.length === 0) });
+    this.set({
+      ...closing(asked, this.state),
+      status: this.savedLine([created], asked.run.length === 0),
+      ...this.leadingBack(interrupted),
+    });
     return true;
   }
 
   /** In the tray a thought is safe, however long the assistant takes over it, so nobody has to wait for that. */
   private async putInTray(text: string, source: string | null): Promise<boolean> {
     const asked = this.state;
+    const interrupted = this.interrupts;
     // There each line is a thought of its own.
     const thought = cleanWords(text);
     const isIn = await this.save(this.store.addToTray(thought).then(() => true));
     if (!isIn) return false;
     if (source !== null) this.sources.set(thought, source);
-    this.set({ ...closing(asked, this.state), tray: [...this.state.tray, thought], status: STATUS.saved });
+    this.set({
+      ...closing(asked, this.state),
+      tray: [...this.state.tray, thought],
+      status: STATUS.saved,
+      ...this.leadingBack(interrupted),
+    });
     void this.sortTray();
     return true;
   }

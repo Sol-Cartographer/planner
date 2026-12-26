@@ -8,7 +8,7 @@ import type { AskedView } from './keys.ts';
 import { AskedStep, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx';
 import { emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
-import { ListLink, Step } from './Step.tsx';
+import { BACK_TO, ListLink, Step } from './Step.tsx';
 import { WorkedOn, winTitle } from './Win.tsx';
 
 /** Under "Just look for 2 minutes" the usual hint would only say the length a second time. */
@@ -35,6 +35,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
   const won = card !== null && state.phase === 'won';
   const running = card !== null && state.phase === 'running';
   const asked = card !== null ? model.asked : null;
+  const isBack = state.thoughtsKept > 0;
   // The card as it waits or runs: the only times its left-off line, its quiet row and its context are drawn.
   const open = card !== null && !won && asked === null;
   const [leavingOff, setLeavingOff] = useState(false);
@@ -71,7 +72,8 @@ export function BraceCard({ model }: { model: CalmModel }) {
             <p class="brace__lead">{asked.question}</p>
           ) : (
             <>
-              {model.timerKind === 'keep-going' && <span class="brace__label">{model.stepLabel}</span>}
+              {model.timerKind === 'keep-going' && <span class="brace__label">{isBack ? BACK_TO : model.stepLabel}</span>}
+              {model.timerKind === 'start' && isBack && <span class="brace__label brace__back-to">{BACK_TO}</span>}
               <p class="brace__lead">
                 <Step key={card.task.id} model={model} card={card} />
               </p>

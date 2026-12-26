@@ -162,6 +162,15 @@ describe('obsidian://focus', () => {
       assert.equal(session().getState().mode, mode);
     });
   }
+
+  it('catches a thought that it carries, and leads back to the step while a timer runs', async () => {
+    const { run, openAddress, session } = await loadPlugin(ONE_TASK);
+    await run('Open');
+    await run(START);
+    await openAddress({ capture: 'Buy stamps' });
+    const { tasks, thoughtsKept } = session().getState();
+    assert.deepEqual([tasks.at(-1)?.title, thoughtsKept], ['Buy stamps', 1]);
+  });
 });
 
 describe('the settings', () => {

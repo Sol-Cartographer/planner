@@ -170,6 +170,19 @@
     gap: 12px;
   }
 
+  /* Two lines in one place, of which the last is seen, and room for the larger. */
+  .focus-step-label {
+    display: grid;
+  }
+
+  .focus-step-label > * {
+    grid-area: 1 / 1;
+  }
+
+  .focus-step-label > :not(:last-child) {
+    visibility: hidden;
+  }
+
   .focus-face__step > p:not(.focus-small) {
     font: 500 17px/1.35 var(--font-ui);
   }

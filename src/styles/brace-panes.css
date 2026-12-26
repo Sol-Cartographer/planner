@@ -17,6 +17,12 @@
       margin-top: 14px;
     }
 
+    /* As high as the gap that it stands in. */
+    .brace__back-to {
+      margin-top: -14px;
+      line-height: 14px;
+    }
+
     .brace .brace__start {
       min-height: 64px;
       padding: 8px 14px;

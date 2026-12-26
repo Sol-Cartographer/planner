@@ -163,6 +163,17 @@
     text-underline-offset: 3px;
   }
 
+  /* For a screen reader alone. On one line, or it would read the words without the spaces between them. */
+  .focus-aloud {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* --- Materials ------------------------------------------------------ */
 
   /*

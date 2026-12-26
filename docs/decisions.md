@@ -24,6 +24,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   beginning of a thought while typing its end needs to see both. It is a field of one line all the same: Enter catches the
   thought, and pasted line breaks become spaces, because it will be one title. The box of the command "Catch a thought" is
   Obsidian's own and keeps its single line.
+- **A thought caught while the timer runs leads straight back to the step** (owner, 25 Dec 2026). Written down, it stops
+  nagging, but then one has to find the way back. So the line over the step says "Kept. Back to", until another step comes up
+  or the timer ends, and nothing else moves, opens or asks. Before then it is not said where the thought went or what the
+  assistant made of it, and no key comes up that only this thought makes possible, such as "Another", or the card would move.
 - **While something is being typed, the largest key saves it.** A big key that discards is a trap.
   Where capture opens in a sheet, the sheet's own Save is that key and the key beneath keeps its
   ordinary words; it never promises a save it cannot perform.

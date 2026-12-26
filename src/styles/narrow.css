@@ -193,6 +193,16 @@
       border-left: 0;
     }
 
+    /* There is no room for it beside the countdown, so it goes into the gap over the step, which stays where it is. */
+    .sill__label {
+      position: relative;
+    }
+
+    .sill__back-to {
+      position: absolute;
+      top: calc(100% - 3px);
+    }
+
     /* As many lines as it takes, where a wider pane cuts it after three. */
     .sill .focus-anchor {
       padding-block: 8px;

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 
-import type { FocusSession } from '../session.ts';
+import type { FocusSession, SessionState } from '../session.ts';
 import { keyMeaning, takesPress } from './keys.ts';
 import type { KeyMeaning } from './keys.ts';
 
@@ -62,6 +62,16 @@ export function useSettled(kind: KeyMeaning['kind'] | null): (press: () => void)
   return (press) => () => {
     if (meaning.current && takesPress(meaning.current, performance.now())) press();
   };
+}
+
+/**
+ * Whether something is offered. What only a kept thought made possible waits for as long as the card leads back to its step,
+ * because a key that comes up would move the card.
+ */
+export function useAsBefore(isThere: boolean, { thoughtsKept }: SessionState): boolean {
+  const wasThere = useRef(isThere);
+  if (thoughtsKept === 0) wasThere.current = isThere;
+  return isThere && wasThere.current;
 }
 
 /** What a card is about: one of its mini tasks, or null for a step that is none. */
