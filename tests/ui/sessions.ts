@@ -3,7 +3,7 @@
 import { afterEach } from 'node:test';
 
 import type { AiProvider } from '../../src/ai/provider.ts';
-import { FIRST_TIMER_MINUTES } from '../../src/core/run.ts';
+import { USUAL_START_MINUTES } from '../../src/core/run.ts';
 import type { TaskEdit } from '../../src/core/tasks.ts';
 import { NO_TIDY_CONSENT } from '../../src/core/tidy.ts';
 import type { TidyConsent } from '../../src/core/tidy.ts';
@@ -24,6 +24,9 @@ export const TOMORROW = '2026-12-16';
 /** The moment every test clock starts at. */
 export const NOON = new Date(`${TODAY}T12:00:00`);
 export const minutesBeforeNoon = (minutes: number) => new Date(NOON.getTime() - minutes * 60 * 1000);
+
+/** How long Start runs, unless a test says otherwise. */
+export const START_SECONDS = USUAL_START_MINUTES * 60;
 
 export const OPENED_TODAY: Progress = { timber: 0, stone: 0, lastOpened: TODAY, energy: 'normal', energyDay: TODAY, comebackPaid: true };
 export const STRONG_DAY: Progress = { ...OPENED_TODAY, energy: 'strong' };
@@ -197,7 +200,7 @@ export function makeSession(options: SessionOptions = {}) {
     version: '0.4.0',
     consent: options.consent ?? NO_TIDY_CONSENT,
     hours: { from: '08:00', until: '17:30' },
-    startMinutes: FIRST_TIMER_MINUTES,
+    startMinutes: USUAL_START_MINUTES,
     isConnected: options.outside !== undefined,
     savedLook: null as Look | null,
     calendars: async () => ({ outside: options.outside ?? { appointments: [], allDay: [] }, unread: 0 }),

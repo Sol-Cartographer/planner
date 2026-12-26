@@ -14,8 +14,7 @@ import type { Day, Energy, RunCard, Task } from './types.ts';
 export const RUN_SIZE: Record<Energy, number> = { low: 1, normal: 2, strong: 3 };
 
 /** How long Start runs unless the person says otherwise: five minutes, short enough to agree to. */
-export const FIRST_TIMER_MINUTES = 5;
-export const FIRST_TIMER_SECONDS = FIRST_TIMER_MINUTES * 60;
+export const USUAL_START_MINUTES = 5;
 
 /** Length of the timer when the only job is to look at the task. */
 export const LOOK_ONLY_SECONDS = 120;

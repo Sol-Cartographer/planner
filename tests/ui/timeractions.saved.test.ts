@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
-import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
 import type { Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
@@ -14,6 +13,7 @@ import {
   OPENED_TODAY,
   PACKING,
   QUICK,
+  START_SECONDS,
   SlowTimer,
   URGENT,
   makeSession,
@@ -30,7 +30,7 @@ const GRACE_SECONDS = 10 * 60;
 
 /** A five-minute start on the urgent task, made this many minutes before noon. */
 const startedAgo = (minutes: number) =>
-  newSavedTimer('urgent', 'start', minutesBeforeNoon(minutes), FIRST_TIMER_SECONDS, rewardForStart(URGENT, TODAY));
+  newSavedTimer('urgent', 'start', minutesBeforeNoon(minutes), START_SECONDS, rewardForStart(URGENT, TODAY));
 
 describe('the saved timer', () => {
   it('is written at Start with its step, its real start and end, its length, its kind and the reward it may pay', async () => {
@@ -43,8 +43,8 @@ describe('the saved timer', () => {
       step: 'Open the file.',
       kind: 'start',
       startedAt: NOON.toISOString(),
-      endsAt: new Date(NOON.getTime() + FIRST_TIMER_SECONDS * 1000).toISOString(),
-      seconds: FIRST_TIMER_SECONDS,
+      endsAt: new Date(NOON.getTime() + START_SECONDS * 1000).toISOString(),
+      seconds: START_SECONDS,
       reward: { timber: 1, stone: 0, reason: 'For starting' },
     });
   });
@@ -214,7 +214,7 @@ describe('“Did you get to it?”', () => {
   async function foundLongEnded(tasks = [URGENT]) {
     const opened = await openSession({ tasks });
     opened.session.start();
-    opened.clock.advance(FIRST_TIMER_SECONDS + 60 * 60);
+    opened.clock.advance(START_SECONDS + 60 * 60);
     opened.session.tick();
     return opened;
   }
@@ -233,7 +233,7 @@ describe('“Did you get to it?”', () => {
     for (const [late, phase] of [[GRACE_SECONDS, 'won'], [GRACE_SECONDS + 1, 'asked']] as const) {
       const { session, clock } = await openSession({ tasks: [URGENT] });
       session.start();
-      clock.advance(FIRST_TIMER_SECONDS + late);
+      clock.advance(START_SECONDS + late);
       session.tick();
       await settle();
       assert.equal(session.getState().phase, phase);

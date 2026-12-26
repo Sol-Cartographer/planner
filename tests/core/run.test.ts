@@ -4,7 +4,6 @@ import { describe, it } from 'node:test';
 import { addDays } from '../../src/core/dates.ts';
 import { LIST_DONE_STEP } from '../../src/core/minitasks.ts';
 import {
-  FIRST_TIMER_SECONDS,
   LOOK_ONLY_SECONDS,
   RUN_SIZE,
   broughtUp,
@@ -107,7 +106,7 @@ describe('how long Start runs', () => {
   const plain = toCard(makeTask(), 'main');
   const own = toCard(makeTask({ timer: 12 }), 'main');
   const look = toCard(makeTask({ timer: 12, flaggedDread: true }), 'main');
-  const smaller = { ...plain, seconds: FIRST_TIMER_SECONDS };
+  const smaller = { ...plain, seconds: 5 * 60 };
   const cases: [string, RunCard, number, number][] = [
     ['is as long as usual', plain, 15, 15],
     ['is as long as its task says', own, 15, 12],

@@ -2,13 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { nextNoteText } from '../../src/core/next.ts';
-import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { newSavedTimer } from '../../src/core/timer.ts';
 import type { Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
-import { OPENED_TODAY, edit, makeSession, minutesBeforeNoon, openSession, settle } from './sessions.ts';
+import { OPENED_TODAY, START_SECONDS, edit, makeSession, minutesBeforeNoon, openSession, settle } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
 
 const INVOICE = makeTask({ id: 'invoice', title: 'Send the invoice', step: 'Open last month’s invoice.', due: TODAY });
@@ -46,7 +45,7 @@ describe('the note that says what is next', () => {
   });
 
   it('names the card of a timer found still running', async () => {
-    const timer = newSavedTimer('invoice', 'start', minutesBeforeNoon(1), FIRST_TIMER_SECONDS, null);
+    const timer = newSavedTimer('invoice', 'start', minutesBeforeNoon(1), START_SECONDS, null);
     const { store } = await openAndSettle({ tasks: [INVOICE, RENT], timer });
     assert.equal(store.next, noteFor(INVOICE));
   });

@@ -1,5 +1,5 @@
 import type { AiSettings } from './ai/provider.ts';
-import { FIRST_TIMER_MINUTES } from './core/run.ts';
+import { USUAL_START_MINUTES } from './core/run.ts';
 import { cleanTimer } from './core/tasks.ts';
 import { NO_TIDY_CONSENT } from './core/tidy.ts';
 import type { TidyConsent } from './core/tidy.ts';
@@ -112,7 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   folder: 'Focus',
   dayStart: '08:00',
   hardStop: '17:30',
-  startMinutes: FIRST_TIMER_MINUTES,
+  startMinutes: USUAL_START_MINUTES,
   shortcut: '',
   calendars: '',
   tidy: NO_TIDY_CONSENT,

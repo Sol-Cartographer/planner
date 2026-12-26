@@ -2,14 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { dreadRecord } from '../../src/core/dread.ts';
-import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { NO_TIDY_CONSENT } from '../../src/core/tidy.ts';
 import type { TidyConsent } from '../../src/core/tidy.ts';
 import { newSavedTimer } from '../../src/core/timer.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { makeTask } from '../helpers.ts';
-import { OPENED_TODAY, QUICK, URGENT, minutesBeforeNoon, openSession, runIds, writeInNote } from './sessions.ts';
+import { OPENED_TODAY, QUICK, START_SECONDS, URGENT, minutesBeforeNoon, openSession, runIds, writeInNote } from './sessions.ts';
 
 const VERSION = '0.4.0';
 const YES: TidyConsent = { answer: 'yes', version: VERSION };
@@ -121,7 +120,7 @@ describe('the tidy question', () => {
 
     session.start();
     assert.equal(session.tidyQuestion, null);
-    clock.advance(FIRST_TIMER_SECONDS + 60 * 60);
+    clock.advance(START_SECONDS + 60 * 60);
     session.tick();
     assert.equal(session.getState().phase, 'asked');
     assert.equal(session.tidyQuestion, null);
@@ -134,7 +133,7 @@ describe('the tidy question', () => {
 
 describe('a timer picked up on opening', () => {
   it('does not keep the tidy question from being worked out', async () => {
-    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(1), FIRST_TIMER_SECONDS, null);
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(1), START_SECONDS, null);
     const { session } = await openSession({ tasks: [URGENT, FINISHED], timer });
     assert.equal(session.getState().phase, 'running');
     assert.deepEqual(session.getState().tidyOffer, { finished: 1, dailyLogs: 0 });

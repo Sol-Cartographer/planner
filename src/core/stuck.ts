@@ -5,8 +5,11 @@
  * The reply never argues and never asks for more than the step it names.
  */
 
-import { FIRST_TIMER_SECONDS, LOOK_ONLY_SECONDS } from './run.ts';
+import { LOOK_ONLY_SECONDS } from './run.ts';
 import type { Energy, StuckReason } from './types.ts';
+
+/** How long Start runs at most on a step that was made smaller. */
+const SMALLER_STEP_SECONDS = 5 * 60;
 
 export interface StuckResponse {
   /** The smaller step to show in place of the task's own. */
@@ -30,13 +33,13 @@ export const STUCK_LABELS: Record<StuckReason, { label: string; hint: string }> 
 const RESPONSES: Record<StuckReason, StuckResponse> = {
   unclear: {
     step: 'Write the one question you would need answered. That is the whole step.',
-    seconds: FIRST_TIMER_SECONDS,
+    seconds: SMALLER_STEP_SECONDS,
     flagDread: false,
     energy: null,
   },
   tooBig: {
     step: 'Open it and name the first part out loud. Nothing more.',
-    seconds: FIRST_TIMER_SECONDS,
+    seconds: SMALLER_STEP_SECONDS,
     flagDread: false,
     energy: null,
   },

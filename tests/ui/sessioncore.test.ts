@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import type { MiniTask, Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import { CannotChange } from '../../src/store/store.ts';
@@ -12,6 +11,7 @@ import {
   OPENED_TODAY,
   PACKING,
   QUICK,
+  START_SECONDS,
   STRONG_DAY,
   StubbornStore,
   TOMORROW,
@@ -206,7 +206,7 @@ describe('a note that is gone', () => {
   it('takes the question about its timer along', async () => {
     const { session, store, clock } = await openSession({ tasks: [QUICK, URGENT] });
     session.start();
-    clock.advance(FIRST_TIMER_SECONDS + 60 * 60);
+    clock.advance(START_SECONDS + 60 * 60);
     session.tick();
     await store.trashTask('quick');
     await session.noteChanged('quick');

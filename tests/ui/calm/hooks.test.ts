@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FIRST_TIMER_SECONDS } from '../../../src/core/run.ts';
 import { aboutBeforeWin } from '../../../src/ui/calm/hooks.ts';
 import type { About } from '../../../src/ui/calm/hooks.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
-import { PACKING, openSession, renameNote, settle } from '../sessions.ts';
+import { PACKING, START_SECONDS, openSession, renameNote, settle } from '../sessions.ts';
 
 /** Follows the card as a screen does that is drawn each time it is told to look. */
 function watcher(session: FocusSession) {
@@ -49,7 +48,7 @@ describe('the mini task a win offers to tick', () => {
   it('is what the card says when the timer ran out before the card was ever drawn', async () => {
     const { session, clock } = await openSession({ tasks: [PACKING] });
     session.start();
-    clock.advance(FIRST_TIMER_SECONDS);
+    clock.advance(START_SECONDS);
     session.tick();
     await settle();
     assert.equal(session.getState().phase, 'won');

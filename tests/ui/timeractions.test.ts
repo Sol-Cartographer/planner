@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
 import type { SavedTimer } from '../../src/core/timer.ts';
 import type { MiniTask } from '../../src/core/types.ts';
@@ -14,6 +13,7 @@ import {
   OPENED_TODAY,
   PACKING,
   QUICK,
+  START_SECONDS,
   SlowTimer,
   StubbornStore,
   URGENT,
@@ -164,9 +164,9 @@ describe('“I did it”', () => {
 
   // These say nothing about whether the step got finished.
   const silent: [string, number, (session: FocusSession) => Promise<unknown> | void][] = [
-    ['a timer that runs to zero', FIRST_TIMER_SECONDS, () => undefined],
-    ['“Keep going” after it', FIRST_TIMER_SECONDS, (session) => session.keepGoing()],
-    ['“I did”, for a timer found long ended', FIRST_TIMER_SECONDS + 60 * 60, (session) => session.gotToIt()],
+    ['a timer that runs to zero', START_SECONDS, () => undefined],
+    ['“Keep going” after it', START_SECONDS, (session) => session.keepGoing()],
+    ['“I did”, for a timer found long ended', START_SECONDS + 60 * 60, (session) => session.gotToIt()],
   ];
   for (const [what, seconds, act] of silent) {
     it(`is not what ${what} says, which ticks nothing`, async () => {
@@ -263,7 +263,7 @@ describe('the length of a timer', () => {
     session.start();
     plugin.startMinutes = 15;
     await edit(session, await noteOf(store, 'urgent'), { timer: 12 });
-    clock.advance(FIRST_TIMER_SECONDS);
+    clock.advance(START_SECONDS);
     session.tick();
     await settle();
     assert.equal(session.getState().phase, 'won');
@@ -283,7 +283,7 @@ describe('telling the app a timer began', () => {
     const { session, handoffs } = await onWinScreen();
     await session.keepGoing();
     await settle();
-    assert.deepEqual(handoffs, [FIRST_TIMER_SECONDS, KEEP_GOING_SECONDS]);
+    assert.deepEqual(handoffs, [START_SECONDS, KEEP_GOING_SECONDS]);
   });
 
   it('happens only once the timer is saved, since it may take the person out of the app', async () => {
@@ -298,7 +298,7 @@ describe('telling the app a timer began', () => {
   });
 
   it('does not happen for a timer that is only picked up again', async () => {
-    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(2), FIRST_TIMER_SECONDS, null);
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(2), START_SECONDS, null);
     const { session, handoffs } = await openSession({ tasks: [URGENT], timer });
     await settle();
     assert.equal(session.getState().phase, 'running');

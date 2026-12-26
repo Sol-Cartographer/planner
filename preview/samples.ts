@@ -5,7 +5,7 @@
 import { addDays, minuteAt, toDay } from '../src/core/dates.ts';
 import { MINUTES_PER_DAY, timeOf } from '../src/core/dayplan.ts';
 import { rewardForKeepingGoing, rewardForStart } from '../src/core/rewards.ts';
-import { FIRST_TIMER_SECONDS } from '../src/core/run.ts';
+import { USUAL_START_MINUTES } from '../src/core/run.ts';
 import { newTask } from '../src/core/tasks.ts';
 import { KEEP_GOING_SECONDS, newSavedTimer } from '../src/core/timer.ts';
 import type { SavedTimer } from '../src/core/timer.ts';
@@ -175,9 +175,9 @@ function sampleTimer(which: string | null, now: Date): SavedTimer | null {
     case 'running':
       return newSavedTimer(LANDLORD, 'keep-going', minutesAgo(10), KEEP_GOING_SECONDS, rewardForKeepingGoing(), LANDLORD_STEP);
     case 'expired':
-      return newSavedTimer(LANDLORD, 'start', minutesAgo(32), FIRST_TIMER_SECONDS, firstStart, LANDLORD_STEP);
+      return newSavedTimer(LANDLORD, 'start', minutesAgo(32), USUAL_START_MINUTES * 60, firstStart, LANDLORD_STEP);
     case 'old':
-      return newSavedTimer(LANDLORD, 'start', minutesAgo(3 * 60 + FIRST_TIMER_SECONDS / 60), FIRST_TIMER_SECONDS, firstStart, LANDLORD_STEP);
+      return newSavedTimer(LANDLORD, 'start', minutesAgo(3 * 60 + USUAL_START_MINUTES), USUAL_START_MINUTES * 60, firstStart, LANDLORD_STEP);
     default:
       return null;
   }

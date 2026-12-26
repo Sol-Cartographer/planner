@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FIRST_TIMER_SECONDS } from '../../src/core/run.ts';
 import { newSavedTimer } from '../../src/core/timer.ts';
 import type { Block, Outside, Task } from '../../src/core/types.ts';
 import type { Look } from '../../src/settings.ts';
@@ -15,6 +14,7 @@ import {
   OPENED_TODAY,
   QUICK,
   RenamesMeanwhile,
+  START_SECONDS,
   STRONG_DAY,
   StubbornStore,
   TOMORROW,
@@ -70,7 +70,7 @@ describe('opening', () => {
   });
 
   it('goes back to a running timer before anything that is planned', async () => {
-    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(1), FIRST_TIMER_SECONDS, null);
+    const timer = newSavedTimer('urgent', 'start', minutesBeforeNoon(1), START_SECONDS, null);
     const { session } = await openSession({ tasks: [URGENT, QUICK, LATER], blocks: [block('later', '11:45')], timer });
     assert.deepEqual(runIds(session), ['urgent', 'quick']);
     assert.equal(session.getState().phase, 'running');
@@ -291,7 +291,7 @@ describe('a note that was changed outside Focus', () => {
     };
     session.start();
     await finishInNote('urgent');
-    clock.advance(FIRST_TIMER_SECONDS + 60 * 60);
+    clock.advance(START_SECONDS + 60 * 60);
     session.tick();
     await finishInNote('quick');
     await session.gotToIt();
