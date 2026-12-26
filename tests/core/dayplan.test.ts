@@ -12,6 +12,7 @@ import {
   busyStretches,
   endMinute,
   freeStretches,
+  hasRoomAt,
   placeTasks,
   planItem,
   suggestedStarts,
@@ -388,6 +389,19 @@ describe('laying out many random days', () => {
       });
     }
   });
+});
+
+describe('hasRoomAt', () => {
+  const free = [stretch('09:00', '09:45'), stretch('11:20', '12:00')];
+  const starts: [string, string, number, boolean][] = [
+    ['has it from the beginning of a free stretch to its end', '11:20', 40, true],
+    ['has none for a minute more than that', '11:20', 41, false],
+    ['has it in the middle of one', '09:20', 25, true],
+    ['has none in the time that is taken', '10:00', 15, false],
+  ];
+  for (const [what, start, minutes, hasRoom] of starts) {
+    it(what, () => assert.equal(hasRoomAt(at(start), minutes, free), hasRoom));
+  }
 });
 
 describe('suggestedStarts', () => {

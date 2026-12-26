@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import type { Appointment } from '../../src/core/types.ts';
+import { TODAY } from '../helpers.ts';
 import { drawFocus } from './drawn.ts';
 import { QUICK, openSession, settle } from './sessions.ts';
 import { OTHER_MINUTES, pause } from './typing.ts';
 
-/** The sheet that looks for a time for a task, at noon on a free day that ends at 17:30. */
-async function openPlan(task = QUICK) {
-  const { session, store } = await openSession({ tasks: [task] });
+/** The sheet that looks for a time for a task, at noon on a day that ends at 17:30, and is free but for these. */
+async function openPlan(task = QUICK, appointments: Appointment[] = []) {
+  const { session, store } = await openSession({ tasks: [task], appointments });
   const screen = await drawFocus(session);
   await session.openAbout('plan', 'quick');
   await settle();
@@ -36,6 +38,20 @@ describe('the starts that are offered', () => {
     await type(OTHER_MINUTES, '25');
     await press('14:00');
     assert.match(store.plan, /14:00-14:25 \[\[quick\]\]/);
+  });
+
+  it('take it where there is room for it, also when others would be offered by then', async () => {
+    const { store, type, press } = await openPlan(QUICK, [{ day: TODAY, time: '12:40', title: 'Team call', minutes: 10 }]);
+    await type(OTHER_MINUTES, '45');
+    await press('14:00');
+    assert.match(store.plan, /14:00-14:45 \[\[quick\]\]/);
+  });
+
+  it('plan nothing where there is no room for it, and give way to those that have it', async () => {
+    const { store, type, press, starts } = await openPlan();
+    await type(OTHER_MINUTES, '300');
+    await press('16:00');
+    assert.deepEqual([starts(), store.plan], ['12:00', '']);
   });
 });
 

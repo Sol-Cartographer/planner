@@ -212,6 +212,11 @@ function startsIn({ start, end }: Stretch, minutes: number): number[] {
   return [start, ...hours].filter((minute) => minute + minutes <= end);
 }
 
+/** Whether something this long can start at this minute and be over before the free time is. */
+export function hasRoomAt(start: number, minutes: number, free: readonly Stretch[]): boolean {
+  return free.some((stretch) => stretch.start <= start && start + minutes <= stretch.end);
+}
+
 /** Up to `limit` starts to offer for something this long: the earliest, then others spread over the day. */
 export function suggestedStarts(minutes: number, free: readonly Stretch[], limit: number = STARTS_OFFERED): number[] {
   const offered: number[] = [];

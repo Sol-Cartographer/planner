@@ -3,7 +3,7 @@
 import { minuteOfDay } from '../core/alerts.ts';
 import { isAhead, nextBlock, sameBlock, sameBlocks } from '../core/blocks.ts';
 import { shortDate, whenWords } from '../core/dates.ts';
-import { MINUTES_PER_DAY, blockMinutes, planItem, suggestedStarts, timeOf } from '../core/dayplan.ts';
+import { MINUTES_PER_DAY, blockMinutes, hasRoomAt, planItem, suggestedStarts, timeOf } from '../core/dayplan.ts';
 import { dayRows } from '../core/dayrows.ts';
 import type { PlanItem } from '../core/dayplan.ts';
 import type { DayInput, DayRow } from '../core/dayrows.ts';
@@ -57,6 +57,12 @@ export class DayActions {
     const others = this.state.blocks.filter((block) => !except || !sameBlock(block, except));
     const free = dayRows({ ...this.input(day), blocks: others }).filter((row) => row.kind === 'free');
     return suggestedStarts(minutes, free).map(timeOf);
+  }
+
+  /** Whether the free time of that day has room for all of it. */
+  hasRoom({ day, time, minutes }: Slot): boolean {
+    const start = minuteOfDay(time);
+    return start !== null && hasRoomAt(start, minutes, this.rows(day).filter((row) => row.kind === 'free'));
   }
 
   /** The first block of a task that is not over yet. */

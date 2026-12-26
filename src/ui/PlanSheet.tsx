@@ -30,6 +30,11 @@ export function PlanSheet({ task, session, hardStop }: { task: Task; session: Fo
     setFitted(chosen);
   };
   const plan = (start: string) => void session.day.plan(task.id, { day, time: start, minutes });
+  // Pressed before a number is typed to its end, a start was offered for the last length and can be too late for this one.
+  const planOffered = (start: string) => {
+    if (session.day.hasRoom({ day, time: start, minutes })) plan(start);
+    else setFitted(minutes);
+  };
   const planTyped = (event: Event) => {
     event.preventDefault();
     plan(time);
@@ -47,7 +52,7 @@ export function PlanSheet({ task, session, hardStop }: { task: Task; session: Fo
         <Group label="Plan it for">
           <div class="day-starts">
             {starts.map((start) => (
-              <button key={start} type="button" class="focus-key" onClick={() => plan(start)}>
+              <button key={start} type="button" class="focus-key" onClick={() => planOffered(start)}>
                 {start}
               </button>
             ))}
