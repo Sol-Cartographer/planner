@@ -83,6 +83,15 @@ describe('a number of minutes', () => {
       assert.equal(await inNote(), null);
     });
   }
+
+  for (const stray of ['x', '.', ' ', 'about an hour']) {
+    it(`stays on its key, and in the note, when this comes into the empty field: “${stray}”`, async () => {
+      const { type, shown, inNote } = await openPencil(30);
+      await type(stray);
+      await pause();
+      assert.deepEqual([shown(), await inNote()], [['', '30'], 30]);
+    });
+  }
 });
 
 it('the field is empty for the next appointment, though the keyboard is still in it', async () => {
