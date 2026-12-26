@@ -180,11 +180,13 @@ describe('letting go of a task', () => {
     const store = new TellsFirst({ tasks: [URGENT, QUICK], progress: OPENED_TODAY });
     const { session } = await openSession({ store });
     store.tell = (id) => session.noteChanged(id);
+    const key = session.keyOf('quick');
     await session.letGo('quick');
     assert.equal(session.getState().status, 'Let go');
     await session.undo();
     assert.deepEqual(session.getState().tasks.map((task) => task.id), ['urgent', 'quick']);
     assert.deepEqual(runIds(session), ['quick', 'urgent']);
+    assert.equal(session.keyOf('quick'), key);
   });
 
   it('does nothing but say so when the note cannot be moved', async () => {

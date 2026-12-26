@@ -56,6 +56,7 @@ export abstract class SheetActions extends FinishActions {
     const before = this.state;
     const task = this.taskById(id);
     if (!task) return;
+    const key = this.keyOf(id);
     const putNoteBack = await this.save(this.store.trashTask(id));
     if (putNoteBack === undefined) return;
     this.forget(id);
@@ -63,8 +64,10 @@ export abstract class SheetActions extends FinishActions {
 
     const putBack = async () => {
       const isBack = await this.save(putNoteBack().then(() => true));
-      if (isBack) this.bringBack(task, before);
-      return isBack === true;
+      if (!isBack) return false;
+      this.names.restore(id, key);
+      this.bringBack(task, before);
+      return true;
     };
     const stands = (state: SessionState) => !state.tasks.some((other) => other.id === id);
     this.set({ status: STATUS.letGo });

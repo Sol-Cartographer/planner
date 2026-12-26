@@ -21,4 +21,9 @@ export class TaskNames {
     this.numbers.set(name, this.last);
     return this.last;
   }
+
+  /** For a note that was put back: its name means the task that had this number again. */
+  restore(name: string, number: number): void {
+    this.numbers.set(name, number);
+  }
 }
