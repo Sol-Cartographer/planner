@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { Task } from '../../src/core/types.ts';
+import type { LayoutId } from '../../src/settings.ts';
 import { drawFocus } from './drawn.ts';
 import { PACKING, QUICK, URGENT, edit, openSession, renameNote, settle } from './sessions.ts';
 
@@ -10,14 +11,15 @@ type Act = (opened: Opened) => unknown;
 /** What there is, and what was done first. */
 interface Before {
   tasks?: Task[];
+  layout?: LayoutId;
   first?: Act;
 }
 
 const PART_WAY = 120;
 
 /** Where the page is after `act`, when it was part-way down by then. */
-async function scrolledAfter(act: Act, { tasks = [PACKING, URGENT], first = () => undefined }: Before = {}): Promise<number> {
-  const opened = await openSession({ tasks });
+async function scrolledAfter(act: Act, { tasks = [PACKING, URGENT], layout = 'instrument', first = () => undefined }: Before = {}): Promise<number> {
+  const opened = await openSession({ tasks, layout });
   const page = (await drawFocus(opened.session)).page().querySelector('.focus__scroll')!;
   await first(opened);
   await settle();
@@ -33,6 +35,7 @@ const win: Act = async ({ session }) => {
   session.start();
   await session.didIt();
 };
+const beStuck: Act = ({ session }) => session.toggleSheet('stuck');
 const comeBackLate: Act = ({ session, clock }) => {
   clock.advance(60 * 60);
   session.tick();
@@ -48,6 +51,7 @@ describe('the home screen is seen from its head', () => {
     ['a card is won', ({ session }) => session.didIt(), { first: start }],
     ['the card is there again, to keep going', ({ session }) => session.keepGoing(), { first: win }],
     ['“Did you get to it?” is asked', comeBackLate, { first: start }],
+    ['the answers of “I’m stuck” take the place of the card', beStuck],
   ];
   for (const [when, act, before] of comesUp) {
     it(`when ${when}`, async () => assert.equal(await scrolledAfter(act, before), 0));
@@ -58,6 +62,8 @@ describe('the page stays where it is', () => {
   const goesOn: [string, Act, Before?][] = [
     ['at Start', start],
     ['when “I’m stuck” makes the step smaller', ({ session }) => session.stuck('tooBig'), { first: start }],
+    ['when its answers open in a sheet', beStuck, { layout: 'cove' }],
+    ['when they open under the step, as in Sill', beStuck, { layout: 'sill' }],
     ['at a tick', ({ session }) => session.minis.tick('packing', 1, true)],
     ['when a thought is caught', ({ session }) => session.capture('Call mum')],
     ['when the card is edited', ({ session }) => edit(session, PACKING, { title: 'Pack both bags' })],

@@ -112,15 +112,17 @@ export function App({ session, hardStop, page, children }: AppProps) {
  * before the paint, so nothing is ever seen part-way down.
  */
 function useScrollerAtStartOf({ session, card, state }: CalmModel) {
-  const { mode, phase, atPutAway } = state;
+  const { mode, phase, sheet, look, atPutAway } = state;
   const scroller = useRef<HTMLDivElement>(null);
   // In Calm that is another card as well, or another side of the same one. A timer that runs on it changes no side.
   const side = card && `${session.keyOf(card.task.id)} ${phase === 'running' ? 'card' : phase}`;
+  // In Instrument the answers of "I'm stuck" take the card's place. In Sill they open under the step, in sight already.
+  const areAnswersUp = look.layout === 'instrument' && sheet === 'stuck';
   useLayoutEffect(() => {
     if (!scroller.current) return;
     scroller.current.scrollTop = 0;
     if (atPutAway) goToPutAway(scroller.current);
-  }, [mode, mode === 'calm' && side]);
+  }, [mode, mode === 'calm' && side, areAnswersUp]);
   return scroller;
 }
 

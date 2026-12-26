@@ -93,9 +93,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   under the finger: "Another", the Day, or the urgency in a sheet that rose. So for half a second after a press nothing else
   counts at its place. The same key pressed twice counts twice, as whoever presses "Another" or "Show more" may want. The
   waits above are for a key that stays there and means something else. The keyboard is never held.
-- **What comes up on the home screen is seen from its head**: another card, a win, a question, the end of the run. Whoever
-  had pressed a key further down missed the title, and "Finished" with its Undo. While the same card goes on, and on the Day
-  and in Full, the page never moves by itself.
+- **What comes up on the home screen is seen from its head**: another card, a win, a question, the end of the run, and the
+  answers of "I'm stuck" where they take the place of the card. Whoever had pressed a key further down missed the title, and
+  "Finished" with its Undo, or saw nothing come of "I'm stuck". While the same card goes on, and on the Day and in Full, the
+  page never moves by itself.
 - **Start runs five minutes unless the person says otherwise** (owner, 25 Dec 2026). Beginning is the hard part, and
   five minutes are short enough to agree to on a bad day. Whoever works better with another length sets it for every
   task or for one. "I'm stuck" never makes the timer longer, and what a start pays does not depend on its length, or a
