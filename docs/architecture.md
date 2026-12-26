@@ -130,6 +130,8 @@ stays under `tasks/`.
   not every Safari can size a field by what is in it. What changes how the words run has to change both, as `.focus-input` does.
 - Sheets sit beside the scroller, not inside it, so they stay put while the page scrolls.
 - A key may go away with its own press: `src/ui/keyboard.ts` watches every drawing and finds the keyboard another place.
+- When something else comes to lie under the finger, `src/ui/doubletap.ts` holds the second half of a double tap. It cannot
+  know of a key that stays where it is and means something else: that one waits by `useSettled`, as the large key does.
 - A tab can be in a window of its own, and be moved there while it is open. So nothing in `src/ui` uses the global
   `document`: it uses the `page` that `App` is handed, or the `ownerDocument` of its own element.
 - Imports use explicit `.ts` and `.tsx` extensions and `import type`, because the tests run by

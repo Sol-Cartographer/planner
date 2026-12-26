@@ -89,6 +89,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   "Not today" on a card that has just come up, or a double tap would take the next card along, and
   Start for as long as it would take the Undo of the last card away. The key that saves
   what was just typed does not wait, nor do commands and hotkeys.
+- **The second half of a double tap presses nothing that the first did not.** A press often has something else come to lie
+  under the finger: "Another", the Day, or the urgency in a sheet that rose. So for half a second after a press nothing else
+  counts at its place. The same key pressed twice counts twice, as whoever presses "Another" or "Show more" may want. The
+  waits above are for a key that stays there and means something else. The keyboard is never held.
 - **What comes up on the home screen is seen from its head**: another card, a win, a question, the end of the run. Whoever
   had pressed a key further down missed the title, and "Finished" with its Undo. While the same card goes on, and on the Day
   and in Full, the page never moves by itself. For a second after it has moved a tap on it does nothing, because it was

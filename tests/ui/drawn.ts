@@ -27,6 +27,28 @@ options.requestAnimationFrame = queueMicrotask;
 
 const { App } = await import('../../src/ui/App.tsx');
 
+interface Tap {
+  /** In milliseconds. */
+  at: number;
+  x?: number | undefined;
+  /** What the finger came down on, when that is not what lies there as it goes up. */
+  downOn?: TestElement;
+}
+
+/** A press: a tap of a finger has a time and a place, and one by the keyboard neither, nor a `detail`. */
+export function click(element: TestElement, tap?: Tap): void {
+  const said = { detail: tap ? 1 : 0, clientX: tap?.x ?? 0, clientY: 0, timeStamp: tap?.at ?? 0 };
+  const properties = Object.fromEntries(Object.entries(said).map(([name, value]) => [name, { value }]));
+  const eventOf = (type: string) => Object.defineProperties(new Event(type, { cancelable: true }), properties);
+  if (tap) {
+    (tap.downOn ?? element).dispatchEvent(eventOf('pointerdown'));
+    // Where the mouse comes down, or a finger has gone up, the keyboard goes as well, unless that is prevented.
+    if (element.dispatchEvent(eventOf('mousedown'))) element.focus();
+  }
+  const counts = element.dispatchEvent(eventOf('click'));
+  if (counts && element.attributes.get('type') === 'checkbox') element.dispatchEvent(new Event('change'));
+}
+
 /** What a person can do with the screens that are drawn in this element. */
 export function handsOn(within: TestElement) {
   const find = (what: string, isIt: (element: TestElement) => boolean): TestElement => {
@@ -50,10 +72,15 @@ export function handsOn(within: TestElement) {
       typedIn.dispatchEvent(new Event('input'));
       await settle();
     },
+    /** A tap so many milliseconds after the page was drawn. All of them are in one place, wherever the keys are. */
+    tap: async (words: string, at: number) => {
+      click(key(words), { at });
+      await settle();
+    },
     press: async (words: string) => {
       const pressed = key(words);
       pressed.focus();
-      pressed.dispatchEvent(new Event('click'));
+      click(pressed);
       if (pressed.attributes.get('type') === 'submit') pressed.closest('form')?.dispatchEvent(new Event('submit'));
       await settle();
     },

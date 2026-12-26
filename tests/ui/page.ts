@@ -36,16 +36,36 @@ export class TestElement extends EventTarget {
   readonly onbeforeinput = null;
   readonly oninput = null;
   readonly onsubmit = null;
+  readonly onchange = null;
   readonly onfocus = null;
   readonly onblur = null;
   readonly ontoggle = null;
   private readonly page: TestPage;
   private words = '';
+  /** Who hears of an event anywhere in this element before the others do. */
+  private readonly hearFirst = new Map<string, Array<(event: Event) => void>>();
 
   constructor(localName: string, page: TestPage) {
     super();
     this.localName = localName;
     this.page = page;
+  }
+
+  override addEventListener(type: string, listener: (event: Event) => void, isFirst = false): void {
+    if (isFirst) this.hearFirst.set(type, [...(this.hearFirst.get(type) ?? []), listener]);
+    else super.addEventListener(type, listener);
+  }
+
+  /** As in a browser, whatever is around an element hears of an event first and can keep it from the rest. */
+  override dispatchEvent(event: Event): boolean {
+    Object.defineProperty(event, 'target', { value: this, configurable: true });
+    for (const element of this.fromOutside) element.hearFirst.get(event.type)?.forEach((listener) => listener.call(element, event));
+    return event.cancelBubble ? !event.defaultPrevented : super.dispatchEvent(event);
+  }
+
+  /** What it is in, the outermost first, and itself. */
+  private get fromOutside(): TestElement[] {
+    return [...(this.parentNode?.fromOutside ?? []), this];
   }
 
   get value(): string {
@@ -70,6 +90,11 @@ export class TestElement extends EventTarget {
   get nextSibling(): TestElement | null {
     const siblings = this.parentNode?.children ?? [];
     return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+
+  /** What a label is for. */
+  get control(): TestElement | null {
+    return this.querySelector('input');
   }
 
   /** Nothing is laid out, so how far down it stands is counted in elements. */
@@ -105,9 +130,15 @@ export class TestElement extends EventTarget {
     this.attributes.set(name, String(value));
   }
 
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null;
+  }
+
   removeAttribute(name: string): void {
     this.attributes.delete(name);
   }
+
+  scrollIntoView(): void {}
 
   setSelectionRange(_start: number, end: number): void {
     this.selectionEnd = end;
@@ -125,8 +156,9 @@ export class TestElement extends EventTarget {
     return other !== null && (other === this || this.contains(other.parentNode));
   }
 
-  /** For a tag, a class, an id or an attribute: `form`, `.focus-sheet`, `#focus-put-away`, `[data-keyboard]`, `[aria-pressed="true"]`. */
+  /** For a tag, a class, an id or an attribute: `form`, `.focus-sheet`, `#focus-put-away`, `[data-keyboard]`, `[aria-pressed="true"]`, or several. */
   matches(selector: string): boolean {
+    if (selector.includes(', ')) return selector.split(', ').some((one) => this.matches(one));
     const [, kind, name = '', value] = /^([.#[]?)([\w-]+)(?:="?(\w+)"?)?\]?$/.exec(selector) ?? [];
     if (kind === '') return this.localName === name;
     if (kind === '#') return this.attributes.get('id') === name;

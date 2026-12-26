@@ -15,6 +15,7 @@ import { appearance } from './appearance.ts';
 import { BlockSheet } from './BlockSheet.tsx';
 import { Day } from './Day.tsx';
 import { DoneTodaySheet } from './DoneToday.tsx';
+import { useDoubleTapGuard } from './doubletap.ts';
 import { EditSheet } from './EditSheet.tsx';
 import { Full } from './Full.tsx';
 import { goToPutAway } from './FullLists.tsx';
@@ -51,6 +52,7 @@ export function App({ session, hardStop, page, children }: AppProps) {
   const { attributes, style } = appearance(state.look, session.surroundings);
   const focus = useRef<HTMLDivElement>(null);
   useKeptKeyboard(focus);
+  useDoubleTapGuard(focus);
   const scroller = useScrollerAtStartOf(model);
   const tidyOffer = session.tidyQuestion;
   const { subject } = session;
