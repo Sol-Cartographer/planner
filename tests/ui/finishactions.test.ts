@@ -138,6 +138,13 @@ describe('finishing a task that comes back', () => {
     });
   }
 
+  it('says no more than that it is finished when the day it is back on has begun already', async () => {
+    const { session, clock } = await onWinScreen({ tasks: [{ ...PLANTS, comesBack: 'every day' }] });
+    clock.advance(12.5 * 60 * 60);
+    await session.finish(null, '');
+    assert.equal(session.getState().status, 'Finished. That one is done.');
+  });
+
   it('keeps what was typed for next time on the win screen', async () => {
     const { session, store } = await onWinScreen({ tasks: [PLANTS] });
     await session.noteAnswers(null, 'Less for the fern.');

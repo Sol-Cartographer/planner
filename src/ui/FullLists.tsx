@@ -42,7 +42,7 @@ function StartByModule({ state, session }: { state: SessionState; session: Focus
           {rows.map((row) => (
             <li class="full__line">
               <Title task={row.task} session={session}>
-                {factsSaid(row.task, state.look.parts).join(' · ')}
+                {factsSaid(row.task, state.look.parts, state.today).join(' · ')}
               </Title>
               <span class="full__chip" data-late={row.late}>
                 {row.late ? 'Now' : shortDate(row.startBy)}
@@ -97,7 +97,7 @@ function PutAwayModule({ state, session }: { state: SessionState; session: Focus
             {group.tasks.map((task) => (
               <li class="full__line">
                 <Title task={task} session={session}>
-                  {factsSaid(task, state.look.parts).join(' · ')}
+                  {factsSaid(task, state.look.parts, state.today).join(' · ')}
                 </Title>
                 <button type="button" class="focus-key" onClick={() => void session.bringToday(task)}>
                   Today

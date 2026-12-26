@@ -42,7 +42,7 @@ export function Facts({ model }: { model: CalmModel }) {
   if (!card || state.phase !== 'card') return null;
   // A card that is only a look asks how bad it will feel, and that is enough to be asked.
   const asked = isOnlyALook(card) ? null : factsAsked(card.task, state.look.parts);
-  const facts = [...factsSaid(card.task, state.look.parts), ...(asked ? [asked] : [])];
+  const facts = [...factsSaid(card.task, state.look.parts, state.today), ...(asked ? [asked] : [])];
   if (facts.length === 0) return null;
   return (
     <button type="button" class="focus-facts" title="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>

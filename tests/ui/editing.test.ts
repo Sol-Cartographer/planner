@@ -17,7 +17,7 @@ describe('how often a task can come back', () => {
     ['without a date', '', null, 'Counted from the day you finish it.'],
     ['with a date', '2026-12-22', null, 'Its date moves on each time you finish it.'],
     ['once it was done', '', '2026-12-08T10:00:00', 'Counted from the day you finish it. Last done on 8 Dec.'],
-    ['when it was done today', '', TODAY, 'Counted from the day you finish it. Last done today.'],
+    ['when it was done today', '', `${TODAY}T08:14:00`, 'Counted from the day you finish it. Last done at 08:14 today.'],
   ];
   for (const [when, due, lastDone, words] of rules) {
     it(`has its rule beside it, ${when}`, () => assert.equal(comesBackRule(due, lastDone, TODAY), words));

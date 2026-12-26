@@ -1,9 +1,9 @@
 /** What the edit sheet offers and hands back, apart from how it is drawn. */
 
-import { dayOf, shortDate } from '../core/dates.ts';
 import { isUntouchedDread } from '../core/rank.ts';
 import type { TaskEdit } from '../core/tasks.ts';
 import type { Day, Task } from '../core/types.ts';
+import { lastDoneText } from './format.ts';
 
 /** The lengths offered for a task, in minutes. */
 export const TASK_LENGTHS = [5, 15, 30, 60, 120, 240];
@@ -19,12 +19,13 @@ export function rhythmsFor({ comesBack }: Task): Array<string | null> {
   return RHYTHMS.includes(comesBack) ? RHYTHMS : [...RHYTHMS, comesBack];
 }
 
-/** The rule for a task that comes back, and when it was done last. That is said here only: on the card it would show how long it was left. */
+/**
+ * The rule for a task that comes back, and when it was done last. An earlier day is said here only, because on the card it
+ * would show how long it was left.
+ */
 export function comesBackRule(due: string, lastDone: Task['lastDone'], today: Day): string {
   const rule = due === '' ? 'Counted from the day you finish it.' : 'Its date moves on each time you finish it.';
-  if (lastDone === null) return rule;
-  const day = dayOf(lastDone);
-  return `${rule} Last done ${day === today ? 'today' : `on ${shortDate(day)}`}.`;
+  return lastDone === null ? rule : `${rule} ${lastDoneText(lastDone, today)}.`;
 }
 
 /** Whether the card shows the task's own first step. With a list it shows the next mini task instead, except for a first look. */

@@ -45,7 +45,7 @@ function Today({ model }: { model: CalmModel }) {
           {state.run.map(({ task }, index) => {
             const isNow = index === state.position;
             const canComeUp = !isNow && runCardOffer(state, index) === 'open';
-            const facts = factsSaid(task, state.look.parts);
+            const facts = factsSaid(task, state.look.parts, state.today);
             const detail = index < state.position ? [RUN_CARD_WORDS.done] : isNow ? ['Now', ...facts] : facts;
             return (
               <li aria-current={isNow}>

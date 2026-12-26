@@ -42,7 +42,11 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **"Done today" is for "Did I do that already?"** So it says the time and the title. A count or a praise would make a
   score of it.
 - **A task that comes back is one card, however long it was left.** Nothing says that it was missed, or how often. When
-  it was done last stands in the pencil and never on the card.
+  it was done last stands in the pencil, and on the card only on the same day.
+- **What was done already the same day says so on its card and in the lists**, before all else that is known about it. A
+  daily task that is finished past midnight is back within the minute, and "Today" brings one back that was done in the
+  morning. Looking as new, it would have somebody take their pills twice. For the same reason a finish does not say
+  "tomorrow" of a day that has begun already.
 - **Without a date the next time counts from the day it was done, and with one the date moves on.** Plants need water a
   week after they got some; rent is due on the first, however late it was paid. A date moves on once a day at most, or
   a finish pressed twice would pass one over.

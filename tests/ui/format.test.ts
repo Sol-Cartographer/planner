@@ -89,20 +89,30 @@ describe('what is known about a task', () => {
   const UNSAID = makeTask({ minutes: null });
 
   it('is said in a few words, the length first', () => {
-    assert.deepEqual(factsSaid(RATED, EVERYTHING), ['About 1 h 30 min', 'Urgency 8', 'Due 26 Dec']);
+    assert.deepEqual(factsSaid(RATED, EVERYTHING, TODAY), ['About 1 h 30 min', 'Urgency 8', 'Due 26 Dec']);
   });
 
-  it('is also how often it comes back, and never when it was done last', () => {
-    const chore = makeTask({ minutes: null, comesBack: 'every 2 weeks', lastDone: '2026-11-02T10:00:00' });
-    assert.deepEqual(factsSaid(chore, EVERYTHING), ['Every 2 weeks']);
+  it('is also how often it comes back', () => {
+    assert.deepEqual(factsSaid({ ...UNSAID, comesBack: 'every 2 weeks' }, EVERYTHING, TODAY), ['Every 2 weeks']);
   });
+
+  const lastTimes: [string, string, string[]][] = [
+    ['before all else when it was done already the same day', `${TODAY}T00:10:00`, ['Last done at 00:10 today', 'Every day']],
+    ['without the time when nobody wrote that down', TODAY, ['Last done today', 'Every day']],
+    ['only on the same day', '2026-12-14T23:50:00', ['Every day']],
+  ];
+  for (const [how, lastDone, facts] of lastTimes) {
+    it(`is that it was done ${how}`, () => {
+      assert.deepEqual(factsSaid({ ...UNSAID, comesBack: 'every day', lastDone }, EVERYTHING, TODAY), facts);
+    });
+  }
 
   it('never holds the length the rules assume while nobody has said one', () => {
-    assert.deepEqual(factsSaid(UNSAID, EVERYTHING), []);
+    assert.deepEqual(factsSaid(UNSAID, EVERYTHING, TODAY), []);
   });
 
   it('leaves out what the person has switched off, but always the due date they wrote', () => {
-    assert.deepEqual(factsSaid(RATED, { ...EVERYTHING, length: false, urgency: false }), ['Due 26 Dec']);
+    assert.deepEqual(factsSaid(RATED, { ...EVERYTHING, length: false, urgency: false }, TODAY), ['Due 26 Dec']);
   });
 
   const { length, urgency } = { length: { minutes: 30 }, urgency: { urgency: 5 } };

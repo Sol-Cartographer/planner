@@ -39,6 +39,29 @@ describe('how often a task comes back', () => {
   });
 });
 
+describe('something that was done already the same day', () => {
+  for (const { id, name } of LAYOUTS) {
+    it(`says so on its card in ${name}, when it is back past midnight`, async () => {
+      const { session, clock, text } = await openFocus([{ ...QUICK, comesBack: 'every day' }], id);
+      clock.advance(11.9 * 60 * 60);
+      session.start();
+      clock.advance(0.2 * 60 * 60);
+      await session.didIt();
+      await session.finish(null, '');
+      await session.beat();
+      await settle();
+      assert.match(text(), /Last done at 00:06 today/);
+    });
+  }
+
+  it('says so in the lists of Full, where it could be brought back today', async () => {
+    const { session, text } = await openFocus([PILLS]);
+    session.setMode('full');
+    await settle();
+    assert.match(text(), /Take the pillsLast done at 08:14 today/);
+  });
+});
+
 describe('a finish', () => {
   for (const { id, name } of LAYOUTS) {
     it(`is taken back by the Undo beside its line in ${name}`, async () => {

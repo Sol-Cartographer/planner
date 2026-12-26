@@ -1,8 +1,8 @@
 import { spanText } from '../core/anchor.ts';
-import { daysBetween, shortDate, weekdayName } from '../core/dates.ts';
+import { clockTimeOf, dayOf, daysBetween, shortDate, weekdayName } from '../core/dates.ts';
 import { miniProgress } from '../core/minitasks.ts';
 import type { TidyOffer } from '../core/tidy.ts';
-import type { Block, Day, Task } from '../core/types.ts';
+import type { Block, Day, Moment, Task } from '../core/types.ts';
 import type { ClockLook, PartsLook } from '../settings.ts';
 import type { Timer } from './session.ts';
 
@@ -47,9 +47,20 @@ export function comesBackText(comesBack: string | null): string {
   return often.charAt(0).toUpperCase() + often.slice(1);
 }
 
-/** What has been said about a task: `About 30 min`, `Urgency 8`, `Due 26 Dec`, `Every week`. A length the rules only assume is not said. */
-export function factsSaid({ minutes, urgency, due, comesBack }: Task, parts: PartsLook): string[] {
+/** When a task was done last: `Last done at 08:14 today`, and of an earlier day only which it was. */
+export function lastDoneText(lastDone: Moment, today: Day): string {
+  if (lastDone < today) return `Last done on ${shortDate(dayOf(lastDone))}`;
+  const time = clockTimeOf(lastDone);
+  return time === '' ? 'Last done today' : `Last done at ${time} today`;
+}
+
+/**
+ * What has been said about a task: `About 30 min`, `Urgency 8`, `Due 26 Dec`, `Every week`. A length the rules only assume is
+ * not said. That it was done already the same day comes first, or somebody could take their pills twice.
+ */
+export function factsSaid({ minutes, urgency, due, comesBack, lastDone }: Task, parts: PartsLook, today: Day): string[] {
   return [
+    lastDone !== null && lastDone >= today ? lastDoneText(lastDone, today) : '',
     parts.length && minutes !== null ? `About ${spanText(minutes)}` : '',
     parts.urgency && urgency !== null ? `Urgency ${urgency}` : '',
     due !== null ? `Due ${shortDate(due)}` : '',

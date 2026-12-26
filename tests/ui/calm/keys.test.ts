@@ -18,7 +18,7 @@ import {
 } from '../../../src/ui/calm/keys.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY } from '../../helpers.ts';
-import { LATER, PACKING, QUICK, URGENT, openSession as open } from '../sessions.ts';
+import { LATER, PACKING, QUICK, URGENT, onWinScreen, openSession as open } from '../sessions.ts';
 import type { SessionOptions } from '../sessions.ts';
 
 /** The session alone, which is all these tests need. */
@@ -130,6 +130,13 @@ describe('the large key of a win', () => {
     const hintFor = async (task: Task) => finishAction(await openSession({ tasks: [task] }), null, '').hint;
     assert.equal(await hintFor({ ...QUICK, comesBack: 'every 3 days' }), 'Comes back on Friday');
     assert.equal(await hintFor(QUICK), '');
+  });
+
+  it('does not say “tomorrow” past midnight, when that day has begun already', async () => {
+    const { session, clock } = await onWinScreen({ tasks: [{ ...QUICK, comesBack: 'every day' }] });
+    assert.equal(finishAction(session, null, '').hint, 'Comes back tomorrow');
+    clock.advance(12.5 * 60 * 60);
+    assert.equal(finishAction(session, null, '').hint, '');
   });
 });
 

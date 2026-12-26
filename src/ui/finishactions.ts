@@ -1,6 +1,6 @@
 /** Finishing the card on screen, for good or until it comes back, and opening again what was finished today. */
 
-import { toMoment } from '../core/dates.ts';
+import { toDay, toMoment } from '../core/dates.ts';
 import { doneToday, finishTask, openAgain, undoChange, wasFinishedElsewhere } from '../core/finishing.ts';
 import type { DoneLine, Finish } from '../core/finishing.ts';
 import { isFinishedSince, isOpen } from '../core/rank.ts';
@@ -50,7 +50,7 @@ export abstract class FinishActions extends CardActions {
 
       const place = this.state.position;
       const wasOnScreen = this.card?.task.id === after.id;
-      this.advance(after.id, finishedLine(after, today));
+      this.advance(after.id, this.finishedLine(after));
       const freed = this.clearing.then(() => this.clearAway(after));
       this.clearing = freed;
       const finished: Finished = { before: answered(before), after, freed };
@@ -61,6 +61,11 @@ export abstract class FinishActions extends CardActions {
       }
       await freed;
     });
+  }
+
+  /** When a task is back, in words. Nothing once that day has begun by the clock, because past midnight it is back within the minute. */
+  whenBack(day: Day): string | null {
+    return day > toDay(this.host.now()) ? backWords(day, this.state.today) : null;
   }
 
   /** Finished some other way, with no timer and no win screen. It earns the same. */
@@ -120,6 +125,11 @@ export abstract class FinishActions extends CardActions {
     return true;
   }
 
+  private finishedLine({ done, reviewOn }: Task): string {
+    const back = done === null && reviewOn !== null ? this.whenBack(reviewOn) : null;
+    return back === null ? STATUS.finished : `Finished. Back ${back}.`;
+  }
+
   private logTakenBack({ title }: Task): void {
     this.log(`took back that “${title}” was finished`);
   }
@@ -130,8 +140,4 @@ export abstract class FinishActions extends CardActions {
     const left = run.filter((card, index) => index >= position || card.task.id !== id);
     this.set({ run: left, position: position - (run.length - left.length) });
   }
-}
-
-function finishedLine({ done, reviewOn }: Task, today: Day): string {
-  return done === null && reviewOn !== null ? `Finished. Back ${backWords(reviewOn, today)}.` : STATUS.finished;
 }

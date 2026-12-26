@@ -6,7 +6,7 @@ import { isAvailable } from '../../core/rank.ts';
 import { KEEP_GOING_MINUTES } from '../../core/timer.ts';
 import type { RunCard } from '../../core/types.ts';
 import type { LayoutId } from '../../settings.ts';
-import { backWords, minutesText } from '../format.ts';
+import { minutesText } from '../format.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 
 /**
@@ -141,10 +141,9 @@ export function keepAction(session: FocusSession, felt: number | null, pickUp: s
 /** "It is all finished", the other one. Of a task that comes back it says when that is. */
 export function finishAction(session: FocusSession, felt: number | null, pickUp: string): OfferedAction {
   const { card } = session;
-  const { today } = session.getState();
-  const next = card && nextTime(card.task, today);
-  const hint = next ? `Comes back ${backWords(next.reviewOn, today)}` : '';
-  return { label: 'It is all finished', hint, run: () => void session.finish(felt, pickUp) };
+  const next = card && nextTime(card.task, session.getState().today);
+  const back = next && session.whenBack(next.reviewOn);
+  return { label: 'It is all finished', hint: back ? `Comes back ${back}` : '', run: () => void session.finish(felt, pickUp) };
 }
 
 /** Whether the win screen offers "Keep going": only there, and only with a card to keep going on. */
