@@ -4,6 +4,7 @@ import { Filament } from '../scenes.tsx';
 import { Face, Footer } from './Face.tsx';
 import { PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
+import { CaughtOnTheWay } from './Win.tsx';
 
 /**
  * Lantern (Neon): one frosted slab floating over a dark void, with a round
@@ -44,6 +45,7 @@ export function Lantern({ model }: { model: CalmModel }) {
 
       <p class="focus-legend lantern__hint">{primary.hint}</p>
       {model.notYet && <OfferedKey action={model.notYet} />}
+      <CaughtOnTheWay session={session} />
       <SecondaryActions model={model} />
       <Footer model={model} />
     </div>

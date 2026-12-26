@@ -3,15 +3,18 @@
 .focus {
   /* --- The rest of the page: ruled sections ------------------------------- */
 
-  .folio__section {
+  .folio__section,
+  .folio .focus-caught {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    margin-top: 0;
     padding: 14px 0 22px;
     border-top: 1px solid var(--rule);
   }
 
-  .folio__lines {
+  .folio__lines,
+  .folio .focus-caught__what {
     font: 400 17px/1.35 var(--font-ui);
   }
 

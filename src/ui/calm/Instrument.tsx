@@ -3,6 +3,7 @@ import { CaptureInPlace, EnergyPicker, OfferedKey, SecondaryActions, StuckOption
 import { Face, Footer } from './Face.tsx';
 import { PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
+import { CaughtOnTheWay } from './Win.tsx';
 
 /**
  * Instrument (Fable): a desk instrument. A glass display holds the card, and
@@ -59,6 +60,7 @@ export function Instrument({ model }: { model: CalmModel }) {
         {/* The no answer shares the well with the yes, so the two are read as one pair. */}
         {model.notYet && <OfferedKey action={model.notYet} />}
       </div>
+      <CaughtOnTheWay session={session} />
 
       {/* A well with no key in it would be an empty socket, so it goes when the keys do. */}
       {model.smallKeys.length > 0 && (

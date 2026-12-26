@@ -166,6 +166,10 @@
     font: 400 13px/18px var(--font-ui);
   }
 
+  .brace .focus-caught {
+    margin-top: 24px;
+  }
+
   /*
    * The ways on from a win, in two columns: the two ways to leave, then "Keep going" under the
    * first of them with its hint in the cell beside it. Every key is the same size.

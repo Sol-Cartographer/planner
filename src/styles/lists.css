@@ -2,14 +2,16 @@
 
 .focus {
   /* What was finished today: when, what, and the way back at the far end. */
-  .focus-done__line {
+  .focus-done__line,
+  .focus-caught__line {
     display: flex;
     align-items: center;
     column-gap: 12px;
     min-height: 48px;
   }
 
-  .focus-done__line + .focus-done__line {
+  .focus-done__line + .focus-done__line,
+  .focus-caught__line + .focus-caught__line {
     border-top: 1px solid var(--rule);
   }
 
@@ -22,7 +24,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .focus-done__what {
+  .focus-done__what,
+  .focus-caught__what {
     flex: 1;
     min-width: 0;
     padding-block: 8px;
@@ -30,9 +33,19 @@
     overflow-wrap: anywhere;
   }
 
-  .focus-done__line > .focus-link {
+  .focus-done__line > .focus-link,
+  .focus-caught__line > .focus-link {
     flex: none;
     margin: 0 -6px 0 auto;
+  }
+
+  /* What was caught on the way to a win stands a little apart from the keys over it. */
+  .focus-caught {
+    margin-top: 10px;
+  }
+
+  .focus-caught__what > .focus-start-of {
+    --lines: 3;
   }
 
   /* Its word stands on the edge of the list above it. */

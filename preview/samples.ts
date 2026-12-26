@@ -35,6 +35,16 @@ const TAX_PAPERS = [
   'Upload it',
 ];
 
+/** What came to mind on the way. The third is a whole thought, as somebody types it. */
+export const CAUGHT = [
+  'Water the plants',
+  'Ask Sam about the spare key',
+  'The thing Mina said about the school trip, find out whether that was this Friday or the one after and what she needs for it',
+  'New bulbs',
+  'Is the car insured for Ines?',
+  'Look up that song',
+];
+
 export interface SampleOptions {
   /** `running`, `expired` or `old`; anything else is no timer. */
   timer: string | null;

@@ -6,7 +6,7 @@ import { AskedStep, LeftOff, SourceLink, TaskName, WaysPast } from './lines.tsx'
 import { emptyMessage } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { SillLight } from './SillLight.tsx';
-import { WinPanel } from './Win.tsx';
+import { CaughtOnTheWay, WinPanel } from './Win.tsx';
 
 /** The middle of the room: the card, the question about its timer, what a win earned, or a word about why there is no card. */
 export function SillCard({ model }: { model: CalmModel }) {
@@ -194,6 +194,7 @@ function Won({ model, card }: { model: CalmModel; card: RunCard }) {
         </>
       )}
       <Primary model={model} />
+      <CaughtOnTheWay session={model.session} />
     </section>
   );
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { LAYOUTS } from '../../src/ui/layouts.ts';
+import { slowAssistant } from './assistants.ts';
 import { drawFocus } from './drawn.ts';
 import { URGENT, openSession, settle } from './sessions.ts';
 import type { SessionOptions } from './sessions.ts';
@@ -16,6 +17,15 @@ async function whileRunning(options: SessionOptions = {}) {
   await settle();
   const { body } = screen.page();
   return { session, screen, body, text: () => body.textContent };
+}
+
+/** The same with two thoughts caught, on the win screen. */
+async function won(options?: SessionOptions) {
+  const opened = await whileRunning(options);
+  for (const thought of ['Buy stamps', 'Call mum']) await opened.session.capture(thought);
+  await opened.session.didIt();
+  await settle();
+  return opened;
 }
 
 describe('a thought caught while the timer runs', () => {
@@ -53,5 +63,57 @@ describe('a thought caught while the timer runs', () => {
     await session.keep(null, '');
     await settle();
     assert.match(text(), /Another.*Put away · see all/);
+  });
+});
+
+describe('what was caught on the way', () => {
+  for (const { id, name } of LAYOUTS) {
+    it(`stands in ${name} under all the keys of the win`, async () => {
+      const { text } = await won({ layout: id });
+      const [win, list = ''] = text().split('Caught on the way');
+      for (const key of [/finished/i, /More to do/, /Keep going/]) assert.match(win ?? '', key);
+      assert.match(list, /^Buy stampsLet goCall mumLet go/);
+    });
+  }
+
+  it('is not on the win screen at all when there is nothing', async () => {
+    const { session, text } = await whileRunning();
+    await session.didIt();
+    await settle();
+    assert.doesNotMatch(text(), /Caught/);
+  });
+
+  it('can be let go once it has been there for a second, and comes back with Undo', async ({ mock }) => {
+    const { screen, text } = await won();
+    await screen.press('Let go of “Buy stamps”');
+    assert.match(text(), /Buy stampsLet go/);
+    const soon = performance.now() + 1000;
+    mock.method(performance, 'now', () => soon);
+    await screen.press('Let go of “Buy stamps”');
+    assert.match(text(), /Caught on the wayCall mumLet go/);
+    await screen.press('Undo');
+    assert.match(text(), /Caught on the wayBuy stampsLet goCall mumLet go/);
+  });
+
+  it('waits that second as well when it comes up late, with the answer of an assistant', async ({ mock }) => {
+    const { assistant, answer } = slowAssistant();
+    const { session, screen, text } = await won({ assistant });
+    let now = performance.now() + 5000;
+    mock.method(performance, 'now', () => now);
+    await answer('Buy stamps');
+    await screen.press('Let go of “Buy stamps”');
+    assert.match(text(), /Buy stampsLet go/);
+    now += 1000;
+    await screen.press('Let go of “Buy stamps”');
+    assert.deepEqual(session.caughtOnTheWay, []);
+  });
+
+  it('loses one at a double tap, and not the next as well', async ({ mock }) => {
+    const { screen, text } = await won();
+    const soon = performance.now() + 1000;
+    mock.method(performance, 'now', () => soon);
+    await screen.tap('Let go of “Buy stamps”', 0);
+    await screen.tap('Let go of “Call mum”', 150);
+    assert.match(text(), /Caught on the wayCall mumLet go/);
   });
 });

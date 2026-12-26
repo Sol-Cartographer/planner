@@ -4,6 +4,7 @@ import { Crossing } from '../scenes.tsx';
 import { Face, Footer } from './Face.tsx';
 import { PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
+import { CaughtOnTheWay } from './Win.tsx';
 
 /**
  * Cove (Astra): a paper boat waits at a jetty with the island across the
@@ -31,6 +32,7 @@ export function Cove({ model }: { model: CalmModel }) {
             <span class="focus-legend">{primary.hint}</span>
           </button>
           {model.notYet && <OfferedKey action={model.notYet} />}
+          <CaughtOnTheWay session={session} />
         </div>
       </section>
 

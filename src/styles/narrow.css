@@ -22,6 +22,7 @@
     .day__start,
     .full__time-row,
     .focus-done__line,
+    .focus-caught__line,
     .focus-foot,
     .brace__status,
     .brace__line,
@@ -34,6 +35,7 @@
     .full__time + span,
     .folio__time + span,
     .focus-done__what,
+    .focus-caught__what,
     .brace__line > .brace__what,
     .brace__line > .brace__open {
       flex: 1 1 84px;

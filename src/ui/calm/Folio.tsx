@@ -10,6 +10,7 @@ import { IslandScene } from '../scenes.tsx';
 import { Brand, Face, Footer } from './Face.tsx';
 import { DayLink, PlannedNow } from './lines.tsx';
 import type { CalmModel } from './model.ts';
+import { CaughtOnTheWay } from './Win.tsx';
 
 /** How many tasks "From your notes" lists. It is a way back into the notes, not a second task list. */
 const NOTES_SHOWN = 5;
@@ -90,6 +91,7 @@ export function Folio({ model }: { model: CalmModel }) {
       </div>
 
       <div class="folio__sections">
+        <CaughtOnTheWay session={session} />
         {later.length > 0 && (
           <Section title="Later today">
             <ul class="folio__lines">

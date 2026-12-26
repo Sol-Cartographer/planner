@@ -1,8 +1,12 @@
+import { useRef } from 'preact/hooks';
+
 import { findMiniTask } from '../../core/minitasks.ts';
+import type { Task } from '../../core/types.ts';
 import { rewardText } from '../format.ts';
 import { FeelingScale, OfferedKey } from '../parts.tsx';
 import { Tick } from '../Tick.tsx';
-import type { SessionState } from '../session.ts';
+import type { FocusSession, SessionState } from '../session.ts';
+import { takesPress } from './keys.ts';
 import type { CalmModel } from './model.ts';
 import { ListLink } from './Step.tsx';
 
@@ -65,5 +69,39 @@ export function WorkedOn({ model }: { model: CalmModel }) {
       )}
       <ListLink model={model} />
     </div>
+  );
+}
+
+/** What was caught on the way, for whoever wants to be rid of a passing thought. Each design has it under all the keys of the win. */
+export function CaughtOnTheWay({ session }: { session: FocusSession }) {
+  const { caughtOnTheWay } = session;
+  if (caughtOnTheWay.length === 0) return null;
+  return (
+    <section class="focus-caught">
+      <h2 class="focus-legend">Caught on the way</h2>
+      <ul>
+        {caughtOnTheWay.map((task) => (
+          <Caught key={session.keyOf(task.id)} task={task} session={session} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Caught({ task, session }: { task: Task; session: FocusSession }) {
+  // It comes up with the win, or once the assistant has answered, and can come to lie under a finger that is on its way.
+  const since = useRef(performance.now()).current;
+  const letGo = () => {
+    if (takesPress({ since }, performance.now())) void session.letGo(task.id);
+  };
+  return (
+    <li class="focus-caught__line">
+      <span class="focus-caught__what">
+        <span class="focus-start-of">{task.title}</span>
+      </span>
+      <button type="button" class="focus-link" aria-label={`Let go of “${task.title}”`} onClick={letGo}>
+        Let go
+      </button>
+    </li>
   );
 }

@@ -16,6 +16,7 @@
  *   calendar        `none` when nothing is connected, `broken` when what is connected cannot be read
  *   keepgoing       how many minutes Keep going runs, as if that was set; without it, it grows
  *   start           how many minutes Start usually runs
+ *   caught          how many thoughts were caught on the way to a win, such as 2; the win is on screen
  *   timer           as if the planner was closed while a timer ran: `running`, `expired` half an hour
  *                   ago, or `old`, so long ago that the question only says "earlier"
  *   tidy=1          a vault from before the tidy, so that the tidy question is asked
@@ -39,7 +40,7 @@ import { PARTS } from '../src/ui/lookwords.ts';
 import { FocusSession } from '../src/ui/session.ts';
 import { pretendObsidian } from './around.ts';
 import { shiftTo } from './clock.ts';
-import { sampleCalendar, sampleSeed } from './samples.ts';
+import { CAUGHT, sampleCalendar, sampleSeed } from './samples.ts';
 
 /** As often as Obsidian does it. */
 const BEAT_MS = 30_000;
@@ -113,7 +114,14 @@ const draw = () => render(<App session={session} hardStop={DEFAULT_SETTINGS.hard
 draw();
 deviceIsDark.addEventListener('change', draw);
 setInterval(() => void session.beat(), BEAT_MS);
-void session.open().then(() => {
+void session.open().then(async () => {
+  if (query.has('caught')) {
+    // The card has to be drawn before it is won, or the win does not know what was on it.
+    await new Promise((drawn) => setTimeout(drawn, 100));
+    session.start();
+    for (const thought of CAUGHT.slice(0, Number(query.get('caught')))) await session.capture(thought);
+    await session.didIt();
+  }
   const mode = query.get('mode');
   if (mode === 'day' || mode === 'full') session.setMode(mode);
 });

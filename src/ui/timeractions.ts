@@ -17,6 +17,8 @@ const TICK_MS = 1000;
 export abstract class TimerActions extends SessionCore {
   /** The timer that runs or is asked about. Its saved copy is the ticket for the reward, which is paid only when it ends in a win. */
   private current: SavedTimer | null = null;
+  /** Names the stretch of work that was begun last, by its timer. The win screen is about it when that has ended. */
+  protected stretch = '';
   /** What the starts that were given up would have paid, by day and task. */
   private readonly owed = new Map<string, Reward>();
   /** Whether that copy could be written. It is waited for, so that the copy is never looked for too early. */
@@ -149,6 +151,7 @@ export abstract class TimerActions extends SessionCore {
   /** Picks up a timer kept by an earlier opening or another device. The clock decides the rest: running, just ended or long ended. */
   protected resume(saved: SavedTimer, task: Task): void {
     this.current = saved;
+    this.stretch = saved.session;
     this.set({
       run: runLedBy(this.state.run, task),
       position: 0,
@@ -192,6 +195,7 @@ export abstract class TimerActions extends SessionCore {
   private beginTimer(task: string, kind: TimerKind, seconds: number, reward: Reward | null): SavedTimer {
     const timer = newSavedTimer(task, kind, this.host.now(), seconds, reward, this.card?.step);
     this.current = timer;
+    this.stretch = timer.session;
     this.written = this.store.saveTimer(timer).then(() => true, () => false);
     // Whatever goes wrong with the ring outside the app, the timer here runs on.
     void this.written.then(() => this.host.timerStarted(seconds)).catch(() => undefined);

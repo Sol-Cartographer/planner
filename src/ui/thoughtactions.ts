@@ -3,6 +3,7 @@
 import { sortThoughts } from '../ai/assistant.ts';
 import { leaveWordsOut } from '../core/capture.ts';
 import { cleanWords } from '../core/minitasks.ts';
+import { isDoneOn } from '../core/rank.ts';
 import { timerStanding } from '../core/timer.ts';
 import type { RunCard, Task, TaskDraft } from '../core/types.ts';
 import type { Look } from '../settings.ts';
@@ -11,9 +12,19 @@ import { STATUS, closing } from './sessionstate.ts';
 import type { Host, SessionState } from './sessionstate.ts';
 import { SheetActions } from './sheetactions.ts';
 
+/** Where a thought came from. */
+interface Origin {
+  /** The note it was sent from. */
+  source: string | null;
+  /** The stretch of work it came in the middle of. */
+  stretch: string | null;
+}
+
 export abstract class ThoughtActions extends SheetActions {
-  /** The notes that thoughts in the tray were sent from, because the tray itself holds only their words. */
-  private readonly sources = new Map<string, string>();
+  /** Where the thoughts in the tray came from, because the tray itself holds only their words. */
+  private readonly origins = new Map<string, Origin>();
+  /** The stretch of work that each task was caught in the middle of, by `keyOf`. */
+  private readonly caught = new Map<number, string>();
   protected readonly unfollowDraft: () => void;
 
   constructor(store: Store, host: Host, look: Look) {
@@ -47,7 +58,15 @@ export abstract class ThoughtActions extends SheetActions {
       this.closeSheet();
       return true;
     }
-    return this.assisted ? this.putInTray(text, source) : this.makeTaskNow(text, source);
+    const origin = { source, stretch: this.interrupted };
+    return this.assisted ? this.putInTray(text, origin) : this.makeTaskNow(text, origin);
+  }
+
+  /** The tasks that were caught on the way to the win on screen and are still to do. Nothing on any other screen. */
+  get caughtOnTheWay(): Task[] {
+    const { phase, tasks, today } = this.state;
+    if (phase !== 'won') return [];
+    return tasks.filter((task) => this.caught.get(this.keyOf(task.id)) === this.stretch && !isDoneOn(task, today));
   }
 
   /** Turns one thought from the tray into a task as it stands. */
@@ -63,8 +82,10 @@ export abstract class ThoughtActions extends SheetActions {
   async readTray(): Promise<void> {
     const tray = await this.store.loadTray().catch(() => null);
     if (!tray) return;
-    const isMore = tray.some((thought) => !this.state.tray.includes(thought));
-    this.set({ tray, ...(isMore && this.leadingBack(this.interrupts)) });
+    const stretch = this.interrupted;
+    const added = tray.filter((thought) => !this.state.tray.includes(thought));
+    for (const thought of added) this.origins.set(thought, { source: null, stretch });
+    this.set({ tray, ...(added.length > 0 && this.leadingBack(stretch)) });
   }
 
   /** Turns the whole tray into tasks, one thought after the other, so that whatever goes wrong loses none and doubles one at most. */
@@ -80,47 +101,45 @@ export abstract class ThoughtActions extends SheetActions {
   }
 
   /**
-   * Whether a thought comes in the middle of a step now. The clock says so and not the screen, because a timer that nobody
-   * watched can be over long before that is seen.
+   * The stretch of work that a thought comes in the middle of now, or null. The clock says so and not the screen, because
+   * one that nobody watched can be over long before that is seen.
    */
-  private get interrupts(): boolean {
+  private get interrupted(): string | null {
     const { running } = this;
-    return running !== null && timerStanding(running, this.host.now()) === 'running';
+    return running && timerStanding(running, this.host.now()) === 'running' ? running.session : null;
   }
 
   /** Has the line over the step lead back to it, for a thought that came in the middle of it and is kept now. */
-  private leadingBack(interrupted: boolean): Partial<SessionState> {
-    return interrupted ? { thoughtsKept: this.state.thoughtsKept + 1 } : {};
+  private leadingBack(stretch: string | null): Partial<SessionState> {
+    return stretch === null ? {} : { thoughtsKept: this.state.thoughtsKept + 1 };
   }
 
-  private async makeTaskNow(title: string, source: string | null): Promise<boolean> {
+  private async makeTaskNow(title: string, { source, stretch }: Origin): Promise<boolean> {
     const asked = this.state;
-    const interrupted = this.interrupts;
     const created = await this.save(this.store.createTask({ title, source }, asked.today));
     if (!created) return false;
-    this.takeIn([created]);
+    this.takeInCaught([created], stretch);
     this.set({
       ...closing(asked, this.state),
       status: this.savedLine([created], asked.run.length === 0),
-      ...this.leadingBack(interrupted),
+      ...this.leadingBack(stretch),
     });
     return true;
   }
 
   /** In the tray a thought is safe, however long the assistant takes over it, so nobody has to wait for that. */
-  private async putInTray(text: string, source: string | null): Promise<boolean> {
+  private async putInTray(text: string, origin: Origin): Promise<boolean> {
     const asked = this.state;
-    const interrupted = this.interrupts;
     // There each line is a thought of its own.
     const thought = cleanWords(text);
     const isIn = await this.save(this.store.addToTray(thought).then(() => true));
     if (!isIn) return false;
-    if (source !== null) this.sources.set(thought, source);
+    this.origins.set(thought, origin);
     this.set({
       ...closing(asked, this.state),
       tray: [...this.state.tray, thought],
       status: STATUS.saved,
-      ...this.leadingBack(interrupted),
+      ...this.leadingBack(origin.stretch),
     });
     void this.sortTray();
     return true;
@@ -129,19 +148,24 @@ export abstract class ThoughtActions extends SheetActions {
   /** Takes a thought out of the tray, with a task made of each draft. False when that could not be saved. */
   private async takeFromTray(thought: string, drafts: readonly TaskDraft[]): Promise<boolean> {
     const { run, today } = this.state;
-    const source = this.sources.get(thought) ?? null;
+    const { source, stretch } = this.origins.get(thought) ?? { source: null, stretch: null };
     const created = await this.save(this.store.takeFromTray(thought, drafts.map((draft) => ({ ...draft, source })), today));
     if (!created) return false;
-    this.sources.delete(thought);
+    this.origins.delete(thought);
     const index = this.state.tray.indexOf(thought);
     this.set({ tray: this.state.tray.filter((_, place) => place !== index) });
     // It was dropped, or the person or another tab has dealt with it meanwhile.
     if (created.length === 0) return true;
-    this.takeIn(created);
+    this.takeInCaught(created, stretch);
     // Said of the last one that was caught, and only while nothing else was said.
     const { tray, status } = this.state;
     if (tray.length === 0 && status === STATUS.saved) this.set({ status: this.savedLine(created, run.length === 0) });
     return true;
+  }
+
+  private takeInCaught(created: readonly Task[], stretch: string | null): void {
+    this.takeIn(created);
+    if (stretch !== null) for (const { id } of created) this.caught.set(this.keyOf(id), stretch);
   }
 
   /**

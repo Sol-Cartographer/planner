@@ -9,7 +9,7 @@ import { AskedStep, Facts, LeftOff, SourceLink, TaskName, WaysPast } from './lin
 import { emptyMessage, isOnlyALook } from './model.ts';
 import type { CalmModel } from './model.ts';
 import { BACK_TO, ListLink, Step } from './Step.tsx';
-import { WorkedOn, winTitle } from './Win.tsx';
+import { CaughtOnTheWay, WorkedOn, winTitle } from './Win.tsx';
 
 /** Under "Just look for 2 minutes" the usual hint would only say the length a second time. */
 const ONLY_A_LOOK_HINT = 'Then you may stop';
@@ -123,6 +123,7 @@ export function BraceCard({ model }: { model: CalmModel }) {
       />
 
       {won && leavingOff && <LeaveOff model={model} />}
+      <CaughtOnTheWay session={session} />
 
       {/* The row keeps its height when the links give way to the reassurance, so nothing below moves when the clock starts. */}
       {open && (
