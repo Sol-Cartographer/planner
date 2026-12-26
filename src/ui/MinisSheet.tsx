@@ -7,6 +7,7 @@ import { OpenMini, placeOf } from './OpenMini.tsx';
 import type { OpenLine } from './OpenMini.tsx';
 import { BottomSheet } from './parts.tsx';
 import { keepUnsaved, takeUnsaved } from './saving.ts';
+import { scrollTo } from './scrolling.ts';
 import type { FocusSession } from './session.ts';
 import { Tick } from './Tick.tsx';
 
@@ -173,10 +174,4 @@ function List({ miniTasks, open, closed, onTick, onOpen, children }: ListProps) 
       ))}
     </ul>
   );
-}
-
-/** Brings a whole line into view inside the list. The browser's own way would move the pane around the sheet as well. */
-function scrollTo(list: HTMLElement, { offsetTop, offsetHeight }: HTMLElement): void {
-  const below = offsetTop + offsetHeight - list.clientHeight;
-  list.scrollTop = Math.min(offsetTop, Math.max(below, list.scrollTop));
 }

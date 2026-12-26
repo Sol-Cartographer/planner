@@ -18,6 +18,11 @@ export class TestElement extends EventTarget {
   readonly style = { setProperty: () => undefined };
   data: unknown = '';
   scrollTop = 0;
+  /** Nothing is laid out, so nothing has a height. */
+  readonly clientHeight = 0;
+  readonly offsetHeight = 0;
+  /** Whether a part that folds is unfolded. */
+  open = false;
   /** Where the caret stands in a field. */
   selectionEnd = 0;
   /** A test says it, because nothing is laid out. */
@@ -33,6 +38,7 @@ export class TestElement extends EventTarget {
   readonly onsubmit = null;
   readonly onfocus = null;
   readonly onblur = null;
+  readonly ontoggle = null;
   private readonly page: TestPage;
   private words = '';
 

@@ -60,9 +60,9 @@
     margin-left: -6px;
   }
 
-  /* What gets the keyboard is scrolled to between the sheet's head and the foot, and not to behind one of them. */
+  /* What is scrolled to keeps clear of the foot, as it does of the sheet's head. */
   .focus-sheet__panel:has(.focus-edit__foot) {
-    scroll-padding-block: 88px;
+    scroll-padding-bottom: 88px;
   }
 
   /*

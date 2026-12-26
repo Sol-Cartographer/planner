@@ -21,7 +21,7 @@ registerHooks({
 });
 
 // Preact makes its elements with the page of the main window, wherever they go.
-Object.assign(globalThis, { document: new TestPage(), HTMLElement: TestElement, ResizeObserver });
+Object.assign(globalThis, { document: new TestPage(), HTMLElement: TestElement, ResizeObserver, getComputedStyle: () => ({}) });
 // What waits for the next frame would wait for ever here.
 options.requestAnimationFrame = queueMicrotask;
 
