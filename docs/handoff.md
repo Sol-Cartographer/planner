@@ -55,7 +55,8 @@ again; on every device, because a copy before 0.6.0 can write over mini tasks.
 - An open task filed in a folder inside `tasks/` is hidden while the archive holds a finished one of the same name.
 - An older version on another device finishes a task that comes back for good.
 - If only the island's note cannot be written, a finished task is already marked done while the screen says the
-  notes are as they were. Pressing again completes it, without the reward.
+  notes are as they were. Pressing again completes it, without the reward. If only the plan cannot be written when a
+  finish is taken back, the time that was set aside stays free.
 - When another device chooses another Focus folder while a timer runs here, "I did it" pays nothing and says that
   the note is gone.
 - An appointment that is half typed is lost when Focus goes. Everything else that is typed is kept or saved.

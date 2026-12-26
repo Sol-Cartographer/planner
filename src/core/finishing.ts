@@ -60,11 +60,13 @@ export function undoChange(task: Task, before: Task, after: Task): Task {
 }
 
 /**
- * A task that was finished today, open again and here. A date that moved on goes back a step, or the next finish would
- * pass one over. The very same task when it was opened again elsewhere.
+ * A task that was finished today, open again and here. When its finish is `known`, all is as it was before that. A note alone
+ * does not say how that was: then a date that moved on goes back a step, or the next finish would pass one over. The very
+ * same task when it was opened again elsewhere.
  */
-export function openAgain(task: Task, today: Day): Task {
+export function openAgain(task: Task, today: Day, known?: { before: Task; after: Task }): Task {
   if (!isFinishedSince(task, today)) return task;
+  if (known) return undoChange(task, known.before, known.after);
   return { ...task, done: null, lastDone: null, reviewOn: null, due: isOpen(task) ? dateBefore(task) : task.due };
 }
 

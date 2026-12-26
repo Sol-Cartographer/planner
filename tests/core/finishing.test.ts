@@ -120,6 +120,11 @@ describe('openAgain', () => {
     assert.deepEqual(openAgain(finishTask(task, FINISH), TODAY), { ...task, reviewOn: null });
   });
 
+  it('has all as it was before its finish when that is known', () => {
+    const after = finishTask(PLANTS, FINISH);
+    assert.deepEqual(openAgain(after, TODAY, { before: PLANTS, after }), PLANTS);
+  });
+
   it('gives one that comes back its date from before, so that the next finish passes none over', () => {
     const finished = finishTask(PLANTS, FINISH);
     const open = openAgain(finished, TODAY);

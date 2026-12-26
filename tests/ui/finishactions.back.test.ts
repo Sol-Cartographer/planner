@@ -170,6 +170,54 @@ describe('what was finished today', () => {
     assert.equal(logged(store).at(-1), 'took back that “Quick” was finished');
   });
 
+  /** Half its list is ticked, it was left off in the hall, it was done a week ago, and there is time set aside for it. */
+  const ROUND = { ...PLANTS, lastDone: '2026-12-08T10:00:00' };
+
+  it('has all of it back that Undo would give back: its ticks, its line, when it was done before and its time', async () => {
+    const blocks = [block('plants', '14:00')];
+    const { session, store } = await openSession({ tasks: [ROUND, URGENT], blocks });
+    session.showCard('plants');
+    await session.alreadyDone();
+    session.moveOn();
+    await session.openAgain('plants');
+    assert.deepEqual(await noteOf(store, 'plants'), ROUND);
+    assert.deepEqual(await store.loadBlocks(TODAY, TOMORROW), blocks);
+  });
+
+  it('is as after the first time when it was finished twice, and as before both when that is opened again, too', async () => {
+    const { session, store, clock } = await openSession({ tasks: [ROUND] });
+    await session.alreadyDone();
+    const once = await noteOf(store, 'plants');
+    clock.advance(60);
+    await session.bringToday(once);
+    await session.alreadyDone();
+    await session.openAgain('plants');
+    assert.deepEqual(await noteOf(store, 'plants'), { ...once, reviewOn: null });
+    await session.openAgain('plants');
+    assert.deepEqual(await noteOf(store, 'plants'), ROUND);
+  });
+
+  it('goes by the note alone when it was finished on another device since', async () => {
+    const { session, store } = await openSession({ tasks: [ROUND] });
+    await session.alreadyDone();
+    await session.takeBack();
+    await writeInNote(store, 'plants', { lastDone: `${TODAY}T15:00:00`, reviewOn: '2026-12-22', pickUp: '' });
+    await session.noteChanged('plants');
+    await session.openAgain('plants');
+    const { lastDone, reviewOn, pickUp } = await noteOf(store, 'plants');
+    assert.deepEqual([lastDone, reviewOn, pickUp], [null, null, '']);
+  });
+
+  it('goes by the note alone once a new day has begun', async () => {
+    const { session, store, clock } = await openSession({ tasks: [ROUND] });
+    clock.advance(12.5 * 60 * 60);
+    await session.alreadyDone();
+    await session.beat();
+    await session.openAgain('plants');
+    const { lastDone, miniTasks } = await noteOf(store, 'plants');
+    assert.deepEqual([lastDone, miniTasks.map(({ done }) => done)], [null, [false, false, false]]);
+  });
+
   it('is opened again only once when that is pressed twice', async () => {
     const { session, store } = await openSession({ tasks: [QUICK] });
     await session.alreadyDone();

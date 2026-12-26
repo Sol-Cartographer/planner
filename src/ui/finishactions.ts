@@ -10,9 +10,19 @@ import { CardActions } from './cardactions.ts';
 import { backWords } from './format.ts';
 import { STATUS } from './sessionstate.ts';
 
+/** A finish that was made here, and what it takes to take it back. */
+interface Finished {
+  before: Task;
+  after: Task;
+  /** The blocks that were freed after it. */
+  freed: Promise<Block[]>;
+}
+
 export abstract class FinishActions extends CardActions {
   /** The finishes that were paid here, by day and task, because a note forgets one that is taken back. */
   private readonly paid = new Set<string>();
+  /** The finishes that were made here, because a note does not say how its task was before. */
+  private readonly finishes = new Map<string, Finished>();
   /** What is left to do after each finish, one after the other. It gives the blocks that were freed after the last. */
   private clearing: Promise<Block[]> = Promise.resolve([]);
 
@@ -41,14 +51,15 @@ export abstract class FinishActions extends CardActions {
       const place = this.state.position;
       const wasOnScreen = this.card?.task.id === after.id;
       this.advance(after.id, finishedLine(after, today));
-      const cleared = this.clearing.then(() => this.clearAway(after));
-      this.clearing = cleared;
+      const freed = this.clearing.then(() => this.clearAway(after));
+      this.clearing = freed;
+      const finished: Finished = { before: answered(before), after, freed };
+      if (isOurs) this.finishes.set(this.finishKey(after), finished);
       if (isOurs && wasOnScreen) {
-        const open = answered(before);
-        this.wayBack = { card: { ...card, task: open }, place, putBack: () => this.unfinish(open, after, cleared) };
+        this.wayBack = { card: { ...card, task: finished.before }, place, putBack: () => this.unfinish(finished) };
         this.set({ canUndo: true });
       }
-      await cleared;
+      await freed;
     });
   }
 
@@ -57,12 +68,12 @@ export abstract class FinishActions extends CardActions {
     return this.finish(null, '');
   }
 
-  /** Opens a task again that was finished today, and shows its card. */
+  /** Opens a task again that was finished today, and shows its card. All that this finish changed goes back, as by Undo. */
   async openAgain(id: string): Promise<void> {
     const { today } = this.state;
     // Its note may still be on its way to the archive.
     await this.clearing;
-    const changed = await this.changeTask(id, (task) => openAgain(task, today));
+    const changed = await this.changeTask(id, (task) => openAgain(task, today, this.finishes.get(this.finishKey(task))));
     if (!changed) return;
     const { before, after } = changed;
     // A second press finds it open already.
@@ -71,6 +82,13 @@ export abstract class FinishActions extends CardActions {
     this.joinRun(after);
     this.showCard(after.id);
     await this.store.moveTask(after.id, 'tasks');
+    const finish = this.finishes.get(this.finishKey(before));
+    if (finish) await this.day.giveBack(await finish.freed);
+  }
+
+  /** By day, because a finish is remembered for that long, and by moment, because a task can be finished twice on one. */
+  private finishKey({ id, lastDone }: Task): string {
+    return `${this.state.today} ${this.keyOf(id)} ${lastDone}`;
   }
 
   /** Pays for a finish, once a day for each task. False when that could not be saved. */
@@ -92,13 +110,13 @@ export abstract class FinishActions extends CardActions {
   }
 
   /** Takes a finish back, once all that belongs to it is done. */
-  private async unfinish(before: Task, after: Task, cleared: Promise<Block[]>): Promise<boolean> {
-    const freed = await cleared;
+  private async unfinish({ before, after, freed }: Finished): Promise<boolean> {
+    const blocks = await freed;
     const changed = await this.changeTask(after.id, (task) => undoChange(task, before, after));
     if (!changed) return false;
     this.logTakenBack(changed.after);
     await this.store.moveTask(changed.after.id, 'tasks');
-    await this.day.giveBack(freed);
+    await this.day.giveBack(blocks);
     return true;
   }
 

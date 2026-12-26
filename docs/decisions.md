@@ -37,6 +37,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   status or the run has changed, an Undo would undo something else.
 - **A finish can be taken back** (replaces "there is no Undo for finishing"): by Undo at once, and by "Open again"
   under "Done today" for the rest of the day. Whoever has no Obsidian had no way back at all from a press by mistake.
+  Both give back all that the finish changed. Once Focus was closed, "Open again" knows only what the note says.
   What was paid stays paid, and a task pays for being finished once a day, so that neither is a mill.
 - **"Done today" is for "Did I do that already?"** So it says the time and the title. A count or a praise would make a
   score of it.
