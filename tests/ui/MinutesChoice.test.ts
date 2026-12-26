@@ -47,7 +47,7 @@ describe('a number of minutes', () => {
     ['stays in the field', '7', ['7', null]],
     ['goes to the key there is for it', '15', ['', '15']],
     ['becomes the longest there is when it is longer', '600', ['480', null]],
-    ['becomes the shortest there is when it is none', '0', ['1', null]],
+    ['goes when it is none', '0', ['', null]],
   ];
   for (const [what, digits, left] of typed) {
     it(`${what}, but only once the field is left: ${digits}`, async () => {
@@ -65,7 +65,7 @@ describe('a number of minutes', () => {
     assert.deepEqual(shown(), ['15', '15']);
   });
 
-  for (const digits of ['7', '']) {
+  for (const digits of ['7', '', '0']) {
     it(`gives way to a key that is pressed, though an iPhone leaves the keyboard in the field: “${digits}”`, async () => {
       const { type, key, shown } = await openPencil(25);
       await type(digits);
@@ -75,12 +75,14 @@ describe('a number of minutes', () => {
     });
   }
 
-  it('is what nobody has said once the field is emptied', async () => {
-    const { type, inNote } = await openPencil(25);
-    await type('');
-    await pause();
-    assert.equal(await inNote(), null);
-  });
+  for (const [how, digits] of [['is emptied', ''], ['says 0', '0']] as const) {
+    it(`is what nobody has said once the field ${how}`, async () => {
+      const { type, inNote } = await openPencil(25);
+      await type(digits);
+      await pause();
+      assert.equal(await inNote(), null);
+    });
+  }
 });
 
 it('the field is empty for the next appointment, though the keyboard is still in it', async () => {

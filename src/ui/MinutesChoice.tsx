@@ -14,28 +14,34 @@ export function MinutesChoice({
 }: {
   options: readonly number[];
   chosen: number | null;
-  /** Brings a number into the range that is allowed here. */
+  /** Brings a number into the range that is allowed here. Null for one that is no length. */
   clean: (minutes: number) => number | null;
   onChoose: (minutes: number) => void;
-  /** Null once the field is emptied. */
+  /** Null once the field is emptied, or says 0. */
   onType: (minutes: number | null) => void;
 }) {
-  // It stands as it was typed until the field is left, or 15 would go to its key on the way to 150.
+  // It stands as it was typed until the field is left, or 15 would go to its key on the way to 150. An iPhone leaves the
+  // keyboard there when a key is pressed or a form is sent, so it also gives way to whatever is chosen since.
   const [typed, setTyped] = useState<string | null>(null);
-  // Something else can be chosen since: an iPhone leaves the keyboard in the field when a key is pressed or a form is sent.
-  const isAsTyped = typed === '' || (typed !== null && clean(Number(typed)) === chosen);
+  // An empty field reads as 0.
+  const lengthOf = (digits: string) => clean(Number(digits));
+  const isAsTyped = typed !== null && (lengthOf(typed) ?? chosen) === chosen;
   const other = chosen === null || options.includes(chosen) ? '' : String(chosen);
 
   const type = (field: HTMLInputElement) => {
     const digits = field.value.replace(/\D/g, '');
     if (field.value !== digits) field.value = digits;
     setTyped(digits);
-    onType(digits === '' ? null : clean(Number(digits)));
+    onType(lengthOf(digits));
+  };
+  const choose = (minutes: number) => {
+    setTyped(null);
+    onChoose(minutes);
   };
 
   return (
     <div class="focus-minutes">
-      <Choices options={options} chosen={chosen} name={lengthName} said={spanText} onChoose={onChoose} />
+      <Choices options={options} chosen={chosen} name={lengthName} said={spanText} onChoose={choose} />
       <label class="focus-input focus-minutes__other">
         <input
           type="text"

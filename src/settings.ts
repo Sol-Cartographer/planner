@@ -1,5 +1,6 @@
 import type { AiSettings } from './ai/provider.ts';
 import { FIRST_TIMER_MINUTES } from './core/run.ts';
+import { cleanTimer } from './core/tasks.ts';
 import { NO_TIDY_CONSENT } from './core/tidy.ts';
 import type { TidyConsent } from './core/tidy.ts';
 
@@ -135,6 +136,7 @@ export function withDefaults(saved: SavedSettings | null | undefined): Settings 
     ...saved,
     look: { ...DEFAULT_LOOK, ...look, clock: { ...DEFAULT_CLOCK, ...look.clock }, parts: { ...EVERY_PART, ...look.parts } },
     ai: { ...DEFAULT_SETTINGS.ai, ...saved?.ai },
+    startMinutes: cleanTimer(saved?.startMinutes) ?? DEFAULT_SETTINGS.startMinutes,
     tidy: { ...NO_TIDY_CONSENT, ...saved?.tidy },
   };
 }

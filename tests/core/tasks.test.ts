@@ -34,33 +34,26 @@ describe('cleanMinutes', () => {
     assert.equal(cleanMinutes(24.6), 25);
   });
 
-  it('keeps the length between one minute and eight hours', () => {
-    assert.equal(cleanMinutes(0), MIN_MINUTES);
-    assert.equal(cleanMinutes(-30), MIN_MINUTES);
-    assert.equal(cleanMinutes(1000), MAX_MINUTES);
+  it('takes any length from one minute on, and makes eight hours of a longer one', () => {
     assert.equal(cleanMinutes(MIN_MINUTES), 1);
     assert.equal(cleanMinutes(MAX_MINUTES), 480);
+    assert.equal(cleanMinutes(1000), MAX_MINUTES);
   });
 
-  it('is null for anything that is not a number, because then nobody has said', () => {
-    assert.equal(cleanMinutes(undefined), null);
-    assert.equal(cleanMinutes(null), null);
-    assert.equal(cleanMinutes(Number.NaN), null);
-    assert.equal(cleanMinutes(Number.POSITIVE_INFINITY), null);
-    assert.equal(cleanMinutes('30'), null);
+  it('is null for anything that is no length, because then nobody has said', () => {
+    for (const value of [undefined, null, Number.NaN, Number.POSITIVE_INFINITY, '30', 0, -30, 0.9]) assert.equal(cleanMinutes(value), null);
   });
 });
 
 describe('cleanTimer', () => {
-  it('keeps the timer between one minute and three hours', () => {
-    assert.equal(cleanTimer(0), MIN_MINUTES);
+  it('takes any length from one minute on, and makes three hours of a longer one', () => {
     assert.equal(cleanTimer(12.4), 12);
     assert.equal(cleanTimer(300), MAX_TIMER_MINUTES);
     assert.equal(cleanTimer(MAX_TIMER_MINUTES), 180);
   });
 
-  it('is null for anything that is not a number, because then it runs as long as usual', () => {
-    for (const value of [undefined, null, Number.NaN, '12']) assert.equal(cleanTimer(value), null);
+  it('is null for anything that is no length, because then it runs as long as usual', () => {
+    for (const value of [undefined, null, Number.NaN, '12', 0, -5]) assert.equal(cleanTimer(value), null);
   });
 });
 
@@ -149,7 +142,6 @@ describe('newTask', () => {
 
   it('rounds the estimate and keeps it in range', () => {
     assert.equal(newTask({ title: 'A', minutes: 24.6 }, 'A', TODAY).minutes, 25);
-    assert.equal(newTask({ title: 'A', minutes: 0 }, 'A', TODAY).minutes, MIN_MINUTES);
     assert.equal(newTask({ title: 'A', minutes: 9000 }, 'A', TODAY).minutes, MAX_MINUTES);
     assert.equal(newTask({ title: 'A', minutes: Number.NaN }, 'A', TODAY).minutes, null);
     assert.equal(newTask({ title: 'A', minutes: null }, 'A', TODAY).minutes, null);
@@ -314,7 +306,7 @@ describe('editTask', () => {
     ['how often it comes back', { comesBack: 'every week' }, { comesBack: 'every week' }],
     ['how long Start runs, brought into range', { timer: 300 }, { timer: MAX_TIMER_MINUTES }],
     ['that Start runs as long as usual', { timer: null }, { timer: null }],
-    ['a length, brought into range', { minutes: 0 }, { minutes: MIN_MINUTES }],
+    ['a length, brought into range', { minutes: 9000 }, { minutes: MAX_MINUTES }],
     ['no length', { minutes: null }, { minutes: null }],
     ['a rating', { urgency: 9 }, { urgency: 9 }],
     ['no rating', { urgency: null }, { urgency: null }],

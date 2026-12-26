@@ -44,16 +44,16 @@ function trimmedOrNull(text: string | null | undefined): string | null {
 }
 
 /**
- * A usable length: a whole number of minutes within the allowed range, or null when the value
- * is not a number, which means nobody has said.
+ * A usable length: a whole number of minutes, brought down to the longest there is, or null when the value is
+ * no length, such as a word or 0, which means nobody has said.
  */
-export function cleanMinutes(value: unknown): number | null {
-  return isFiniteNumber(value) ? roundWithin(value, MIN_MINUTES, MAX_MINUTES) : null;
+export function cleanMinutes(value: unknown, longest = MAX_MINUTES): number | null {
+  return isFiniteNumber(value) && value >= MIN_MINUTES ? roundWithin(value, MIN_MINUTES, longest) : null;
 }
 
 /** The same for how long Start runs. */
 export function cleanTimer(value: unknown): number | null {
-  return isFiniteNumber(value) ? roundWithin(value, MIN_MINUTES, MAX_TIMER_MINUTES) : null;
+  return cleanMinutes(value, MAX_TIMER_MINUTES);
 }
 
 /** The length the rules work with: the estimate, or the assumed length while there is none. */

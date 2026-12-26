@@ -58,6 +58,12 @@ describe('withDefaults', () => {
     assert.equal(withDefaults({ shortcut: 'Focus timer' }).shortcut, 'Focus timer');
   });
 
+  it('has Start run as usual when what was saved about that is no length', () => {
+    for (const startMinutes of [null, 0, 'ten']) {
+      assert.equal(withDefaults({ startMinutes } as Parameters<typeof withDefaults>[0]).startMinutes, 5, `for ${JSON.stringify(startMinutes)}`);
+    }
+  });
+
   it('treats a save from before the tidy as never asked', () => {
     assert.deepEqual(withDefaults({ folder: 'Planner', shortcut: 'Focus timer' }).tidy, NO_TIDY_CONSENT);
   });

@@ -133,7 +133,7 @@ describe('how long Start runs, on the settings page', () => {
   const typed: [string, string, number][] = [
     ['is taken as it is typed', '15', 15],
     ['is brought into range when it is too long', '200', 180],
-    ['is brought into range when it is none', '0', 1],
+    ['is five minutes again when it is none', '0', 5],
     ['is five minutes again once the field is empty', '', 5],
   ];
   for (const [what, text, minutes] of typed) {

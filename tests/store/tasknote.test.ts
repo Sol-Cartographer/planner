@@ -237,10 +237,17 @@ describe('noteToTask', () => {
   });
 
   it('brings a number saved as text back into range like any other', () => {
-    const task = noteToTask('A', { minutes: '0', urgency: '12', deferrals: '-1' }, '', TODAY);
-    assert.equal(task.minutes, 1);
+    const task = noteToTask('A', { minutes: '9000', urgency: '12', deferrals: '-1' }, '', TODAY);
+    assert.equal(task.minutes, 480);
     assert.equal(task.urgency, 10);
     assert.equal(task.deferrals, 0);
+  });
+
+  it('takes a length below one minute for nobody having said', () => {
+    for (const typed of [0, -5, '0']) {
+      const { minutes, timer } = noteToTask('A', { minutes: typed, timer: typed }, '', TODAY);
+      assert.deepEqual([minutes, timer], [null, null], `for ${JSON.stringify(typed)}`);
+    }
   });
 
   it('takes any other text for nobody having said', () => {

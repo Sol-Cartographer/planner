@@ -39,11 +39,13 @@ describe('the starts that are offered', () => {
   });
 });
 
-it('the length is the suggested one again once its field was left empty', async () => {
-  const { type, field } = await openPlan({ ...QUICK, minutes: 20 });
-  await type(OTHER_MINUTES, '');
-  assert.equal(field(OTHER_MINUTES).value, '');
-  field('focus-plan-time').focus();
-  await settle();
-  assert.equal(field(OTHER_MINUTES).value, '20');
-});
+for (const [how, digits] of [['empty', ''], ['with 0 in it', '0']] as const) {
+  it(`the length is the suggested one again once its field was left ${how}`, async () => {
+    const { type, field } = await openPlan({ ...QUICK, minutes: 20 });
+    await type(OTHER_MINUTES, digits);
+    assert.equal(field(OTHER_MINUTES).value, digits);
+    field('focus-plan-time').focus();
+    await settle();
+    assert.equal(field(OTHER_MINUTES).value, '20');
+  });
+}

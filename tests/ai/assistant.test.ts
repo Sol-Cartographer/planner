@@ -101,19 +101,17 @@ describe('toTaskDrafts', () => {
     assert.equal(draft?.waitingOn, null);
   });
 
-  it('brings minutes into the range of 1 to 480 and rounds them', () => {
+  it('rounds minutes and makes 480 of any more', () => {
     const minutesFor = (minutes: unknown): number | null | undefined =>
       toTaskDrafts([{ title: 'Pay rent', minutes }])[0]?.minutes;
 
-    assert.equal(minutesFor(0), 1);
-    assert.equal(minutesFor(-30), 1);
     assert.equal(minutesFor(12.6), 13);
     assert.equal(minutesFor(480), 480);
     assert.equal(minutesFor(10_000), 480);
   });
 
-  it('leaves the length open when minutes is not a number', () => {
-    for (const minutes of ['30', null, Number.NaN, Number.POSITIVE_INFINITY, {}]) {
+  it('leaves the length open when minutes is none', () => {
+    for (const minutes of ['30', null, Number.NaN, Number.POSITIVE_INFINITY, {}, 0, -30]) {
       assert.equal(toTaskDrafts([{ title: 'Pay rent', minutes }])[0]?.minutes, null);
     }
   });
