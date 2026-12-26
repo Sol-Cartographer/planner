@@ -5,10 +5,12 @@ Keep it current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- **Released:** 0.1.0 to 0.6.0. The repo is public. What each holds is in `CHANGELOG.md`.
-- **Next:** an iPhone app over the same rules, screens and notes, for people without Obsidian. `src/app` has its
-  beginning. First its page, with a phone that is only pretended in the browser; then the Swift shell with
-  notifications, a widget and the phone's calendar.
+- **Released:** 0.1.0 to 0.7.0. The repo is public. What each holds is in `CHANGELOG.md`.
+- **Next:** "Keep going" at a length that grows with the person, and thoughts that are caught while the timer runs: straight
+  back to the step, and sorted once at the end.
+- **The iPhone app** over the same rules, screens and notes, for people without Obsidian: its page (`src/app`) and the phone's
+  side without the screen (`ios/kit`) are here and tested. The shell around them, with the widget and the timer on the Lock
+  Screen, is written but has never been built, because that needs Xcode.
 - What the owner reports from real use comes before anything else.
 
 ## What the owner ruled last
@@ -18,19 +20,21 @@ Keep it current and short; replace it, do not append to it.
   Obsidian can use on an iPhone, with pings and a widget; Obsidian stays the first home.
 - **24 Dec 2026, evening:** Focus follows Obsidian's design principles and gives the options Obsidian gives, and
   more. The code is written for a person to review (`AGENTS.md`).
+- **25 Dec 2026:** no new way to put things off, ever; nothing that was asked for is hidden in a first week; any length can
+  be typed, and how long Start runs can be set for all or for one task; the two things under "Next" above.
 - **Not decided, and only the owner can:** paying for Apple's developer membership, a web version at a
   public address, a licence for the repo (there is none).
 
 ## Checked, and how
 
-- **0.6.0 in real Obsidian on the Mac**, 1.14.4 and 1.16.2, in a second copy with a vault of its own: the update from
-  0.5.0, every command, the table, "Send this line to Focus", a connected calendar served from the same machine, the
-  same note changed in Focus and in the editor, moved notes and the links to them, the trash, a docked sidebar, a
-  window of its own, and quitting right after typing.
+- **0.7.0 in real Obsidian on the Mac**, 1.16.2, in a second copy with a vault of its own: the update from 0.6.0, the three
+  new properties in Obsidian's own panel and changed by hand there, Undo and "Open again" with the note open beside, a light
+  Obsidian with a dark Focus and the other way round, the settings, and quitting right after typing. 0.6.0 was tried the same
+  way in more depth: every command, the table, a connected calendar, moved notes and their links, a window of its own.
 - **In tests and in the browser preview:** notes of every awkward kind go through every change and are compared byte by
   byte; random sessions run over notes that are edited behind Focus's back; and all six designs were looked at from a
-  pane of 280 by 480 to a whole window, with nothing in them and with a lot.
-- **It was read from end to end by a second model** that had not seen the repo before, and what it found was fixed.
+  pane of 280 by 480 to a whole window, with nothing in them and with a lot. Every key was tapped twice, by mouse and finger.
+- **It was read by a second model** that had not seen the repo before, and what it found was fixed.
 
 ## Never run for real
 
@@ -54,6 +58,9 @@ again; on every device, because a copy before 0.6.0 can write over mini tasks.
   worked when it was not.
 - An open task filed in a folder inside `tasks/` is hidden while the archive holds a finished one of the same name.
 - An older version on another device finishes a task that comes back for good.
+- "Make a table of my tasks" lists a task that is away until it comes back, and does not say so.
+- In a docked pane Obsidian's status bar covers the lowest few pixels of the page and of a sheet.
+- Obsidian shows a name that is meant for a screen reader as a tip under the pointer: "15 min" over the key "15".
 - If only the island's note cannot be written, a finished task is already marked done while the screen says the
   notes are as they were. Pressing again completes it, without the reward. If only the plan cannot be written when a
   finish is taken back, the time that was set aside stays free.

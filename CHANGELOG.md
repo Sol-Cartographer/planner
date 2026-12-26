@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.7.0
+
+Update every device before you let a task come back: an older version finishes such a task for good.
+
+- **Things that come back.** The plants, the bins, the rent: a task can come back every day, week, month or year, or every so
+  many of them. Choose it with the pencil on its card, or type `comes-back: every 2 weeks` in its note. Finishing it puts it
+  away until the next time, with its mini tasks open again. Without a date that counts from the day you did it, and a date
+  moves on, also one on the 31st. However long you leave it, it is one card, and nothing says that it was missed.
+- **Done today.** What you finished today, and when, for when you wonder whether you took your pills already. Beside each
+  stands "Open again". A card that is back the same day says when it was done last.
+- **Undo for a finish.** The line that says "Finished." has an Undo now, as the one for "Not today" has.
+- **Any length.** Type any number of minutes, from one minute to eight hours, for a task, for time set aside and for an
+  appointment.
+- **Start runs as long as you say.** It begins with five minutes. Set another length for every task in the settings, or for
+  one with the pencil on its card.
+- **The field for a thought grows** with what you type, up to four lines, so that you still see how it began.
+- **The island goes on.** A finished one stays on the horizon, and the next begins.
+- **"It is all finished" is the large key** once every mini task is ticked.
+- **A double tap does what one tap does.** Its second half no longer presses what has come to lie under your finger
+  meanwhile: the next card, a sheet, or the screen behind one.
+- **A new card shows itself from its title**, and "Finished" with its Undo is in sight, however far down you had scrolled.
+  What you unfold in the pencil comes into sight, too.
+- **"Did you get to it?"** names the step you started on, and "Put away · see all" opens at what is put away.
+- A field stays readable while you type in it, whichever of Obsidian and Focus is the light one, and after a start of
+  Obsidian its status bar no longer covers Undo.
+- A due date can be typed in one go, also where dates begin with the year.
+- Look says what a design, a colour or a font is like, and no longer who drew it.
+- `tools/install.sh` puts the newest release into a vault. With `--build` it takes the folder it is in, as before.
+- An iPhone app over the same notes is begun, in `src/app` and `ios`. It cannot be installed yet.
+
 ## 0.6.0
 
 Update every device, and start Obsidian again on each, before you add mini tasks: an older version that is still

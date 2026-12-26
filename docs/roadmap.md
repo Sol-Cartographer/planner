@@ -2,17 +2,20 @@
 
 ## Next, in order
 
-1. **Try it for a week in the real vault**, on Mac and iPhone, and fix what that turns up. The log
+1. **Two things that help to stay on a task** (owner, 25 Dec 2026). "Keep going" begins at ten minutes and grows with the
+   person. A thought caught while the timer runs leads straight back to the step, and what was caught can be sorted once at
+   the end.
+2. **The iPhone app** in the simulator, and then on a phone.
+3. **Try it for a week in the real vault**, on Mac and iPhone, and fix what that turns up. The log
    has every opening, not only starts, so designs can be compared by the share of opens that reach
    Start within a minute.
-2. **Things other people add.** One Apple Shortcut, run on a schedule, that copies a shared
+4. **Things other people add.** One Apple Shortcut, run on a schedule, that copies a shared
    Reminders list into a file Focus reads on both devices (needs a rule against duplicates).
    Obsidian itself cannot reach Reminders.
-3. **Parked.** A place for things that are not for now, which does not count toward dread.
-4. **Real minutes.** After "Did you get to it?", an optional one-tap answer for how long it took,
+5. **Real minutes.** After "Did you get to it?", an optional one-tap answer for how long it took,
    kept to correct estimates, never shown as a score.
-5. **Live check of the assistant** with a real key, for each provider.
-6. **A server, only if still wanted** after the above: reminders with Obsidian closed and a
+6. **Live check of the assistant** with a real key, for each provider.
+7. **A server, only if still wanted** after the above: reminders with Obsidian closed and a
    friend's nudges. It would reuse `src/core` unchanged.
 
 ## From the original Claude-hosted planner, not carried over

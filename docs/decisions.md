@@ -66,6 +66,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   the timer runs; a faint key reads as a dead one.
 - **"Another" is not counted as avoidance.** Switching can mean no document, no privacy, no time.
   "Not today" is the explicit postponement and is what marks a task as dreaded (after two).
+- **No new way to put a card off, ever** (owner, 25 Dec 2026). Each one is another way not to begin. "Not today" is the only
+  one, so a place for things that are "not for now", or a key that says "In a week", is not built.
 - **"Not today" means tomorrow, and can be undone.** A longer, unexplained absence reads as a bug.
 - **A task can be let go**, not only finished: its note goes to the trash, with an undo, no reward and
   no comment. Before, the only way to be rid of a card was to call it done.
