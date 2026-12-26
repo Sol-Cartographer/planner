@@ -31,11 +31,14 @@ export function ThoughtField({
         value={draft}
         placeholder="Anything on your mind"
         autocomplete="off"
-        onInput={(event) => {
-          // Enter, and whatever else would begin a new line.
-          if (event.inputType === 'insertLineBreak') void session.catchDraft();
-          else session.setDraft(inOneLine(event.currentTarget));
+        onBeforeInput={(event) => {
+          // Enter, and whatever else would begin a new line. It is refused, or the browser would go on to scroll to the caret,
+          // which is at the end of the page once the field is gone.
+          if (event.inputType !== 'insertLineBreak') return;
+          event.preventDefault();
+          void session.catchDraft();
         }}
+        onInput={(event) => session.setDraft(inOneLine(event.currentTarget))}
       />
       {/* The same words once more, unseen. They give the field its height, because not every Safari can do that by itself. */}
       <div class="focus-input" aria-hidden="true">

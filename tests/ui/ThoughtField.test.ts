@@ -18,13 +18,17 @@ async function openField(where: typeof IN_CALM | typeof IN_FULL, halfTyped = '')
   return { session, field: () => field(where), titles: () => session.getState().tasks.map(({ title }) => title) };
 }
 
-/** What the browser does when `text` comes in: it stands before the caret, and then the page is told. */
-async function insert(field: TestElement, text: string, inputType: string): Promise<void> {
-  const caret = field.selectionEnd;
-  field.value = field.value.slice(0, caret) + text + field.value.slice(caret);
-  field.selectionEnd = caret + text.length;
-  field.dispatchEvent(Object.assign(new Event('input'), { inputType }));
+/** What the browser does when `text` is to come in. Unless the page refuses it, it stands before the caret, and the page is told. */
+async function insert(field: TestElement, text: string, inputType: string): Promise<{ isRefused: boolean }> {
+  const isRefused = !field.dispatchEvent(Object.assign(new Event('beforeinput', { cancelable: true }), { inputType }));
+  if (!isRefused) {
+    const caret = field.selectionEnd;
+    field.value = field.value.slice(0, caret) + text + field.value.slice(caret);
+    field.selectionEnd = caret + text.length;
+    field.dispatchEvent(Object.assign(new Event('input'), { inputType }));
+  }
   await settle();
+  return { isRefused };
 }
 
 describe('the field for a thought', () => {
@@ -40,6 +44,11 @@ describe('the field for a thought', () => {
       assert.equal(field().nextSibling?.textContent, 'Call the dentist about the tooth');
     });
   }
+
+  it('refuses the line break of Enter, or the browser would go on to scroll to a caret whose field is gone', async () => {
+    const { field } = await openField(IN_CALM, 'Call mum');
+    assert.deepEqual(await insert(field(), '\n', 'insertLineBreak'), { isRefused: true });
+  });
 
   it('begins no new line at Enter when there is nothing to catch', async () => {
     const { field } = await openField(IN_FULL);

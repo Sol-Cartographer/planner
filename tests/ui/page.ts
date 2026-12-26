@@ -28,6 +28,7 @@ export class TestElement extends EventTarget {
   children: TestElement[] = [];
   // Preact looks whether these are there, to know what an event is called.
   readonly onclick = null;
+  readonly onbeforeinput = null;
   readonly oninput = null;
   readonly onsubmit = null;
   readonly onfocus = null;
