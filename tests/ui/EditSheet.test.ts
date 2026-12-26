@@ -62,3 +62,12 @@ describe('how long Start runs, in the pencil', () => {
     });
   }
 });
+
+describe('the due date, in the pencil', () => {
+  it('has a year of four digits, so that a date can be typed in one go', async () => {
+    const { session } = await openSession({ tasks: [QUICK] });
+    const screen = await drawFocus(session);
+    await screen.press('Edit this card');
+    assert.equal(screen.field('focus-edit-due').getAttribute('max'), '9999-12-31');
+  });
+});

@@ -94,6 +94,8 @@ export function EditSheet({ task, session }: { task: Task; session: FocusSession
               id="focus-edit-due"
               class="focus-input"
               type="date"
+              // Without it a year takes six digits, and where a date begins with the year, 20270131 would be no date at all.
+              max="9999-12-31"
               value={edit.due}
               onInput={(event) => change({ due: event.currentTarget.value })}
             />
