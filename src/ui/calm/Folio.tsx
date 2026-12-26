@@ -1,5 +1,4 @@
 import type { ComponentChildren } from 'preact';
-import { useRef } from 'preact/hooks';
 
 import { isOpen } from '../../core/rank.ts';
 import type { Task } from '../../core/types.ts';
@@ -36,20 +35,13 @@ export function Folio({ model }: { model: CalmModel }) {
   const running = state.phase === 'running';
   // Jumping to another card drops a running timer or an unanswered win, so the later cards wait until this one is at rest.
   const atRest = state.phase === 'card';
-  const page = useRef<HTMLDivElement>(null);
   const firstLater = state.position + 1;
   const later = state.run.slice(firstLater);
   const clock = onTheClock(session);
   const fromNotes = session.isInObsidian ? state.tasks.filter(isOpenFromNote).slice(0, NOTES_SHOWN) : [];
 
-  // A later card is chosen from below the first spread, so the page goes back up to where it is now shown.
-  const showLater = (position: number) => {
-    session.show(position);
-    page.current?.scrollIntoView({ block: 'start' });
-  };
-
   return (
-    <div class="folio" ref={page}>
+    <div class="folio">
       <div class="folio__spread">
         <header class="folio__masthead">
           <Brand />
@@ -103,7 +95,7 @@ export function Folio({ model }: { model: CalmModel }) {
             <ul class="folio__lines">
               {later.map((card, offset) => (
                 <li>
-                  <Line class="folio__later" onPress={atRest ? () => showLater(firstLater + offset) : null}>
+                  <Line class="folio__later" onPress={atRest ? () => session.show(firstLater + offset) : null}>
                     <span>{card.task.title}</span>
                     <span class="focus-small">{card.step}</span>
                   </Line>

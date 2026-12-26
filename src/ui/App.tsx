@@ -24,7 +24,8 @@ import { LookSheet } from './LookSheet.tsx';
 import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import { PlanSheet } from './PlanSheet.tsx';
-import type { FocusSession, SessionState } from './session.ts';
+import { useMoving } from './scrolling.ts';
+import type { FocusSession } from './session.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 import { UndoLine } from './UndoLine.tsx';
 
@@ -50,7 +51,7 @@ export function App({ session, hardStop, page, children }: AppProps) {
   const { attributes, style } = appearance(state.look, session.surroundings);
   const focus = useRef<HTMLDivElement>(null);
   useKeptKeyboard(focus);
-  const scroller = useScrollerAtStartOf(state);
+  const scroller = useScrollerAtStartOf(model);
   const tidyOffer = session.tidyQuestion;
   const { subject } = session;
   // The same when the note is renamed, so that what is typed in its sheet stays there.
@@ -64,7 +65,7 @@ export function App({ session, hardStop, page, children }: AppProps) {
       data-mode={state.mode}
       style={style}
     >
-      <div class="focus__scroll" ref={scroller} tabIndex={-1}>
+      <div class="focus__scroll" {...scroller} tabIndex={-1}>
         {/* Inside the scroller and above the page, in every mode, so it moves with the page and covers nothing. */}
         {tidyOffer && <TidyQuestion offer={tidyOffer} onYes={() => void session.tidy()} onLater={() => void session.tidyLater()} />}
         {session.saysTidied && <TidiedLine />}
@@ -105,18 +106,25 @@ export function App({ session, hardStop, page, children }: AppProps) {
 }
 
 /**
- * A ref for the scroller that returns it to its top whenever the mode changes, or takes it to the list that
- * was asked for. All modes share the one scroller, and a new screen would open as far down as the last one
- * was left. It runs before the paint, so the new screen is never seen part-way down.
+ * For the scroller, which returns to its top whenever something else comes up, or goes to the list that was asked for.
+ * Everything shares the one scroller, and what comes up would begin as far down as the last thing was left. It runs
+ * before the paint, so nothing is ever seen part-way down.
  */
-function useScrollerAtStartOf({ mode, atPutAway }: SessionState) {
-  const scroller = useRef<HTMLDivElement>(null);
+function useScrollerAtStartOf({ session, card, state }: CalmModel) {
+  const { mode, phase, atPutAway } = state;
+  const ref = useRef<HTMLDivElement>(null);
+  const { move, onClickCapture } = useMoving();
+  // In Calm that is another card as well, or another side of the same one. A timer that runs on it changes no side.
+  const side = card && `${session.keyOf(card.task.id)} ${phase === 'running' ? 'card' : phase}`;
   useLayoutEffect(() => {
-    if (!scroller.current) return;
-    scroller.current.scrollTop = 0;
-    if (atPutAway) goToPutAway(scroller.current);
-  }, [mode]);
-  return scroller;
+    const scroller = ref.current;
+    if (!scroller) return;
+    move(scroller, () => {
+      scroller.scrollTop = 0;
+      if (atPutAway) goToPutAway(scroller);
+    });
+  }, [mode, mode === 'calm' && side]);
+  return { ref, onClickCapture };
 }
 
 function Calm({ model }: { model: CalmModel }) {

@@ -80,6 +80,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   "Not today" on a card that has just come up, or a double tap would take the next card along, and
   Start for as long as it would take the Undo of the last card away. The key that saves
   what was just typed does not wait, nor do commands and hotkeys.
+- **What comes up on the home screen is seen from its head**: another card, a win, a question, the end of the run. Whoever
+  had pressed a key further down missed the title, and "Finished" with its Undo. While the same card goes on, and on the Day
+  and in Full, the page never moves by itself. For a second after it has moved a tap on it does nothing, because it was
+  meant for what lay there before.
 - **Start runs five minutes unless the person says otherwise** (owner, 25 Dec 2026). Beginning is the hard part, and
   five minutes are short enough to agree to on a bad day. Whoever works better with another length sets it for every
   task or for one. "I'm stuck" never makes the timer longer, and what a start pays does not depend on its length, or a

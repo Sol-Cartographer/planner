@@ -43,7 +43,7 @@ export function keyMeaning(last: KeyMeaning | null, kind: KeyMeaning['kind'], no
  * Whether a press on a key counts. In the first second of a new meaning it was meant for what stood there
  * before: it is the second half of a double tap, or was on its way as the timer ran out.
  */
-export function takesPress({ since }: KeyMeaning, now: number): boolean {
+export function takesPress({ since }: Pick<KeyMeaning, 'since'>, now: number): boolean {
   return now - since >= SETTLING_MS;
 }
 
