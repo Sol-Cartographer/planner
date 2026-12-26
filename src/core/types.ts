@@ -158,6 +158,10 @@ export interface Progress {
   energyDay: Day | null;
   /** Whether the comeback reward for the current return has been paid. */
   comebackPaid: boolean;
+  /** How long "Keep going" has come to run, in minutes (`keepgoing.ts`). */
+  keepGoing: number;
+  /** How many times in a row it ran to its end, or, below zero, was given up. */
+  keepGoingInARow: number;
 }
 
 /** A reward paid for one action, with the reason shown to the user. */
@@ -182,4 +186,6 @@ export const DEFAULT_PROGRESS: Progress = {
   energy: 'normal',
   energyDay: null,
   comebackPaid: true,
+  keepGoing: 10,
+  keepGoingInARow: 0,
 };

@@ -8,6 +8,7 @@ import type { TaskEdit } from '../../src/core/tasks.ts';
 import { NO_TIDY_CONSENT } from '../../src/core/tidy.ts';
 import type { TidyConsent } from '../../src/core/tidy.ts';
 import type { SavedTimer } from '../../src/core/timer.ts';
+import { DEFAULT_PROGRESS } from '../../src/core/types.ts';
 import type { Outside, Progress, Task } from '../../src/core/types.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import type { LayoutId, Look } from '../../src/settings.ts';
@@ -27,8 +28,10 @@ export const minutesBeforeNoon = (minutes: number) => new Date(NOON.getTime() - 
 
 /** How long Start runs, unless a test says otherwise. */
 export const START_SECONDS = USUAL_START_MINUTES * 60;
+/** The same for "Keep going", as long as it has not grown. */
+export const KEEP_GOING_SECONDS = DEFAULT_PROGRESS.keepGoing * 60;
 
-export const OPENED_TODAY: Progress = { timber: 0, stone: 0, lastOpened: TODAY, energy: 'normal', energyDay: TODAY, comebackPaid: true };
+export const OPENED_TODAY: Progress = { ...DEFAULT_PROGRESS, lastOpened: TODAY, energyDay: TODAY };
 export const STRONG_DAY: Progress = { ...OPENED_TODAY, energy: 'strong' };
 /** The island of someone who was away for five days. */
 export const BEEN_AWAY: Progress = { ...OPENED_TODAY, lastOpened: '2026-12-10', energyDay: '2026-12-10' };

@@ -7,8 +7,9 @@ import { MINUTES_PER_DAY, timeOf } from '../src/core/dayplan.ts';
 import { rewardForKeepingGoing, rewardForStart } from '../src/core/rewards.ts';
 import { USUAL_START_MINUTES } from '../src/core/run.ts';
 import { newTask } from '../src/core/tasks.ts';
-import { KEEP_GOING_SECONDS, newSavedTimer } from '../src/core/timer.ts';
+import { newSavedTimer } from '../src/core/timer.ts';
 import type { SavedTimer } from '../src/core/timer.ts';
+import { DEFAULT_PROGRESS } from '../src/core/types.ts';
 import type { Appointment, Block, Day, Outside, Task, TaskDraft } from '../src/core/types.ts';
 import type { MemorySeed } from '../src/store/memory.ts';
 
@@ -52,7 +53,7 @@ export function sampleSeed(now: Date, { timer, untidy }: SampleOptions): MemoryS
     tray: ['Renew the gym, or cancel it?', 'Idea: do invoices every Friday'],
     appointments: sampleAppointments(today),
     blocks: sampleBlocks(now),
-    progress: { timber: 9, stone: 3, lastOpened: addDays(today, -1), energy: 'normal', energyDay: today, comebackPaid: true },
+    progress: { ...DEFAULT_PROGRESS, timber: 9, stone: 3, lastOpened: addDays(today, -1), energyDay: today },
   };
 }
 
@@ -173,7 +174,7 @@ function sampleTimer(which: string | null, now: Date): SavedTimer | null {
   const firstStart = rewardForStart(newTask({ title: LANDLORD }, LANDLORD, today), today);
   switch (which) {
     case 'running':
-      return newSavedTimer(LANDLORD, 'keep-going', minutesAgo(10), KEEP_GOING_SECONDS, rewardForKeepingGoing(), LANDLORD_STEP);
+      return newSavedTimer(LANDLORD, 'keep-going', minutesAgo(4), DEFAULT_PROGRESS.keepGoing * 60, rewardForKeepingGoing(), LANDLORD_STEP);
     case 'expired':
       return newSavedTimer(LANDLORD, 'start', minutesAgo(32), USUAL_START_MINUTES * 60, firstStart, LANDLORD_STEP);
     case 'old':

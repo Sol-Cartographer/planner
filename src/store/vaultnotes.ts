@@ -1,10 +1,11 @@
 import { parseDay } from '../core/dates.ts';
 import { minuteOfDay } from '../core/alerts.ts';
 import { MINUTES_PER_DAY, endMinute, timeOf } from '../core/dayplan.ts';
+import { cleanMinutes } from '../core/tasks.ts';
 import type { SavedTimer, TimerKind } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Day, Energy, Progress, Reward } from '../core/types.ts';
-import { readCount, readDay, readText } from './fieldvalues.ts';
+import { readCount, readDay, readNumber, readText } from './fieldvalues.ts';
 import type { Fields } from './frontmatter.ts';
 
 /**
@@ -122,6 +123,8 @@ export function progressToFrontmatter(progress: Progress): Fields {
     energy: progress.energy,
     'energy-day': progress.energyDay,
     'comeback-paid': progress.comebackPaid,
+    'keep-going': progress.keepGoing,
+    'keep-going-in-a-row': progress.keepGoingInARow,
   };
 }
 
@@ -135,6 +138,8 @@ export function frontmatterToProgress(fields: Fields): Progress {
     energy,
     energyDay: readDay(fields['energy-day']),
     comebackPaid: fields['comeback-paid'] !== false,
+    keepGoing: cleanMinutes(readNumber(fields['keep-going'])) ?? DEFAULT_PROGRESS.keepGoing,
+    keepGoingInARow: readNumber(fields['keep-going-in-a-row']) ?? DEFAULT_PROGRESS.keepGoingInARow,
   };
 }
 

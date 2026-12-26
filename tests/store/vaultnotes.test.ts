@@ -154,6 +154,8 @@ describe('the island note', () => {
     energy: 'strong',
     energyDay: TODAY,
     comebackPaid: false,
+    keepGoing: 14,
+    keepGoingInARow: -1,
   };
 
   it('survives a round trip', () => {
@@ -170,8 +172,12 @@ describe('the island note', () => {
   });
 
   it('repairs hand-edited values instead of failing', () => {
-    const repaired = frontmatterToProgress({ timber: -4, stone: 'lots', energy: 'heroic', 'last-opened': 'yesterday' });
-    assert.deepEqual(repaired, DEFAULT_PROGRESS);
+    const typed = { timber: -4, stone: 'lots', energy: 'heroic', 'last-opened': 'yesterday', 'keep-going': 0, 'keep-going-in-a-row': 'two' };
+    assert.deepEqual(frontmatterToProgress(typed), DEFAULT_PROGRESS);
+  });
+
+  it('takes a length that was typed by hand', () => {
+    for (const typed of [20, '20', 19.6]) assert.equal(frontmatterToProgress({ 'keep-going': typed }).keepGoing, 20);
   });
 });
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
+import { newSavedTimer } from '../../src/core/timer.ts';
 import type { SavedTimer } from '../../src/core/timer.ts';
 import type { MiniTask } from '../../src/core/types.ts';
 import type { MemoryStore } from '../../src/store/memory.ts';
@@ -9,6 +9,7 @@ import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
   BEEN_AWAY,
+  KEEP_GOING_SECONDS,
   LATER,
   OPENED_TODAY,
   PACKING,
@@ -182,11 +183,11 @@ describe('“I did it”', () => {
 });
 
 describe('Keep going', () => {
-  it('starts a 25-minute timer on the same card and says which kind it is', async () => {
+  it('starts another timer on the same card and says which kind it is', async () => {
     const { session } = await onWinScreen();
     await session.keepGoing();
     assert.equal(session.getState().phase, 'running');
-    assert.deepEqual(session.getState().timer, { total: 25 * 60, left: 25 * 60, kind: 'keep-going' });
+    assert.deepEqual(session.getState().timer, { total: KEEP_GOING_SECONDS, left: KEEP_GOING_SECONDS, kind: 'keep-going' });
     assert.equal(session.card?.task.id, 'urgent');
   });
 

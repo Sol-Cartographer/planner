@@ -3,7 +3,6 @@
 import { nextTime } from '../../core/comingback.ts';
 import { isListDone } from '../../core/minitasks.ts';
 import { isAvailable } from '../../core/rank.ts';
-import { KEEP_GOING_MINUTES } from '../../core/timer.ts';
 import type { RunCard } from '../../core/types.ts';
 import type { LayoutId } from '../../settings.ts';
 import { minutesText } from '../format.ts';
@@ -130,8 +129,12 @@ export function smallKeys(state: SessionState, card: RunCard | null, canSwitch: 
   return keys;
 }
 
-/** The words of "Keep going". The hint names the length, so the key never promises an open-ended stretch. */
-export const KEEP_GOING = { label: 'Keep going', hint: `${KEEP_GOING_MINUTES} more minutes on this` } as const;
+/** "Keep going". The hint names the length, so the key never promises an open-ended stretch. */
+export function keepGoingAction(session: FocusSession, felt: number | null, pickUp: string): OfferedAction {
+  const minutes = session.keepGoingMinutes;
+  const hint = `${minutes} more ${minutes === 1 ? 'minute' : 'minutes'} on this`;
+  return { label: 'Keep going', hint, run: () => void session.keepGoing(felt, pickUp) };
+}
 
 /** "More to do", one of the two ways to leave a win. One of them is the large key, and the other stands on the win screen. */
 export function keepAction(session: FocusSession, felt: number | null, pickUp: string): OfferedAction {

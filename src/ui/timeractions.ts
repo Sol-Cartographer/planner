@@ -1,10 +1,11 @@
 /** The timer on the card, from Start to the win screen, and "Did you get to it?" when nobody watched it end. */
 
 import { timeIsUp } from '../core/alerts.ts';
+import { afterStretch, keepGoingMinutes } from '../core/keepgoing.ts';
 import { payWin, rewardForKeepingGoing, rewardForStart } from '../core/rewards.ts';
 import { runLedBy, startSeconds } from '../core/run.ts';
 import { startTask, withWinAnswers } from '../core/tasks.ts';
-import { KEEP_GOING_SECONDS, askedLine, newSavedTimer, secondsLeft, timerStanding } from '../core/timer.ts';
+import { askedLine, isStillToDo, newSavedTimer, secondsLeft, timerStanding } from '../core/timer.ts';
 import type { SavedTimer, TimerKind } from '../core/timer.ts';
 import type { Reward, RunCard, Task } from '../core/types.ts';
 import { SessionCore } from './sessioncore.ts';
@@ -39,6 +40,11 @@ export abstract class TimerActions extends SessionCore {
     return startSeconds(card, this.startMinutes);
   }
 
+  /** How long "Keep going" runs, in minutes. */
+  get keepGoingMinutes(): number {
+    return keepGoingMinutes(this.state.progress, this.startMinutes);
+  }
+
   /** Starts the card's timer, which runs whatever becomes of the note. */
   start(): void {
     const { card } = this;
@@ -71,7 +77,7 @@ export abstract class TimerActions extends SessionCore {
       const changed = await this.changeTask(id, (task) => startTask(answered(task), today));
       if (!changed) return;
       this.log(`kept going on “${changed.after.title}”`);
-      this.beginTimer(changed.after.id, 'keep-going', KEEP_GOING_SECONDS, rewardForKeepingGoing());
+      this.beginTimer(changed.after.id, 'keep-going', this.keepGoingMinutes * 60, rewardForKeepingGoing());
     });
   }
 
@@ -154,6 +160,18 @@ export abstract class TimerActions extends SessionCore {
     const { current } = this;
     const reward = await this.takeReward();
     if (reward && current?.kind === 'start') this.owed.set(`${this.state.today} ${current.task}`, reward);
+    if (reward && current?.kind === 'keep-going') this.countGivenUp(current);
+  }
+
+  /**
+   * Counts a stretch of "Keep going" as given up, unless its task is finished or gone by now. Nobody is told of that, not
+   * even when it cannot be saved.
+   */
+  private countGivenUp(stretch: SavedTimer): void {
+    const task = this.taskById(stretch.task);
+    if (!task || !isStillToDo(task, stretch)) return;
+    const counting = this.store.changeProgress((progress) => afterStretch(progress, 'givenUp', this.startMinutes));
+    void counting.then((progress) => this.set({ progress }), () => undefined);
   }
 
   protected stopTicking(): void {
@@ -199,12 +217,15 @@ export abstract class TimerActions extends SessionCore {
   private win(how: string): Promise<void> {
     return this.withCard(async ({ task: { id, title } }) => {
       this.stopTicking();
+      const { current } = this;
+      // "I did it" before zero says nothing about the length: the step was smaller than the time.
+      const isKeptUp = current?.kind === 'keep-going' && secondsLeft(current, this.host.now()) === 0;
       const forStart = await this.takeReward();
       let reward: Reward | null = null;
       const paid = await this.changeProgress((progress) => {
         const win = payWin(progress, forStart);
         reward = win.reward;
-        return win.progress;
+        return forStart && isKeptUp ? afterStretch(win.progress, 'ranOut', this.startMinutes) : win.progress;
       });
       this.log(`${how} · “${title}”`);
       if (this.card?.task.id !== id) return;
@@ -215,7 +236,7 @@ export abstract class TimerActions extends SessionCore {
 
   /**
    * Takes the reward of the timer in progress, once: its ticket goes as it is taken, so no other view
-   * or device can take it again. With the ticket already gone, nothing is owed here.
+   * or device can take it again. With the ticket already gone, nothing is owed here, and nothing counts.
    */
   private async takeReward(): Promise<Reward | null> {
     const { current } = this;

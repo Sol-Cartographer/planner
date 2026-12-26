@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { rewardForKeepingGoing, rewardForStart } from '../../src/core/rewards.ts';
-import { KEEP_GOING_SECONDS, newSavedTimer } from '../../src/core/timer.ts';
+import { newSavedTimer } from '../../src/core/timer.ts';
 import type { Task } from '../../src/core/types.ts';
 import { MemoryStore } from '../../src/store/memory.ts';
 import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import {
+  KEEP_GOING_SECONDS,
   LATER,
   NOON,
   OPENED_TODAY,
@@ -100,10 +101,10 @@ describe('the saved timer', () => {
   }
 
   it('resumes on opening with the time that is really left, on its own card', async () => {
-    const timer = newSavedTimer('urgent', 'keep-going', minutesBeforeNoon(10), KEEP_GOING_SECONDS, rewardForKeepingGoing());
+    const timer = newSavedTimer('urgent', 'keep-going', minutesBeforeNoon(4), KEEP_GOING_SECONDS, rewardForKeepingGoing());
     const { session, notices } = await openSession({ tasks: [URGENT, QUICK], timer });
     assert.equal(session.getState().phase, 'running');
-    assert.deepEqual(session.getState().timer, { total: KEEP_GOING_SECONDS, left: 15 * 60, kind: 'keep-going' });
+    assert.deepEqual(session.getState().timer, { total: KEEP_GOING_SECONDS, left: 6 * 60, kind: 'keep-going' });
     assert.deepEqual(runIds(session), ['urgent', 'quick']);
     assert.deepEqual(notices, []);
   });
@@ -319,7 +320,7 @@ describe('“Did you get to it?”', () => {
     await session.keepGoing();
     clock.advance(KEEP_GOING_SECONDS + 20 * 60);
     session.tick();
-    assert.deepEqual(session.getState().asked, { kind: 'keep-going', step: 'Open the file.', line: 'You started this 45 minutes ago.' });
+    assert.deepEqual(session.getState().asked, { kind: 'keep-going', step: 'Open the file.', line: 'You started this 30 minutes ago.' });
     await session.gotToIt();
     assert.equal(session.getState().reward?.reason, 'For keeping going');
   });

@@ -7,15 +7,12 @@
  * Everything here is pure; the moment "now" is always passed in.
  */
 
-import { toDay } from './dates.ts';
-import type { Reward } from './types.ts';
+import { toDay, toMoment } from './dates.ts';
+import { isFinishedSince, isOpen } from './rank.ts';
+import type { Reward, Task } from './types.ts';
 
 /** What began the timer: the Start key on a waiting card, or "Keep going" on the win screen. */
 export type TimerKind = 'start' | 'keep-going';
-
-/** How long "Keep going" runs: one ordinary stretch of work on a card that is already moving. */
-export const KEEP_GOING_MINUTES = 25;
-export const KEEP_GOING_SECONDS = KEEP_GOING_MINUTES * 60;
 
 /**
  * How long after its end a timer still counts as having been seen to zero. Found later than this,
@@ -66,6 +63,11 @@ export function newSavedTimer(
     seconds,
     reward,
   };
+}
+
+/** Whether the task of this timer is still to be done: it is open, and was not finished for this time since the timer began. */
+export function isStillToDo(task: Task, { startedAt }: SavedTimer): boolean {
+  return isOpen(task) && !isFinishedSince(task, toMoment(new Date(startedAt)));
 }
 
 /** Whole seconds until the timer ends, counted up so the last second is shown as 1; never below zero. */

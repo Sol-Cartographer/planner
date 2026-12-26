@@ -1,11 +1,12 @@
 import { sameBlocks } from '../core/blocks.ts';
-import { addDays, minuteAt, toDay, toMoment } from '../core/dates.ts';
+import { addDays, minuteAt, toDay } from '../core/dates.ts';
 import { CALENDAR_DAYS } from '../core/dayplan.ts';
 import { currentBlock } from '../core/dayrows.ts';
-import { isAvailable, isFinishedSince, isOpen } from '../core/rank.ts';
+import { isAvailable } from '../core/rank.ts';
 import { openDay } from '../core/rewards.ts';
 import { buildRun, runLedBy, withoutCard } from '../core/run.ts';
 import { sameTask } from '../core/tasks.ts';
+import { isStillToDo } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Block, Day, Progress, Task } from '../core/types.ts';
 import type { Look } from '../settings.ts';
@@ -60,9 +61,7 @@ export class FocusSession extends TidyActions {
     if (this.isBusy) return;
 
     const minute = minuteAt(now);
-    const isOnTimer = (task: Task) =>
-      task.id === savedTimer?.task && isOpen(task) && !isFinishedSince(task, toMoment(new Date(savedTimer.startedAt)));
-    const timed = tasks.find(isOnTimer);
+    const timed = tasks.find((task) => task.id === savedTimer?.task && isStillToDo(task, savedTimer));
     const block = timed || !this.state.look.parts.day ? null : currentBlock(blocks, tasks, today, minute);
     const planned = tasks.find((task) => task.id === block?.taskId);
     const run = buildRun(tasks, progress.energy, today);

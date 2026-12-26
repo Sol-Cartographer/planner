@@ -16,7 +16,7 @@ import { useAfterTyping } from '../saving.ts';
 import type { FocusSession, SessionState } from '../session.ts';
 import { useEscapeToCloseSheet, useFocusBackFromSheet, useLeavingWithPage, useSettled, useWorkedMini } from './hooks.ts';
 import type { MiniOnCard } from './hooks.ts';
-import { KEEP_GOING, askedView, finishAction, keepAction, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
+import { askedView, finishAction, keepAction, keepGoingAction, offersKeepGoing, offersNotYet, primaryAction, smallKeys } from './keys.ts';
 import type { AskedView, OfferedAction, PrimaryAction, SmallKey } from './keys.ts';
 
 /**
@@ -136,7 +136,7 @@ export function useCalm(session: FocusSession, hardStop: string, page: Document)
     timerKind: state.timer?.kind ?? state.asked?.kind ?? null,
     asked,
     notYet: asked && offersNotYet(state, card) ? whenSettled(asked.no) : null,
-    keepGoing: offersKeepGoing(state, card) ? whenSettled({ ...KEEP_GOING, run: () => void session.keepGoing(felt, pickUp) }) : null,
+    keepGoing: offersKeepGoing(state, card) ? whenSettled(keepGoingAction(session, felt, pickUp)) : null,
     position: card ? `Card ${state.position + 1} of ${state.run.length}` : '',
     runSize: runSizeText(RUN_SIZE[state.progress.energy]),
     hasPutAway: awayFromRun(state).length > 0,

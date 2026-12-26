@@ -115,10 +115,18 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   when they are done with it.
 - **A running timer is written to the vault at Start**, with its real start and end times, so a
   reopened Obsidian, or the other device, knows how much time has really passed.
-- **"Keep going" on the win screen is another timer on the same card** (25 minutes, however long Start runs). It is
-  counted as a start and pays what a start pays, each time it ends in a win; the once-a-day rule
-  for Start does not apply to it, or it would never pay. It ends, is abandoned and is asked about
-  exactly as a Start is.
+- **"Keep going" on the win screen is another timer on the same card.** It is counted as a start and pays what a start
+  pays, each time it ends in a win and whatever its length; the once-a-day rule for Start does not apply to it, or it
+  would never pay. It ends, is abandoned and is asked about exactly as a Start is.
+- **How long "Keep going" runs grows with the person** (owner, 25 Dec 2026; replaces 25 minutes for everybody). For
+  somebody who loses the thread after eight minutes, 25 are a promise they break. So it begins at ten. Three in a row that
+  ran to their end make it two minutes longer, and two in a row that were given up two shorter: whoever is asked for more
+  than they can hold is soon asked for less, and has to do nothing about it. The numbers are a judgement, not a finding.
+  "I did it" before the time is up counts neither way, because the step was smaller than the time, nor does a task that is
+  finished or let go meanwhile. It is never shorter than Start usually runs, and never longer than an hour, not even where
+  Start is, because Focus suggests no more in one go.
+- **Nothing is ever said about that length**, not when it grows and not when it shrinks. A record would make a score of it,
+  and a smaller number a verdict. The number on the key is all there is.
 - **The clock is three switches, all on by default: minutes, seconds, and the progress line.**
   The owner wants to see seconds; someone who does not can turn them off (owner, 15 Dec 2026;
   replaces the single "Quiet clock" switch).

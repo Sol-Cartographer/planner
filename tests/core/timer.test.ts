@@ -3,8 +3,6 @@ import { describe, it } from 'node:test';
 
 import {
   ASKED_ELAPSED_LIMIT_MINUTES,
-  KEEP_GOING_MINUTES,
-  KEEP_GOING_SECONDS,
   STALE_TIMER_MS,
   askedLine,
   newSavedTimer,
@@ -35,16 +33,9 @@ describe('newSavedTimer', () => {
   it('gives every timer a session id of its own', () => {
     const later = newSavedTimer('landlord', 'start', after(1), FIVE_MINUTES, null);
     const otherTask = newSavedTimer('invoice', 'start', NOON, FIVE_MINUTES, null);
-    const otherKind = newSavedTimer('landlord', 'keep-going', NOON, KEEP_GOING_SECONDS, null);
+    const otherKind = newSavedTimer('landlord', 'keep-going', NOON, FIVE_MINUTES, null);
     const ids = new Set([timer.session, later.session, otherTask.session, otherKind.session]);
     assert.equal(ids.size, 4);
-  });
-});
-
-describe('Keep going', () => {
-  it('is twenty-five minutes', () => {
-    assert.equal(KEEP_GOING_MINUTES, 25);
-    assert.equal(KEEP_GOING_SECONDS, 1500);
   });
 });
 

@@ -73,6 +73,11 @@ Two properties of a task are about finishing it, and an older note has neither. 
 back, in words such as `every 2 weeks` (`src/core/comingback.ts`), and in `Task` it is always worded the same. `last-done`
 says when it was finished last, in local time, and is written at every finish.
 
+Two properties of `island.md` are about how long "Keep going" runs (`src/core/keepgoing.ts`), and an older note has neither.
+`keep-going` is how long it has come to run, in minutes. `keep-going-in-a-row` is how many in a row ran to their end or, below
+zero, were given up. One counts only with the ticket for its reward, which is the saved timer: so once, on whichever device it
+ends. What the key says is `session.keepGoingMinutes`, because how long Start runs counts as well.
+
 ## A connected calendar
 
 `src/calendar` turns the text at a private `.ics` address into appointments and all-day lines for a

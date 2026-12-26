@@ -38,7 +38,7 @@ export function rewardForStart(task: Task, today: Day): Reward | null {
 /**
  * The reward for a "Keep going" timer: what a start pays. The once-a-day rule of `rewardForStart`
  * is left out on purpose. Keep going always follows a start made today, so under that rule it would
- * never pay; and it cannot be farmed, because it is paid only when its 25 minutes end in a win.
+ * never pay; and it cannot be farmed, because it is paid only when it ends in a win.
  */
 export function rewardForKeepingGoing(): Reward {
   return { timber: START_TIMBER, stone: 0, reason: 'For keeping going' };

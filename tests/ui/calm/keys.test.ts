@@ -6,8 +6,8 @@ import type { MiniTask, Task } from '../../../src/core/types.ts';
 import type { LayoutId } from '../../../src/settings.ts';
 import {
   ASKED,
-  KEEP_GOING,
   finishAction,
+  keepGoingAction,
   keyMeaning,
   offersKeepGoing,
   offersNotYet,
@@ -18,7 +18,7 @@ import {
 } from '../../../src/ui/calm/keys.ts';
 import type { FocusSession } from '../../../src/ui/session.ts';
 import { TODAY } from '../../helpers.ts';
-import { LATER, PACKING, QUICK, URGENT, onWinScreen, openSession as open } from '../sessions.ts';
+import { LATER, OPENED_TODAY, PACKING, QUICK, URGENT, onWinScreen, openSession as open } from '../sessions.ts';
 import type { SessionOptions } from '../sessions.ts';
 
 /** The session alone, which is all these tests need. */
@@ -171,8 +171,12 @@ describe('Keep going', () => {
     assert.equal(offered(session), true);
   });
 
-  it('names its length, so the key never promises an open-ended stretch', () => {
-    assert.deepEqual(KEEP_GOING, { label: 'Keep going', hint: '25 more minutes on this' });
+  it('names its length, so the key never promises an open-ended stretch', async () => {
+    for (const [keepGoing, hint] of [[12, '12 more minutes on this'], [1, '1 more minute on this']] as const) {
+      const { session, plugin } = await open({ tasks: [URGENT], progress: { ...OPENED_TODAY, keepGoing } });
+      plugin.startMinutes = 1;
+      assert.equal(keepGoingAction(session, null, '').hint, hint);
+    }
   });
 });
 

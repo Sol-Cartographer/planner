@@ -48,6 +48,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 
 - **Calm:** one card at a time, with a Start key, "I'm stuck", "Another" and "Capture". Start runs for five
   minutes, unless you set another length: for every task in the settings, or for one with the pencil on its card.
+  "Keep going" then offers ten minutes more, and that grows with you.
   "Already done" and "Not today" (back tomorrow) leave a card without a timer, and both have an Undo.
 - **Mini tasks:** a task can hold a list of small ones. The card shows only the next, with a box to
   tick, and the whole list is one tap away.
@@ -105,7 +106,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 | `plan.md` | time set aside for tasks: `- 2026-12-24 14:00-14:45 [[Tax upload]]` |
 | `appointments.md` | `- 2026-12-15 09:30-10:15 Team call`, one per line; the end may be left out |
 | `tray.md` | thoughts that are not tasks yet, one bullet each: added from outside Focus, or waiting for the assistant |
-| `island.md` | timber, stone and today's energy |
+| `island.md` | timber, stone, today's energy, and how long "Keep going" runs |
 | `next.md` | what is next, in two lines, kept up to date for a Home Screen widget |
 | `timer.md` | the timer that is running, with its real start and end; removed when it ends |
 | `log/<month>.md` | what happened, a heading per day, in plain words with no links |

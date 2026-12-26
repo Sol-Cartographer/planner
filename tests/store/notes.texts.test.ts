@@ -27,7 +27,7 @@ describe('the notes besides tasks', () => {
     assert.equal(files.texts.get('tray.md'), '- milk\n');
     assert.equal(
       files.texts.get('island.md'),
-      '---\ntimber: 1\nstone: 0\nlast-opened:\nenergy: normal\nenergy-day:\ncomeback-paid: true\n---\n\nFocus keeps the island here. Timber comes from starting and finishing; stone from facing something you dreaded. Nothing is ever taken away.\n',
+      '---\ntimber: 1\nstone: 0\nlast-opened:\nenergy: normal\nenergy-day:\ncomeback-paid: true\nkeep-going: 10\nkeep-going-in-a-row: 0\n---\n\nFocus keeps the island here. Timber comes from starting and finishing; stone from facing something you dreaded. Nothing is ever taken away.\n',
     );
     assert.match(files.texts.get('timer.md')!, /^---\nsession: .+\ntask: Pay\nstep:\nkind: start\nstarted: 2026-12-15T12:00:00\.000Z\n[^]+\nreward-reason:\n---\n\nFocus keeps the running timer here/);
     assert.match(files.texts.get('plan.md')!, /^Focus keeps the time set aside for tasks here, .+\n\n- 2026-12-15 14:00-14:45 \[\[Tax upload\]\]\n$/);
@@ -73,7 +73,7 @@ describe('the notes besides tasks', () => {
   });
 
   it('have only the properties changed that say something else now', async () => {
-    const island = '---\n# mine\nstone:   2\ntimber: 6 # logs\nenergy: heroic\n---\nMy island.\n';
+    const island = '---\n# mine\nstone:   2\ntimber: 6 # logs\nenergy: heroic\nknown-later: 3\n---\nMy island.\n';
     const { files, store } = storeOver({ 'island.md': island });
     const now = await store.changeProgress((progress) => ({ ...progress, timber: progress.timber + 1 }));
     assert.deepEqual([now.timber, now.stone, now.energy], [7, 2, 'normal']);
