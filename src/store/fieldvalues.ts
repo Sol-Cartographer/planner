@@ -8,8 +8,8 @@ import type { Day, Moment } from '../core/types.ts';
 /** A number in digits and nothing else, which is all that makes text a number here. */
 const NUMBER_AS_TEXT = /^\s*-?\d+(?:\.\d+)?\s*$/;
 
-/** A day, and behind it the time: `2026-12-25T09:12:00`, `2026-12-25 9:12`. */
-const DAY_AND_TIME = /^([\d-]+)(?:[T ]+(\d{1,2}:\d{2})(:[0-5]\d)?)?/;
+/** A day, and behind it the time: `2026-12-25T09:12:00`, `2026-12-25 9:12`. A time that goes on with `am` or `pm` is not read. */
+const DAY_AND_TIME = /^([\d-]+)(?:[T ]+(\d{1,2}:\d{2})(:[0-5]\d)?(?![:\d]*\s*[ap]\.?m))?/i;
 
 export function readText(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
