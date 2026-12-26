@@ -80,25 +80,3 @@ describe('the page stays where it is', () => {
     });
   }
 });
-
-describe('a tap on the page after another card has come up', () => {
-  const taps: [string, { from: number; after: number; detail: number }, boolean][] = [
-    ['does nothing at first, because it was meant for what lay there before the page moved', { from: PART_WAY, after: 999, detail: 1 }, false],
-    ['counts after a second', { from: PART_WAY, after: 1000, detail: 1 }, true],
-    ['counts at once when the page was at its top before', { from: 0, after: 0, detail: 1 }, true],
-    ['counts at once when it is the keyboard that presses, which goes with its key', { from: PART_WAY, after: 0, detail: 0 }, true],
-  ];
-  for (const [what, { from, after, detail }, counts] of taps) {
-    it(what, async ({ mock }) => {
-      const opened = await openSession({ tasks: [PACKING, URGENT] });
-      const page = (await drawFocus(opened.session)).page().querySelector('.focus__scroll')!;
-      let now = 5000;
-      mock.method(performance, 'now', () => now);
-      page.scrollTop = from;
-      await finish(opened);
-      await settle();
-      now += after;
-      assert.equal(page.dispatchEvent(Object.assign(new Event('click', { cancelable: true }), { detail })), counts);
-    });
-  }
-});

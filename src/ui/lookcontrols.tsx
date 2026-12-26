@@ -3,22 +3,21 @@
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 
-import { scrollTo, useMoving } from './scrolling.ts';
+import { scrollTo } from './scrolling.ts';
 import type { ThemeTokens } from './themes.ts';
 
 /** A heading that folds away what is under it, with what is chosen there said beside it, so that a closed one still tells. */
 export function Section({ title, chosen, open = false, children }: { title: string; chosen: string; open?: boolean; children: ComponentChildren }) {
-  const { move, onClickCapture } = useMoving();
   // The browser tells of a part that is open from the start as if somebody had unfolded it.
   const isFromStart = useRef(open);
   const bringIntoSight = ({ currentTarget: part }: { currentTarget: HTMLDetailsElement }) => {
     const sheet = part.closest<HTMLElement>('.focus-sheet__panel');
-    if (sheet && part.open && !isFromStart.current) move(sheet, () => scrollTo(sheet, part));
+    if (sheet && part.open && !isFromStart.current) scrollTo(sheet, part);
     isFromStart.current = false;
   };
 
   return (
-    <details class="look__section" open={open} onToggle={bringIntoSight} onClickCapture={onClickCapture}>
+    <details class="look__section" open={open} onToggle={bringIntoSight}>
       <summary class="look__heading">
         <span class="look__title">{title}</span>
         <span class="focus-small">{chosen}</span>

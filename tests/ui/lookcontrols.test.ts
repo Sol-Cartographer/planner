@@ -26,15 +26,6 @@ describe('a part of a sheet that folds', () => {
     assert.equal(sheet.scrollTop, partOf('Buttons').offsetTop);
   });
 
-  it('holds back a second tap on its heading, which would land on what has come to lie there', async () => {
-    const { partOf, turn } = await openLook();
-    const tap = () => partOf('Buttons').dispatchEvent(Object.assign(new Event('click', { cancelable: true }), { detail: 1 }));
-    const counts = [tap()];
-    turn('Buttons', true);
-    counts.push(tap());
-    assert.deepEqual(counts, [true, false]);
-  });
-
   it('moves nothing when it is folded', async () => {
     const { sheet, turn } = await openLook();
     turn('Buttons', false);

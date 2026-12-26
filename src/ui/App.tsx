@@ -25,7 +25,6 @@ import { LookSheet } from './LookSheet.tsx';
 import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
 import { PlanSheet } from './PlanSheet.tsx';
-import { useMoving } from './scrolling.ts';
 import type { FocusSession } from './session.ts';
 import { TidiedLine, TidyQuestion } from './TidyQuestion.tsx';
 import { UndoLine } from './UndoLine.tsx';
@@ -67,7 +66,7 @@ export function App({ session, hardStop, page, children }: AppProps) {
       data-mode={state.mode}
       style={style}
     >
-      <div class="focus__scroll" {...scroller} tabIndex={-1}>
+      <div class="focus__scroll" ref={scroller} tabIndex={-1}>
         {/* Inside the scroller and above the page, in every mode, so it moves with the page and covers nothing. */}
         {tidyOffer && <TidyQuestion offer={tidyOffer} onYes={() => void session.tidy()} onLater={() => void session.tidyLater()} />}
         {session.saysTidied && <TidiedLine />}
@@ -108,25 +107,21 @@ export function App({ session, hardStop, page, children }: AppProps) {
 }
 
 /**
- * For the scroller, which returns to its top whenever something else comes up, or goes to the list that was asked for.
+ * A ref for the scroller, which returns to its top whenever something else comes up, or goes to the list that was asked for.
  * Everything shares the one scroller, and what comes up would begin as far down as the last thing was left. It runs
  * before the paint, so nothing is ever seen part-way down.
  */
 function useScrollerAtStartOf({ session, card, state }: CalmModel) {
   const { mode, phase, atPutAway } = state;
-  const ref = useRef<HTMLDivElement>(null);
-  const { move, onClickCapture } = useMoving();
+  const scroller = useRef<HTMLDivElement>(null);
   // In Calm that is another card as well, or another side of the same one. A timer that runs on it changes no side.
   const side = card && `${session.keyOf(card.task.id)} ${phase === 'running' ? 'card' : phase}`;
   useLayoutEffect(() => {
-    const scroller = ref.current;
-    if (!scroller) return;
-    move(scroller, () => {
-      scroller.scrollTop = 0;
-      if (atPutAway) goToPutAway(scroller);
-    });
+    if (!scroller.current) return;
+    scroller.current.scrollTop = 0;
+    if (atPutAway) goToPutAway(scroller.current);
   }, [mode, mode === 'calm' && side]);
-  return { ref, onClickCapture };
+  return scroller;
 }
 
 function Calm({ model }: { model: CalmModel }) {
