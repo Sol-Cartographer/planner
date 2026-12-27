@@ -38,5 +38,11 @@ private final class BackgroundTask {
   private var name = UIBackgroundTaskIdentifier.invalid
 
   init() { name = UIApplication.shared.beginBackgroundTask { self.end() } }
-  func end() { UIApplication.shared.endBackgroundTask(name) }
+
+  /// iOS calls this when the time is up, and the page may be done with saving after that. Only the first of the two counts.
+  func end() {
+    if name == .invalid { return }
+    UIApplication.shared.endBackgroundTask(name)
+    name = .invalid
+  }
 }
