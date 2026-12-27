@@ -43,8 +43,8 @@ struct TimerCard: View {
       VStack(spacing: 12) {
         HStack {
           VStack(alignment: .leading) {
-            Text(timer.title).font(.headline)
-            if !timer.step.isEmpty { Text(timer.step).font(.subheadline) }
+            Text(timer.title).font(.headline).privacySensitive()
+            if !timer.step.isEmpty { Text(timer.step).font(.subheadline).privacySensitive() }
           }
           .lineLimit(2)
           .frame(maxWidth: .infinity, alignment: .leading)
