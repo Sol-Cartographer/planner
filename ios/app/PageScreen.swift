@@ -34,8 +34,8 @@ final class PageScreen: UIViewController, Screen {
     }
   }
 
-  func showTimer(_ title: String, step: String, from start: Date, until end: Date) async {
-    await LockScreenTimer.show(TimerAttributes(title: title, step: step, time: start...end))
+  func showTimer(_ title: String, step: String, time: ClosedRange<Date>) async {
+    await LockScreenTimer.show(TimerAttributes(title: title, step: step, time: time))
   }
 
   func hideTimer() async { await LockScreenTimer.hide() }

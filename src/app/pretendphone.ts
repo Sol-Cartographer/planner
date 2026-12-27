@@ -184,7 +184,7 @@ export class PretendPhone implements Phone {
 
     'widget.set': ({ entries }) => void (this.widget = entries),
     'timer.show': (timer) => {
-      this.timer = timer;
+      this.timer = timer.startsAt <= timer.endsAt ? timer : null;
       this.waiting = this.waiting.filter(({ from }) => from !== 'timer');
       if (timer.ring) this.wait(timer.ring, 'timer', momentOf(new Date(timer.endsAt)));
     },

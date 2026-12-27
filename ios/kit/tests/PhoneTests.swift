@@ -103,6 +103,12 @@ struct PhoneTests {
     #expect(centre.titles == [])
   }
 
+  @Test func `a timer that ends before it starts rings as any other, and is not shown`() async throws {
+    _ = try await ask("timer.show", timer(ring).merging(["startsAt": "2099-01-05T09:00:00.000Z"]) { $1 })
+    #expect(centre.titles == ["Time is up"])
+    #expect(screen.done == ["no timer"])
+  }
+
   // The calendar and the rest
 
   @Test func `the calendar is read once the person allows it`() async throws {

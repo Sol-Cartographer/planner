@@ -11,8 +11,8 @@ public protocol Screen: AnyObject, Sendable {
   /// Answers once the share sheet has gone: whether the file went anywhere.
   func share(_ file: URL) async -> Bool
 
-  /// On the Lock Screen, in place of any timer there. From `end` on it says “Time is up” by itself: the app may be closed.
-  func showTimer(_ title: String, step: String, from start: Date, until end: Date) async
+  /// On the Lock Screen, in place of any timer there. Once `time` is over it says “Time is up” by itself: the app may be closed.
+  func showTimer(_ title: String, step: String, time: ClosedRange<Date>) async
   func hideTimer() async
 
   func feel(_ touch: Touch)

@@ -106,9 +106,10 @@ export interface PhoneCalls {
   'widget.set': (input: { entries: WidgetEntry[] }) => void;
   /**
    * Shows the timer on the Lock Screen and rings at the moment `endsAt`, in place of any timer before. It rings also when
-   * nothing can be shown there. `ring` holds the words; its own day and time do not count, and it is null while the phone may
-   * not ring. From `endsAt` on the Lock Screen says “Time is up” by itself, because the page may be closed. The page hides that
-   * as it opens. When nobody opens the app, iOS takes it away some hours later, twelve after the start at the latest.
+   * nothing can be shown there, as for a timer that ends before it starts. `ring` holds the words; its own day and time do not
+   * count, and it is null while the phone may not ring. From `endsAt` on the Lock Screen says “Time is up” by itself, because the
+   * page may be closed. The page hides that as it opens. When nobody opens the app, iOS takes it away some hours later, twelve
+   * after the start at the latest.
    */
   'timer.show': (input: { title: string; step: string; startsAt: string; endsAt: string; ring: Ping | null }) => void;
   /**

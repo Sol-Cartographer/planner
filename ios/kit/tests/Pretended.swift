@@ -73,8 +73,8 @@ final class PretendScreen: Screen {
     return sends
   }
 
-  func showTimer(_ title: String, step: String, from start: Date, until end: Date) async {
-    done.append("timer \(title), \(step), \(Int(end.timeIntervalSince(start))) s")
+  func showTimer(_ title: String, step: String, time: ClosedRange<Date>) async {
+    done.append("timer \(title), \(step), \(Int(time.upperBound.timeIntervalSince(time.lowerBound))) s")
   }
 
   func hideTimer() async { done.append("no timer") }

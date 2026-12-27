@@ -71,7 +71,9 @@ extension Phone {
       let start = try WallClock.moment(input.startsAt), end = try WallClock.moment(input.endsAt)
       // The ring comes first, because there has to be one also when nothing can be shown.
       try await pings.ring(input.ring, at: end, deadline)
-      await screen.showTimer(input.title, step: input.step, from: start, until: end)
+      // Its note may have been changed by hand or by a sync, and Swift ends the app at a range that ends before it starts.
+      guard start <= end else { return await screen.hideTimer() }
+      await screen.showTimer(input.title, step: input.step, time: start...end)
     }
     bridge.carryOut("timer.hide", Nothing.self) { [pings, screen] _, deadline in
       try await pings.takeBackRing(deadline)
