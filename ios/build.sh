@@ -9,8 +9,9 @@ xcodebuild -version >/dev/null 2>&1 || export DEVELOPER_DIR=/Applications/Xcode.
 
 node esbuild.config.mjs --app --out=build/ios/page
 
-# The icon, three times. The first goes by way of a format without an alpha channel, because the App Store takes none with one.
-# Behind the dark one iOS puts a ground of its own, and it gives the tinted one a colour by how light each part is.
+# The icon, three times. The first goes by way of a format without an alpha channel, because the App Store takes none with one:
+# `pbm` is black and white by name, but `sips` writes every colour into it. Behind the dark one iOS puts a ground of its own, and
+# it gives the tinted one a colour by how light each part is.
 drawn=build/ios/icon
 mkdir -p $drawn
 sips -s format pbm ios/app/icon.svg --out $drawn/light.pbm >/dev/null

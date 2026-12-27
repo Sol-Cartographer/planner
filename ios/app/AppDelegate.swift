@@ -14,6 +14,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
   func application(
     _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // A constant, because `add` may look it up on any thread, and a property of this object can be read on the main one only.
     let phone = phone
     UNUserNotificationCenter.current().delegate = phone.pingDelegate
     // `OpenCapture` asks for it by its type.
