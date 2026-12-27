@@ -205,6 +205,12 @@ struct PhoneTests {
     #expect(page.heard == [])
   }
 
+  @Test func `a page that asks for the keyboard is told that it may take it`() async throws {
+    #expect(try await ask("phone.keyboard") == "null")
+    await page.settle()
+    #expect(page.heard == ["keyboard"])
+  }
+
   @Test func `the page hears of an address that opened the app`() async {
     phone.wasOpened(by: URL(string: "focus://open?screen=capture")!)
     await page.settle()

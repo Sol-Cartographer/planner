@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { settingsFrom } from '../../src/app/appsettings.ts';
+import type { PhoneCall } from '../../src/app/phone.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { newNote } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -251,16 +252,31 @@ describe('an address that opened the app', () => {
     assert.equal(settingsFrom(phone.settings).draft, 'Call Sam');
   });
 
+  const phoneIsFull = (name: PhoneCall) => {
+    if (name === 'files.swap') throw new Error('The phone is full.');
+  };
+
   it('shows a thought that could not be saved where it can be saved again', async () => {
     const { phone, state } = await openApp();
-    phone.before = (name) => {
-      if (name === 'files.swap') throw new Error('The phone is full.');
-    };
+    phone.before = phoneIsFull;
     phone.tell({ name: 'opened', url: 'focus://open?screen=day&capture=Call%20Sam' });
     await settle();
     const { mode, sheet, draft } = state();
     assert.deepEqual({ mode, sheet, draft }, { mode: 'calm', sheet: 'capture', draft: 'Call Sam' });
   });
+
+  for (const [what, address, before] of [
+    ['asks for the field for a thought', 'focus://open?screen=capture', () => {}],
+    ['brings a thought that cannot be saved', 'focus://open?capture=Call%20Sam', phoneIsFull],
+  ] as const) {
+    it(`has the phone show its keyboard when it ${what}, because nobody has touched the field`, async () => {
+      const { phone } = await openApp();
+      phone.before = before;
+      phone.tell({ name: 'opened', url: address });
+      await settle();
+      assert.ok(phone.asked.includes('phone.keyboard'));
+    });
+  }
 
   it('leaves the way to another folder on the screen when the notes cannot be looked into', async () => {
     const { phone, news, state } = await makeApp();

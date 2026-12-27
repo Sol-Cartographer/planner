@@ -12,6 +12,9 @@ import { workOff } from './presses.ts';
 /** Whoever was away this long comes back to a planner opened afresh. */
 const LONG_AWAY_MS = 10 * 60 * 1000;
 
+/** All but `keyboard`, which cannot wait for its turn: `start.tsx` acts on it at once. */
+type NewsInTurn = Exclude<PhoneNews, { name: 'keyboard' }>;
+
 export class News {
   private readonly app: PhoneApp;
   private readonly isTyping: () => boolean;
@@ -40,7 +43,7 @@ export class News {
   }
 
   /** A thought that comes with the news has a turn of its own, right before. */
-  async hear(news: PhoneNews): Promise<void> {
+  async hear(news: NewsInTurn): Promise<void> {
     const saving = news.name === 'opened' ? this.saveThoughtIn(news.url) : true;
     await this.inTurn(async () => this.answer(news, await saving));
   }
@@ -53,7 +56,7 @@ export class News {
   }
 
   /** `isSaved` is false when a thought came with the news and could not be saved. */
-  private async answer(news: PhoneNews, isSaved: boolean): Promise<void> {
+  private async answer(news: NewsInTurn, isSaved: boolean): Promise<void> {
     const { app } = this;
     await this.keepUp({ mayReadMore: true });
     if (news.name === 'filesChanged') {
@@ -93,14 +96,17 @@ export class News {
 
   /** The widget shows the card, so an address that asks for nothing in particular leads there. */
   private follow(url: string, isSaved: boolean): void {
-    const { session } = this.app;
+    const { phone, session } = this.app;
     // While the notes cannot be looked into, the way to another folder stays on the screen.
     if (!session.getState().ready) return;
     const parameters = parametersOf(url);
     // A thought that could not be saved stands in the field by now.
     const toField = asksToCapture(parameters) || !isSaved;
     session.setMode(asksForDay(parameters) && !toField ? 'day' : 'calm');
-    if (toField) session.openSheet('capture');
+    if (!toField) return;
+    session.openSheet('capture');
+    // Its field is drawn by the time the phone answers.
+    void phone.ask('phone.keyboard');
   }
 
   /** Not while a note cannot be read, because a task or a block that is missing would pass for one that is gone. */

@@ -70,6 +70,7 @@ struct PhoneNews: Encodable, Equatable, Sendable {
 
   static let front = PhoneNews(name: "front")
   static let pressed = PhoneNews(name: "pressed")
+  static let keyboard = PhoneNews(name: "keyboard")
   static func opened(_ url: String) -> PhoneNews { PhoneNews(name: "opened", url: url) }
   static func filesChanged(_ paths: [String]) -> PhoneNews { PhoneNews(name: "filesChanged", paths: paths) }
 }

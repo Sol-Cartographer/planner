@@ -128,6 +128,11 @@ export interface PhoneCalls {
 
   /** A light tap, felt and not heard. */
   'phone.feel': (input: { what: 'tick' | 'win' }) => void;
+  /**
+   * For a field that nobody has touched, as after an address. WebKit shows the keyboard only for one that is focused in answer to
+   * a touch, or while a script of the shell runs. So the phone tells the page `keyboard`, and the telling is such a script.
+   */
+  'phone.keyboard': () => void;
   /** Opens the phone's own page of settings for the app. */
   'phone.openSettings': () => void;
   /** The colour behind the page, as `#RRGGBB`, and whether it is dark, so that the phone's clock can be read on it. */
@@ -137,8 +142,8 @@ export interface PhoneCalls {
 export type PhoneCall = keyof PhoneCalls;
 
 /**
- * What the phone tells of its own accord, by calling `window.focusFromPhone(news)`. Nothing is told before the page has
- * finished loading; what came earlier is told then, in the order it came.
+ * What the phone tells the page, by calling `window.focusFromPhone(news)`. Nothing is told before the page has finished
+ * loading; what came earlier is told then, in the order it came.
  */
 export type PhoneNews =
   /** An address opened the app: `focus://open`, alone or with `capture=` and a thought to save, `screen=day` or `screen=capture`. */
@@ -151,7 +156,9 @@ export type PhoneNews =
   /** Something else than the page changed these notes, brought them or took them away. What happens together is told together. */
   | { name: 'filesChanged'; paths: string[] }
   /** There is something new in `pings.pressed`. */
-  | { name: 'pressed' };
+  | { name: 'pressed' }
+  /** The answer to `phone.keyboard`. The page focuses its field before it waits for anything, or no keyboard comes. */
+  | { name: 'keyboard' };
 
 export interface Phone {
   ask<Name extends PhoneCall>(name: Name, ...input: Parameters<PhoneCalls[Name]>): Promise<ReturnType<PhoneCalls[Name]>>;

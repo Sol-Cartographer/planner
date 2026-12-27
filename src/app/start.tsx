@@ -33,8 +33,12 @@ export async function start(phone: Phone, element: HTMLElement, now = () => new 
 
   const news = new News(app, isTyping);
   const opened = news.begin();
-  phone.listen((piece) => void news.hear(piece));
-  for (const piece of early) void news.hear(piece);
+  const hear = (piece: PhoneNews): void => {
+    if (piece.name === 'keyboard') takeKeyboard();
+    else void news.hear(piece);
+  };
+  phone.listen(hear);
+  early.forEach(hear);
   setInterval(() => void news.beat(), BEAT_MS);
   await opened;
 }
@@ -42,6 +46,13 @@ export async function start(phone: Phone, element: HTMLElement, now = () => new 
 /** Whether the keyboard is in a field that something is written in. */
 function isTyping(): boolean {
   return document.activeElement?.matches('[type="text"], [type="date"], [type="time"], textarea') ?? false;
+}
+
+/** Focuses the field for a thought anew. By the rules of the web `focus` alone does nothing for one that has the caret already. */
+function takeKeyboard(): void {
+  const field = document.querySelector<HTMLElement>('#focus-capture-input');
+  field?.blur();
+  field?.focus();
 }
 
 function Page({ app }: { app: PhoneApp }) {

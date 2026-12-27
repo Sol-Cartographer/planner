@@ -204,6 +204,7 @@ export class PretendPhone implements Phone {
     'copy.pick': () => this.copyToPick,
 
     'phone.feel': ({ what }) => void this.felt.push(what),
+    'phone.keyboard': () => this.tell({ name: 'keyboard' }),
     'phone.openSettings': () => undefined,
     'phone.dress': (dress) => void (this.dressed = dress),
   };

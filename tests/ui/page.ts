@@ -153,12 +153,21 @@ export class TestElement extends EventTarget {
     this.selectionEnd = end;
   }
 
+  /** As in a browser, nothing happens when it has the keyboard already. */
   focus(): void {
     const page = this.ownerDocument;
     const before = page.activeElement;
+    if (before === this) return;
     page.activeElement = this;
-    if (before !== this) before.dispatchEvent(new Event('blur'));
+    before.dispatchEvent(new Event('blur'));
     this.dispatchEvent(new Event('focus'));
+  }
+
+  blur(): void {
+    const page = this.ownerDocument;
+    if (page.activeElement !== this) return;
+    page.activeElement = page.body;
+    this.dispatchEvent(new Event('blur'));
   }
 
   contains(other: TestElement | null): boolean {

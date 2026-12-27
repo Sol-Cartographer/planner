@@ -126,6 +126,10 @@ extension Phone {
       try deadline.commit()
       await screen.feel(input.what)
     }
+    bridge.carryOut("phone.keyboard", Nothing.self) { [teller] _, deadline in
+      try deadline.commit()
+      await teller.tell(.keyboard)
+    }
     bridge.carryOut("phone.openSettings", Nothing.self) { [screen] _, deadline in
       try deadline.commit()
       await screen.openSettings()

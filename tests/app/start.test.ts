@@ -132,6 +132,26 @@ it('“Keep going” runs as long as is typed in the settings, until it is left 
   assert.equal(settingsFrom(phone.settings).keepGoingMinutes, null);
 });
 
+describe('the field for a thought', () => {
+  it('gets the phone’s keyboard while the phone still speaks, because a moment later none would come', async () => {
+    const phone = new PretendPhone();
+    const { field } = await show(phone);
+    phone.tell({ name: 'opened', url: 'focus://open?screen=capture' });
+    await settle();
+    let times = 0;
+    field('focus-capture-input').addEventListener('focus', () => (times += 1));
+    phone.tell({ name: 'keyboard' });
+    assert.equal(times, 1);
+  });
+
+  it('needs no word of the phone’s after a touch', async () => {
+    const phone = new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' }));
+    const { press } = await show(phone);
+    await press('Capture');
+    assert.ok(!phone.asked.includes('phone.keyboard'));
+  });
+});
+
 describe('where there is no Obsidian', () => {
   const showSentTask = (layout: LayoutId = 'instrument') => {
     const phone = new PretendPhone(new MemoryFiles({ 'tasks/Check the lease.md': '---\nsource: Projects/Flat.md\n---\n' }));

@@ -37,7 +37,10 @@ export async function makeApp({ notes = {}, settings = {}, prepare }: AppOptions
   const app = await PhoneApp.begin({ phone, now: () => new Date(now), isDark: () => true, version: '1.0.0' });
   apps.push(app);
   const news = new News(app, () => hands.typing);
-  phone.listen((piece) => void news.hear(piece));
+  phone.listen((piece) => {
+    // Nothing is drawn here, so there is no field for the keyboard.
+    if (piece.name !== 'keyboard') void news.hear(piece);
+  });
   return {
     app,
     phone,
