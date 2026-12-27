@@ -12,6 +12,7 @@ import type { Block, Day, RunCard } from '../core/types.ts';
 import { widgetEntries } from '../core/widget.ts';
 import type { WidgetEntry } from '../core/widget.ts';
 import { namedHardStop } from '../ui/calm/model.ts';
+import type { Phase } from '../ui/session.ts';
 import type { PhoneCalls } from './phone.ts';
 import type { PhoneApp } from './phoneapp.ts';
 
@@ -21,6 +22,7 @@ type TimerShown = Parameters<PhoneCalls['timer.show']>[0];
 interface Plan extends PingInput {
   run: readonly RunCard[];
   position: number;
+  phase: Phase;
   /** Whether the person lets Focus ring. */
   mayRing: boolean;
   /** Whether every note could be read. */
@@ -66,8 +68,8 @@ export class Ahead {
     this.hasPings = pingsAhead({ ...plan, hardStop: '', dailyWordAt: '' }).length > 0;
 
     // While a note cannot be read, the phone may hold what is missing here, even a timer that runs, so nothing there is touched.
-    // Only a timer that was begun here is shown all the same, and taken off when it is over.
-    if (plan.isWhole || plan.timer || this.timer.isKnown) this.timer.keepUp(plan);
+    // Only the timer of the card on screen is shown all the same, and taken off when it is over.
+    if (plan.isWhole || plan.phase !== 'card' || this.timer.isKnown) this.timer.keepUp(plan);
     if (!plan.isWhole) return;
     this.pings.keepUp(plan);
     this.widget.keepUp(plan);
@@ -76,7 +78,7 @@ export class Ahead {
   private plan(): Plan {
     const { session, settings, phoneSays } = this.app;
     const state = session.getState();
-    const { isWhole, tasks, run, position, appointments, blocks, look } = state;
+    const { isWhole, tasks, run, position, phase, appointments, blocks, look } = state;
     const now = this.app.now();
     return {
       today: toDay(now),
@@ -84,6 +86,7 @@ export class Ahead {
       tasks,
       run,
       position,
+      phase,
       appointments,
       blocks: look.parts.day ? blocks : NO_BLOCKS,
       timer: session.running,
