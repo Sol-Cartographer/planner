@@ -8,6 +8,7 @@ import { filesFor, noteStore } from './notefiles.ts';
 
 const dentist = { day: TODAY, time: '09:30', title: 'Dentist', minutes: 45 };
 const tax = { day: TODAY, time: '14:00', minutes: 45, taskId: 'Tax upload' };
+const timer = newSavedTimer('Pay', 'start', new Date('2026-12-15T12:00:00Z'), 300, null);
 
 function storeOver(texts: Record<string, string> = {}) {
   const files = new MemoryFiles(texts);
@@ -18,7 +19,7 @@ describe('the notes besides tasks', () => {
   it('begin as plain notes that say what they are for', async () => {
     const { files, store } = storeOver();
     await store.changeProgress((progress) => ({ ...progress, timber: 1 }));
-    await store.saveTimer(newSavedTimer('Pay', 'start', new Date('2026-12-15T12:00:00Z'), 300, null));
+    await store.saveTimer(timer);
     await store.changeBlocks(TODAY, TODAY, () => [tax]);
     await store.addAppointment(dentist);
     await store.addToTray('milk');
@@ -80,9 +81,10 @@ describe('the notes besides tasks', () => {
     assert.equal(files.texts.get('island.md'), island.replace('6 # logs', '7 # logs'));
   });
 
-  it('lose the timer note outright when the timer ends, not to the trash', async () => {
-    const { files, store } = storeOver({ 'timer.md': '---\ntask: Pay\n---\n' });
-    await store.clearTimer();
+  it('lose the timer note outright when the timer is taken, not to the trash', async () => {
+    const { files, store } = storeOver();
+    await store.saveTimer(timer);
+    await store.takeTimer(timer.session);
     assert.equal(files.texts.size, 0);
     assert.deepEqual(files.trashed, []);
   });
@@ -122,7 +124,7 @@ describe('writing nothing', () => {
     await store.removeAppointment(dentist);
     await store.changeBlocks(TODAY, TODAY, () => []);
     await store.changeProgress((progress) => progress);
-    await store.clearTimer();
+    await store.takeTimer(timer.session);
     assert.equal(await store.mergeDailyLog('2026-12-14'), false);
     assert.deepEqual([...files.texts.keys()], []);
   });

@@ -183,11 +183,10 @@ describe('the saved timer', () => {
     }
   });
 
-  it('pays its reward once, however many views of the same notes saw it running', async () => {
+  it('pays its reward once, also when two views of the same notes end it in the same moment', async () => {
     const first = await openSession({ tasks: [URGENT], timer: startedAgo(2) });
     const second = await openSession({ store: first.store });
-    await first.session.didIt();
-    await second.session.didIt();
+    await Promise.all([first.session.didIt(), second.session.didIt()]);
     assert.equal((await first.store.loadProgress()).timber, 1);
     assert.equal(second.session.getState().reward, null);
   });

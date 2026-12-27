@@ -83,12 +83,11 @@ describe('a stretch of “Keep going”', () => {
     assert.equal(session.getState().timer?.total, 12 * 60);
   });
 
-  it('counts once, on whichever device it ends', async () => {
+  it('counts once, also when two views see it end in the same moment', async () => {
     const { store, pass } = await inStretch();
     const other = await openSession({ store });
     other.clock.advance(KEEP_GOING_SECONDS);
     other.session.tick();
-    await settle();
     await pass(KEEP_GOING_SECONDS);
     assert.deepEqual(await learnedIn(store), [10, 1]);
   });

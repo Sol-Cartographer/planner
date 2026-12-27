@@ -166,11 +166,17 @@ export function testDaysOfEveryStore(makeStore: (seed?: MemorySeed) => Store): v
       assert.deepEqual(await store.loadTimer(), unpaid);
     });
 
-    it('is forgotten when it is cleared, and clearing nothing is not an error', async () => {
+    it('is handed over once when it is taken, also to two that ask in the same moment', async () => {
       const store = makeStore({ timer });
-      await store.clearTimer();
-      await store.clearTimer();
+      const take = () => store.takeTimer(timer.session);
+      assert.deepEqual(await Promise.all([take(), take()]), [timer, null]);
       assert.equal(await store.loadTimer(), null);
+    });
+
+    it('stays when another one is to be taken', async () => {
+      const store = makeStore({ timer });
+      assert.equal(await store.takeTimer(unpaid.session), null);
+      assert.deepEqual(await store.loadTimer(), timer);
     });
   });
 

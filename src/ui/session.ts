@@ -96,7 +96,7 @@ export class FocusSession extends TidyActions {
 
     if (savedTimer && timed) this.resume(savedTimer, timed);
     // Its task is finished, so it has nothing to return to. When the task is not there at all, its note may still be on its way from another device.
-    else if (tasks.some(({ id }) => id === savedTimer?.task)) await this.store.clearTimer().catch(() => undefined);
+    else if (savedTimer && tasks.some(({ id }) => id === savedTimer.task)) await this.store.takeTimer(savedTimer.session).catch(() => undefined);
     // Thoughts added from outside, by a Shortcut or by hand, become tasks without being asked.
     await this.sortTray();
     await this.lookAtShelves();

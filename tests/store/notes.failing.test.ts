@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { newSavedTimer } from '../../src/core/timer.ts';
 import type { MemoryFiles, Step } from '../../src/store/memoryfiles.ts';
 import type { NoteStore } from '../../src/store/notes.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -68,6 +69,17 @@ describe('files that fail', () => {
     const { files, store } = failingAt('read', 'tasks/Pay.md');
     await assert.rejects(store.trashTask('Pay'));
     assert.ok(files.texts.has('tasks/Pay.md'));
+  });
+
+  it('hand the timer over all the same when its note cannot be removed, and the next one gets a whole note again', async () => {
+    const { files, store } = failingAt('remove', 'timer.md');
+    const timer = newSavedTimer('Pay', 'start', new Date('2026-12-15T12:00:00Z'), 300, null);
+    await store.saveTimer(timer);
+    const whole = files.texts.get('timer.md');
+    assert.deepEqual(await store.takeTimer(timer.session), timer);
+    assert.equal(await store.loadTimer(), null);
+    await store.saveTimer(timer);
+    assert.equal(files.texts.get('timer.md'), whole);
   });
 
   it('leave an old daily log where it is until its lines are in the month’s note', async () => {

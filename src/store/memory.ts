@@ -176,8 +176,11 @@ export class MemoryStore implements Store {
     this.timer = copyTimer(timer);
   }
 
-  async clearTimer(): Promise<void> {
+  async takeTimer(session: string): Promise<SavedTimer | null> {
+    const { timer } = this;
+    if (timer?.session !== session) return null;
     this.timer = null;
+    return timer;
   }
 
   /** Keeps the text, and counts a write only when it differs from what the note already says. */

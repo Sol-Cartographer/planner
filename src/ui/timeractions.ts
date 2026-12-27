@@ -244,8 +244,8 @@ export abstract class TimerActions extends SessionCore {
   }
 
   /**
-   * Takes the reward of the timer in progress, once: its ticket goes as it is taken, so no other view
-   * or device can take it again. With the ticket already gone, nothing is owed here, and nothing counts.
+   * Takes the reward of the timer in progress, once: its ticket goes in the same step as it is taken, so only one view of these
+   * notes gets it. With the ticket already gone, nothing is owed here, and nothing counts.
    */
   private async takeReward(): Promise<Reward | null> {
     const { current } = this;
@@ -253,14 +253,8 @@ export abstract class TimerActions extends SessionCore {
     if (!current) return null;
     // A ticket that was never written cannot have been taken by anyone else.
     if (!(await this.written)) return current.reward;
-    try {
-      const saved = await this.store.loadTimer();
-      if (saved?.session !== current.session) return null;
-      await this.store.clearTimer();
-      return saved.reward;
-    } catch {
-      // The ticket is still there, and is asked about at the next opening.
-      return null;
-    }
+    // One that cannot be taken just now is still there, and is asked about at the next opening.
+    const ticket = await this.store.takeTimer(current.session).catch(() => null);
+    return ticket?.reward ?? null;
   }
 }

@@ -183,12 +183,22 @@ export class NoteStore implements Store {
   }
 
   async saveTimer(timer: SavedTimer): Promise<void> {
-    await this.files.change('timer.md', (note) => withFields(note ?? TIMER_NOTE, timerToFrontmatter(timer)));
+    await this.files.change('timer.md', (note) => withFields(note || TIMER_NOTE, timerToFrontmatter(timer)));
   }
 
-  /** Removed outright: it is Focus's own bookkeeping, and a copy in the trash for every timer would be litter. */
-  async clearTimer(): Promise<void> {
-    await this.files.remove('timer.md');
+  /**
+   * The note is emptied in the step that reads it, so that nobody else finds the timer there, and one that cannot be removed
+   * after that does no harm. It goes outright: it is Focus's own bookkeeping, and a copy in the trash for every timer would be litter.
+   */
+  async takeTimer(session: string): Promise<SavedTimer | null> {
+    let taken: SavedTimer | null = null;
+    await this.files.change('timer.md', (note) => {
+      const kept = frontmatterToTimer(readNote(note ?? '').fields);
+      taken = kept?.session === session ? kept : null;
+      return taken ? '' : null;
+    });
+    if (taken) await this.files.remove('timer.md').catch(() => undefined);
+    return taken;
   }
 
   async saveNext(text: string): Promise<void> {

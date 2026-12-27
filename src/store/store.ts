@@ -81,8 +81,8 @@ export interface Store {
   loadTimer(): Promise<SavedTimer | null>;
   /** Keeps the running timer, in place of any kept before. */
   saveTimer(timer: SavedTimer): Promise<void>;
-  /** Forgets the kept timer. Nothing happens when there is none. */
-  clearTimer(): Promise<void>;
+  /** Forgets the kept timer and hands it over: to one alone, however many ask in the same moment. Null when another one is kept, or none. */
+  takeTimer(session: string): Promise<SavedTimer | null>;
 
   /** Keeps the note that says what is next, for a Home Screen widget to show. Writes nothing when the note already says this. */
   saveNext(text: string): Promise<void>;
