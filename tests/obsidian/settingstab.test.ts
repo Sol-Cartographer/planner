@@ -162,7 +162,7 @@ describe('how long “Keep going” runs, on the settings page', () => {
       await plugin.updateSettings((settings) => (settings.keepGoingMinutes = 30));
       const row = Setting.named.get('Keep going runs for');
       row?.type(text);
-      assert.deepEqual([plugin.config.keepGoingMinutes, session().keepGoingMinutes], [minutes, minutes ?? 10]);
+      assert.deepEqual([plugin.config.keepGoingMinutes, session().keepGoingOffer], [minutes, minutes ?? 10]);
       row?.leave();
       assert.equal(row?.typed, shown);
     });

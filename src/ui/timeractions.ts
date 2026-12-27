@@ -1,7 +1,7 @@
 /** The timer on the card, from Start to the win screen, and "Did you get to it?" when nobody watched it end. */
 
 import { timeIsUp } from '../core/alerts.ts';
-import { afterStretch, keepGoingMinutes } from '../core/keepgoing.ts';
+import { afterStretch, keepGoingOffer } from '../core/keepgoing.ts';
 import type { TimerLengths } from '../core/keepgoing.ts';
 import { payWin, rewardForKeepingGoing, rewardForStart } from '../core/rewards.ts';
 import { runLedBy, startSeconds } from '../core/run.ts';
@@ -43,9 +43,9 @@ export abstract class TimerActions extends SessionCore {
     return startSeconds(card, this.startMinutes);
   }
 
-  /** How long "Keep going" runs, in minutes. */
-  get keepGoingMinutes(): number {
-    return keepGoingMinutes(this.state.progress, this.lengths);
+  /** How long "Keep going" offers to run, in minutes. */
+  get keepGoingOffer(): number {
+    return keepGoingOffer(this.state.progress, this.lengths);
   }
 
   private get lengths(): TimerLengths {
@@ -84,7 +84,7 @@ export abstract class TimerActions extends SessionCore {
       const changed = await this.changeTask(id, (task) => startTask(answered(task), today));
       if (!changed) return;
       this.log(`kept going on “${changed.after.title}”`);
-      this.beginTimer(changed.after.id, 'keep-going', this.keepGoingMinutes * 60, rewardForKeepingGoing());
+      this.beginTimer(changed.after.id, 'keep-going', this.keepGoingOffer * 60, rewardForKeepingGoing());
     });
   }
 

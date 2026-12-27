@@ -77,7 +77,7 @@ Two properties of `island.md` are about how long "Keep going" runs (`src/core/ke
 `keep-going` is how long it has come to run, in minutes. `keep-going-in-a-row` is how many in a row ran to their end or, below
 zero, were given up. One counts only with the ticket for its reward, which is the saved timer. `takeTimer` hands that to one view
 alone, so it counts once, also when two see it end in the same moment. Another device learns of it only by the sync. What the key
-says is `session.keepGoingMinutes`, because how long Start runs and what the person has set count as well.
+says is `session.keepGoingOffer`, because how long Start runs and what the person has set count as well.
 
 ## A connected calendar
 

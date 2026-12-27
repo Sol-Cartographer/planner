@@ -131,7 +131,7 @@ export function smallKeys(state: SessionState, card: RunCard | null, canSwitch: 
 
 /** "Keep going". The hint names the length, so the key never promises an open-ended stretch. */
 export function keepGoingAction(session: FocusSession, felt: number | null, pickUp: string): OfferedAction {
-  const minutes = session.keepGoingMinutes;
+  const minutes = session.keepGoingOffer;
   const hint = `${minutes} more ${minutes === 1 ? 'minute' : 'minutes'} on this`;
   return { label: 'Keep going', hint, run: () => void session.keepGoing(felt, pickUp) };
 }

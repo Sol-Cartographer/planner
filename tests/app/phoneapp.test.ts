@@ -285,7 +285,7 @@ describe('a folder that cannot be looked into', () => {
 describe('what the screens find on a phone', () => {
   it('“Keep going” runs as long as was set', async () => {
     const { app } = await openApp({ settings: { keepGoingMinutes: 45 } });
-    assert.equal(app.session.keepGoingMinutes, 45);
+    assert.equal(app.session.keepGoingOffer, 45);
   });
 
   it('a task’s name opens what can be changed about it, since there is no note to open', async () => {

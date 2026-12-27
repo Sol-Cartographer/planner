@@ -91,7 +91,7 @@ describe('a stretch of “Keep going”', () => {
     const { session, pass } = await inStretch();
     for (const minutes of [10, 10, 12]) {
       await pass(KEEP_GOING_SECONDS);
-      assert.equal(session.keepGoingMinutes, minutes);
+      assert.equal(session.keepGoingOffer, minutes);
       await session.keepGoing();
     }
     assert.equal(session.getState().timer?.total, 12 * 60);
@@ -110,7 +110,7 @@ describe('a stretch of “Keep going”', () => {
     const { session, store, pass } = await inStretch();
     await store.changeProgress((progress) => ({ ...progress, keepGoing: 20, keepGoingInARow: 2 }));
     await pass(KEEP_GOING_SECONDS);
-    assert.equal(session.keepGoingMinutes, 22);
+    assert.equal(session.keepGoingOffer, 22);
   });
 
   it('is as long as the person has set, and then nothing is learned', async () => {

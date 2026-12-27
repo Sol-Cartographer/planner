@@ -19,7 +19,8 @@ function inRange(minutes: number, { startMinutes }: TimerLengths): number {
   return Math.min(Math.max(minutes, startMinutes), LONGEST_SUGGESTED_BLOCK_MINUTES);
 }
 
-export function keepGoingMinutes({ keepGoing }: Progress, lengths: TimerLengths): number {
+/** How long the key offers to run, in minutes. */
+export function keepGoingOffer({ keepGoing }: Progress, lengths: TimerLengths): number {
   return lengths.keepGoingMinutes ?? inRange(keepGoing, lengths);
 }
 
