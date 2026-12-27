@@ -29,7 +29,14 @@ final class PageScreen: UIViewController, Screen {
   func share(_ file: URL) async -> Bool {
     await withCheckedContinuation { continuation in
       let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
-      sheet.completionWithItemsHandler = { _, isDone, _, _ in continuation.resume(returning: isDone) }
+      var isShared = false
+      sheet.completionWithItemsHandler = { _, isDone, _, _ in
+        isShared = isShared || isDone
+        // It is also called for a way to share that was given up. That leads back to the sheet, where another may be picked.
+        guard sheet.presentingViewController == nil || sheet.isBeingDismissed else { return }
+        sheet.completionWithItemsHandler = nil
+        continuation.resume(returning: isShared)
+      }
       present(sheet, animated: true)
     }
   }
