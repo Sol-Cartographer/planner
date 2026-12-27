@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0
+
+- **"Keep going" grows with you.** It offered 25 minutes to everybody. Now it begins with ten, offers a little more when that
+  goes well and a little less when it was too long, and says nothing about either. Set a length of your own in the settings,
+  and that is what it offers.
+- **A thought caught while the timer runs leads straight back to your step.** The card says "Kept. Back to" and the step, and
+  nothing else moves. When the time is up, the win screen shows once what you caught on the way, so that you can let go of
+  what was only passing. What you leave alone is kept.
+- **A long title can be read whole in the pencil.** Its field grows with the words, as the one for a thought does, and so does
+  the one for the first tiny step.
+- Obsidian's tips no longer lie over the words in Focus, nor stay on the screen when a sheet has closed.
+- In a docked pane, Obsidian's status bar no longer covers the foot of the page or of a sheet, and Look fits a very narrow one.
+- "Make a table of my tasks" has a column that says when a task that is away is back. A table you have already stays as it is.
+- With Focus open in two tabs, a start pays once and not twice.
+- `tools/install.sh` shows the line to copy when it cannot find your vault.
+
+A device that still runs an older version goes on offering 25 minutes, and nothing is lost by it.
+
 ## 0.7.0
 
 Update every device before you let a task come back: an older version finishes such a task for good.
