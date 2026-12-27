@@ -31,6 +31,15 @@ function install(release: Record<string, string>): number | null {
   return spawnSync(INSTALL, [join(room, 'vault')], { env }).status;
 }
 
+/** What the script says to someone whose Obsidian knows these vaults and who names a folder that is not there. */
+function missTheFolder(vaults: string[]): string {
+  const obsidian = join(room, 'Library/Application Support/obsidian');
+  mkdirSync(obsidian, { recursive: true });
+  const known = Object.fromEntries(vaults.map((path, id) => [id, { path }]));
+  writeFileSync(join(obsidian, 'obsidian.json'), JSON.stringify({ vaults: known }));
+  return spawnSync(INSTALL, [join(room, 'nowhere')], { env: { ...process.env, HOME: room }, encoding: 'utf8' }).stderr;
+}
+
 describe('tools/install.sh', () => {
   const manifest = JSON.stringify({ id: 'focus', version: '9.9.9' });
 
@@ -49,5 +58,12 @@ describe('tools/install.sh', () => {
   it('changes nothing in the vault when a part of the release cannot be fetched', () => {
     assert.notEqual(install({ 'main.js': 'released', 'manifest.json': manifest }), 0);
     assert.equal(existsSync(plugin), false);
+  });
+
+  it('offers a line to copy for each vault that Obsidian knows, and none for one that is gone', () => {
+    const vault = join(room, 'My notes ');
+    mkdirSync(vault);
+    const said = missTheFolder([vault, join(room, 'gone')]);
+    assert.ok(said.endsWith(`copy its line:\n  ${INSTALL} ${room}/My\\ notes\\ \n`), said);
   });
 });

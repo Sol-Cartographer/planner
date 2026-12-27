@@ -19,8 +19,20 @@ if [ "${1:-}" = "--build" ]; then
 fi
 vault="${1:-${OBSIDIAN_VAULT:-}}"
 
+# A path is hard to type, and Obsidian keeps a list of the vaults it has opened.
+offer_vaults() {
+  local known="$HOME/Library/Application Support/obsidian/obsidian.json"
+  if [ ! -f "$known" ]; then return; fi
+  echo "To put Focus into a vault that Obsidian knows, copy its line:" >&2
+  node -p 'Object.values(require(process.argv[1]).vaults).map(({ path }) => path).join("\n")' "$known" |
+    while IFS= read -r path; do
+      if [ -d "$path" ]; then printf '  %q %q\n' "$0" "$path" >&2; fi
+    done
+}
+
 if [ -z "$vault" ]; then
   echo "Usage: tools/install.sh [--build] \"<path to the vault>\"" >&2
+  offer_vaults
   exit 1
 fi
 # A folder that is not there is said so, with its name in brackets: a vault's
@@ -28,6 +40,7 @@ fi
 if [ ! -d "$vault" ]; then
   echo "No such folder: [$vault]" >&2
   echo "Check the name exactly, including any space at its end." >&2
+  offer_vaults
   exit 1
 fi
 if [ ! -d "$vault/.obsidian" ]; then

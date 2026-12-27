@@ -148,8 +148,9 @@ tools/install.sh "<path to the vault>"          # puts the newest release into a
 tools/install.sh --build "<path to the vault>"  # puts this folder there as it is, to try a change
 ```
 
-After `tools/install.sh`, Obsidian goes on running the copy it already loaded. Turn Focus off
-and on again under Settings, Community plugins, or quit Obsidian and open it again, to run the new one.
+Without a path, `tools/install.sh` shows the line to copy for each vault that Obsidian knows. Afterwards Obsidian goes on
+running the copy it already loaded. Turn Focus off and on again under Settings, Community plugins, or quit Obsidian and
+open it again, to run the new one.
 
 [docs/architecture.md](docs/architecture.md) says how the code is laid out, and
 [docs/decisions.md](docs/decisions.md) why Focus works the way it does.
