@@ -171,13 +171,18 @@ export abstract class TimerActions extends SessionCore {
     if (reward && current?.kind === 'keep-going') this.countGivenUp(current);
   }
 
+  /** Whether the task of this timer is still there and still to be done. */
+  private isTaskToDo(timer: SavedTimer): boolean {
+    const task = this.taskById(timer.task);
+    return task !== null && isStillToDo(task, timer);
+  }
+
   /**
    * Counts a stretch of "Keep going" as given up, unless its task is finished or gone by now. Nobody is told of that, not
    * even when it cannot be saved.
    */
   private countGivenUp(stretch: SavedTimer): void {
-    const task = this.taskById(stretch.task);
-    if (!task || !isStillToDo(task, stretch)) return;
+    if (!this.isTaskToDo(stretch)) return;
     const counting = this.store.changeProgress((progress) => afterStretch(progress, 'givenUp', this.lengths));
     void counting.then((progress) => this.set({ progress }), () => undefined);
   }
@@ -228,7 +233,7 @@ export abstract class TimerActions extends SessionCore {
       this.stopTicking();
       const { current } = this;
       // "I did it" before zero says nothing about the length: the step was smaller than the time.
-      const isKeptUp = current?.kind === 'keep-going' && secondsLeft(current, this.host.now()) === 0;
+      const isKeptUp = current?.kind === 'keep-going' && secondsLeft(current, this.host.now()) === 0 && this.isTaskToDo(current);
       const forStart = await this.takeReward();
       let reward: Reward | null = null;
       const paid = await this.changeProgress((progress) => {

@@ -35,6 +35,12 @@ async function inStretch(options: SessionOptions = {}) {
 
 type InStretch = Awaited<ReturnType<typeof inStretch>>;
 
+/** Has the task finished in its note, while the timer runs on. */
+async function finishInNote({ session, store }: InStretch) {
+  await writeInNote(store, 'quick', { done: TODAY });
+  await session.noteChanged('quick');
+}
+
 /** How long “Keep going” has come to run, and how many in a row ran out or, below zero, were given up. */
 async function learnedIn(store: MemoryStore) {
   const { keepGoing, keepGoingInARow } = await store.loadProgress();
@@ -57,10 +63,18 @@ describe('a stretch of “Keep going”', () => {
     ['was left by “Not today”', ({ session }) => session.notToday(), -1],
     ['ended with “I did it” before its time', ({ session }) => session.didIt(), 0],
     ['ended as its task was finished', ({ session }) => session.alreadyDone(), 0],
-    ['was left after its task was finished in the note', async ({ session, store }) => {
-      await writeInNote(store, 'quick', { done: TODAY });
-      await session.noteChanged('quick');
-      await session.another();
+    ['was left after its task was finished in the note', async (stretch) => {
+      await finishInNote(stretch);
+      await stretch.session.another();
+    }, 0],
+    ['ran out after its task was finished in the note', async (stretch) => {
+      await finishInNote(stretch);
+      await stretch.pass(KEEP_GOING_SECONDS);
+    }, 0],
+    ['ran out unseen, its task finished in the note, and “I did”', async (stretch) => {
+      await finishInNote(stretch);
+      await stretch.pass(KEEP_GOING_SECONDS + AN_HOUR);
+      await stretch.session.gotToIt();
     }, 0],
     ['ended as its task was let go', ({ session }) => session.letGo('quick'), 0],
   ];
