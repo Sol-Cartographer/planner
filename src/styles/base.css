@@ -94,7 +94,7 @@
 
   /* :where keeps this reset weaker than .focus-input, which must be able to restyle the field. */
   input:where([type='text']),
-  textarea:where(.focus-thought > *) {
+  textarea:where(.focus-growing > *) {
     all: unset;
     box-sizing: border-box;
   }

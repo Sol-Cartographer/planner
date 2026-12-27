@@ -10,6 +10,7 @@ import { Choices, Group } from './choices.tsx';
 import { LengthChoice } from './dayparts.tsx';
 import { START_LENGTHS, TASK_LENGTHS, changedFields, comesBackRule, fieldsOf, rhythmsFor, showsOwnStep } from './editing.ts';
 import { comesBackText, progressText } from './format.ts';
+import { GrowingField } from './GrowingField.tsx';
 import { Section } from './lookcontrols.tsx';
 import { MinutesChoice } from './MinutesChoice.tsx';
 import { BottomSheet } from './parts.tsx';
@@ -201,14 +202,7 @@ function TextField({ id, label, value, onChange }: { id: string; label: string; 
       <label class="focus-legend" for={id}>
         {label}
       </label>
-      <input
-        id={id}
-        class="focus-input"
-        type="text"
-        value={value}
-        autocomplete="off"
-        onInput={(event) => onChange(event.currentTarget.value)}
-      />
+      <GrowingField id={id} words={value} onType={onChange} />
     </div>
   );
 }

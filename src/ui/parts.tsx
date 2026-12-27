@@ -6,8 +6,8 @@ import type { Energy, StuckReason } from '../core/types.ts';
 import type { OfferedAction, SmallKey } from './calm/keys.ts';
 import type { CalmModel } from './calm/model.ts';
 import { FEELINGS, feelingName } from './format.ts';
+import { GrowingField } from './GrowingField.tsx';
 import type { FocusSession, Sheet } from './session.ts';
-import { ThoughtField } from './ThoughtField.tsx';
 
 /**
  * Small pieces shared by every layout. Each layout arranges and styles them
@@ -76,7 +76,13 @@ export function CaptureForm({ model: { state, session } }: { model: CalmModel })
         Catch a thought
       </label>
       <div class="focus-capture__row">
-        <ThoughtField id="focus-capture-input" draft={state.draft} session={session} field={field} />
+        <GrowingField
+          id="focus-capture-input"
+          words={state.draft}
+          onType={(words) => session.setDraft(words)}
+          placeholder="Anything on your mind"
+          field={field}
+        />
         <button type="submit" class="focus-key focus-key--accent">
           Save
         </button>

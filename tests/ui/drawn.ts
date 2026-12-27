@@ -81,7 +81,7 @@ export function handsOn(within: TestElement) {
       const pressed = key(words);
       pressed.focus();
       click(pressed);
-      if (pressed.attributes.get('type') === 'submit') pressed.closest('form')?.dispatchEvent(new Event('submit'));
+      if (pressed.attributes.get('type') === 'submit') pressed.form?.requestSubmit();
       await settle();
     },
   };

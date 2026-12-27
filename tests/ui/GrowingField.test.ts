@@ -2,18 +2,22 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { Draft } from '../../src/ui/draft.ts';
+import { makeTask } from '../helpers.ts';
 import { drawFocus } from './drawn.ts';
 import type { TestElement } from './page.ts';
 import { openSession, settle } from './sessions.ts';
 
 const IN_CALM = 'focus-capture-input';
 const IN_FULL = 'focus-quick-capture';
+const IN_PENCIL = 'focus-edit-title';
 
-/** Focus with this half typed, and with the field for it on the screen. */
-async function openField(where: typeof IN_CALM | typeof IN_FULL, halfTyped = '') {
-  const { session } = await openSession({ draft: new Draft(halfTyped, () => undefined) });
+/** Focus with one of the fields that grow on the screen, and these words in it. */
+async function openField(where: typeof IN_CALM | typeof IN_FULL | typeof IN_PENCIL, words = '') {
+  const tasks = where === IN_PENCIL ? [makeTask({ id: 'call', title: words })] : [];
+  const { session } = await openSession({ tasks, draft: new Draft(words, () => undefined) });
   if (where === IN_CALM) session.openSheet('capture');
-  else session.setMode('full');
+  else if (where === IN_FULL) session.setMode('full');
+  else await session.openAbout('edit', 'call');
   const { field } = await drawFocus(session);
   return { session, field: () => field(where), titles: () => session.getState().tasks.map(({ title }) => title) };
 }
@@ -31,14 +35,23 @@ async function insert(field: TestElement, text: string, inputType: string): Prom
   return { isRefused };
 }
 
-describe('the field for a thought', () => {
+describe('a field that grows with its words', () => {
   for (const where of [IN_CALM, IN_FULL] as const) {
     it(`catches the thought at Enter: ${where}`, async () => {
       const { field, titles } = await openField(where, 'Call mum');
       await insert(field(), '\n', 'insertLineBreak');
       assert.deepEqual(titles(), ['Call mum']);
     });
+  }
 
+  it('closes the pencil at Enter, with the title saved, as Done does', async () => {
+    const { session, field, titles } = await openField(IN_PENCIL, 'Call mum');
+    await insert(field(), ' and dad', 'insertText');
+    await insert(field(), '\n', 'insertLineBreak');
+    assert.deepEqual([session.getState().sheet, titles()], [null, ['Call mum and dad']]);
+  });
+
+  for (const where of [IN_CALM, IN_FULL, IN_PENCIL] as const) {
     it(`has a copy of the words behind it from the start, which makes it as tall as they are: ${where}`, async () => {
       const { field } = await openField(where, 'Call the dentist about the tooth');
       assert.equal(field().nextSibling?.textContent, 'Call the dentist about the tooth');

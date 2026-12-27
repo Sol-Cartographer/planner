@@ -1,25 +1,25 @@
 import type { RefObject } from 'preact';
 
-import type { FocusSession } from './session.ts';
-
 /**
- * Where a thought is typed. It is as tall as the words in it, so that whoever types the end still sees the beginning. All the
- * same it is a field of one line, for the hands and for a screen reader: Enter catches the thought.
+ * A field that is as tall as the words in it, so that whoever types the end still sees the beginning. All the same it is a
+ * field of one line, for the hands and for a screen reader: Enter sends the form it is in.
  */
-export function ThoughtField({
+export function GrowingField({
   id,
-  draft,
-  session,
+  words,
+  onType,
+  placeholder = '',
   field = null,
 }: {
   id: string;
-  draft: string;
-  session: FocusSession;
+  words: string;
+  onType: (words: string) => void;
+  placeholder?: string;
   /** For a form that gives it the keyboard. */
   field?: RefObject<HTMLTextAreaElement> | null;
 }) {
   return (
-    <div class="focus-thought">
+    <div class="focus-growing">
       <textarea
         id={id}
         ref={field}
@@ -28,21 +28,21 @@ export function ThoughtField({
         role="textbox"
         aria-multiline="false"
         rows={1}
-        value={draft}
-        placeholder="Anything on your mind"
+        value={words}
+        placeholder={placeholder}
         autocomplete="off"
         onBeforeInput={(event) => {
           // Enter, and whatever else would begin a new line. It is refused, or the browser would go on to scroll to the caret,
           // which is at the end of the page once the field is gone.
           if (event.inputType !== 'insertLineBreak') return;
           event.preventDefault();
-          void session.catchDraft();
+          event.currentTarget.form?.requestSubmit();
         }}
-        onInput={(event) => session.setDraft(inOneLine(event.currentTarget))}
+        onInput={(event) => onType(inOneLine(event.currentTarget))}
       />
       {/* The same words once more, unseen. They give the field its height, because not every Safari can do that by itself. */}
       <div class="focus-input" aria-hidden="true">
-        {draft}
+        {words}
       </div>
     </div>
   );

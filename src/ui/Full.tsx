@@ -2,9 +2,9 @@ import { useSession } from './calm/model.ts';
 import { FullBack } from './FullBack.tsx';
 import { FullLists } from './FullLists.tsx';
 import { FullToday } from './FullToday.tsx';
+import { GrowingField } from './GrowingField.tsx';
 import { Head } from './Head.tsx';
 import type { FocusSession } from './session.ts';
-import { ThoughtField } from './ThoughtField.tsx';
 
 /** Full mode: today, looking back, and the lists, in the order they are read and tabbed. */
 export function Full({ session, hardStop }: { session: FocusSession; hardStop: string }) {
@@ -38,7 +38,7 @@ function QuickCapture({ draft, session }: { draft: string; session: FocusSession
       <label class="focus-legend" for="focus-quick-capture">
         Catch
       </label>
-      <ThoughtField id="focus-quick-capture" draft={draft} session={session} />
+      <GrowingField id="focus-quick-capture" words={draft} onType={(words) => session.setDraft(words)} placeholder="Anything on your mind" />
       <button type="submit" class="focus-key focus-key--accent">
         Catch it
       </button>

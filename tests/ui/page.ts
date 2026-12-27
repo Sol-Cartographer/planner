@@ -97,6 +97,15 @@ export class TestElement extends EventTarget {
     return this.querySelector('input');
   }
 
+  /** The form that a field is in. */
+  get form(): TestElement | null {
+    return this.closest('form');
+  }
+
+  requestSubmit(): void {
+    this.dispatchEvent(new Event('submit'));
+  }
+
   /** Nothing is laid out, so how far down it stands is counted in elements. */
   get offsetTop(): number {
     return this.ownerDocument.body.everything.indexOf(this);
