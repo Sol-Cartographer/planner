@@ -168,7 +168,7 @@ export function ExpectedScale({ model }: { model: CalmModel }) {
 export function Pencil({ model: { card, session, state }, class: name }: { model: CalmModel; class: string }) {
   if (!card || state.phase !== 'card') return null;
   return (
-    <button type="button" class={name} aria-label="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
+    <button type="button" class={name} aria-label="Edit this card" title="Edit this card" onClick={() => void session.openAbout('edit', card.task.id)}>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
       </svg>

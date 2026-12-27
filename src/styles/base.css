@@ -45,6 +45,12 @@
   --text-muted: var(--muted);
   --rule: color-mix(in srgb, var(--ink) 16%, transparent);
 
+  /*
+   * Obsidian shows a name that is meant for a screen reader as a tip, over the words it repeats, and leaves the tip there
+   * when what it names goes away, as a sheet does. This turns that off. A key without words has a `title`.
+   */
+  --no-tooltip: true;
+
   /* How far a key moves when pressed. Layouts tune it per key. */
   --travel: 4px;
 

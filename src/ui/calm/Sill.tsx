@@ -77,6 +77,7 @@ function RunRail({ model }: { model: CalmModel }) {
               class="sill__segment"
               data-place={place}
               aria-label="Another card"
+              title="Another card"
               onClick={() => void session.another()}
             />
           ) : (
