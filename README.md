@@ -48,7 +48,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 
 - **Calm:** one card at a time, with a Start key, "I'm stuck", "Another" and "Capture". Start runs for five
   minutes, unless you set another length: for every task in the settings, or for one with the pencil on its card.
-  "Keep going" then offers ten minutes more, and that grows with you, unless you set it yourself.
+  "Keep going" then offers a short stretch more, and that grows with you, unless you set it yourself.
   "Already done" and "Not today" (back tomorrow) leave a card without a timer, and both have an Undo.
 - **Mini tasks:** a task can hold a list of small ones. The card shows only the next, with a box to
   tick, and the whole list is one tap away.

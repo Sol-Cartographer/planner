@@ -3,7 +3,6 @@ import { useState } from 'preact/hooks';
 import { HEADS_UP_MINUTES } from '../core/alerts.ts';
 import { spanText } from '../core/anchor.ts';
 import { cleanTimer } from '../core/tasks.ts';
-import { DEFAULT_PROGRESS } from '../core/types.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import { Choices, Group } from '../ui/choices.tsx';
 import { TimeField } from '../ui/dayparts.tsx';
@@ -96,7 +95,7 @@ function TimerSection({ app }: { app: PhoneApp }) {
         <MinutesChoice options={KEEP_GOING_LENGTHS} chosen={keepGoingMinutes} clean={cleanTimer} onChoose={setKeepGoing} onType={setKeepGoing} />
       </Group>
       <p class="focus-small">
-        Grows with you: {DEFAULT_PROGRESS.keepGoing} minutes at first, a little more when that goes well, a little less when it was too long.
+        Begins short and grows with you: a little more when that goes well, a little less when it was too long.
       </p>
     </Section>
   );

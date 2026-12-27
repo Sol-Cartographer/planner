@@ -5,7 +5,6 @@ import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
 import type { ProviderId } from '../ai/provider.ts';
 import { minuteOfDay } from '../core/alerts.ts';
 import { MAX_TIMER_MINUTES, MIN_MINUTES, cleanTimer } from '../core/tasks.ts';
-import { DEFAULT_PROGRESS } from '../core/types.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Settings } from '../settings.ts';
 import { ABOUT_ADDRESSES, WHERE_THE_ADDRESS_IS, understood } from './calendarwords.ts';
@@ -168,9 +167,7 @@ export class FocusSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Keep going runs for')
-      .setDesc(
-        `${range} Leave it empty and it grows with you: ${DEFAULT_PROGRESS.keepGoing} at first, a little more when that goes well, a little less when it was too long.`,
-      )
+      .setDesc(`${range} Left empty, it begins short and grows with you: a little more when that goes well, a little less when it was too long.`)
       .addText((text) => {
         const save = (minutes: number | null) => owner.updateSettings((s) => (s.keepGoingMinutes = minutes));
         makeMinutesField(text.setPlaceholder('Grows with you'), () => owner.config.keepGoingMinutes, save);
