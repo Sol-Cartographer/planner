@@ -89,7 +89,7 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
   becomes a task, your note is left as it was, and the card shows the way back to it.
 - **Catch a thought** (a command): a small box from anywhere in Obsidian.
 - **Make a table of my tasks** (a command): all open tasks as a table you can sort and edit, with
-  Obsidian's Bases (1.10 or later).
+  Obsidian's Bases (1.10 or later). For a task that is away it says when it is back.
 - **How often a task comes back** stands in its property `comes-back`, in plain words: `every day`, `every 2 weeks`,
   `monthly on the 1st`. To end it, choose "Never" where you edit the card, or fill in `done`.
 - What a card can do is also a command, so it can have a hotkey: "Start, or I did it", "Already done",

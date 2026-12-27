@@ -6,11 +6,11 @@ import { parse } from 'yaml';
 import { taskTable, withFolder } from '../../src/obsidian/tasktable.ts';
 
 describe('the table of tasks', () => {
-  it('shows the open tasks of the folder, the most urgent first, with due date and length', () => {
+  it('shows the open tasks of the folder, the most urgent first, with due date, length, and the day that one put away is back', () => {
     const { filters, views } = parse(taskTable('Focus/tasks'));
     assert.deepEqual(filters.and, ['file.inFolder("Focus/tasks")', 'note.done.isEmpty()']);
     assert.deepEqual(views[0].groupBy, { property: 'note.urgency', direction: 'DESC' });
-    assert.deepEqual(views[0].order, ['file.name', 'note.due', 'note.minutes']);
+    assert.deepEqual(views[0].order, ['file.name', 'note.due', 'note.minutes', 'note.review-on']);
   });
 
   it('finds a folder with signs in its name that mean something in YAML', () => {

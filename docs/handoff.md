@@ -59,7 +59,7 @@ again; on every device, because a copy before 0.6.0 can write over mini tasks.
   worked when it was not.
 - An open task filed in a folder inside `tasks/` is hidden while the archive holds a finished one of the same name.
 - An older version on another device finishes a task that comes back for good.
-- "Make a table of my tasks" lists a task that is away until it comes back, and does not say so.
+- A table of tasks made by 0.7.0 or before does not say of one that is away when it is back. Deleted and made again, it does.
 - Obsidian shows a name that is meant for a screen reader as a tip under the pointer: "15 min" over the key "15".
 - If only the island's note cannot be written, a finished task is already marked done while the screen says the
   notes are as they were. Pressing again completes it, without the reward. If only the plan cannot be written when a

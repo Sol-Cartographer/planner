@@ -17,13 +17,14 @@ export function taskTable(folder: string): string {
       'note.urgency': { displayName: 'Urgency' },
       'note.due': { displayName: 'Due' },
       'note.minutes': { displayName: 'Minutes' },
+      'note.review-on': { displayName: 'Back on' },
     },
     views: [
       {
         type: 'table',
         name: 'Open tasks',
         groupBy: { property: 'note.urgency', direction: 'DESC' },
-        order: ['file.name', 'note.due', 'note.minutes'],
+        order: ['file.name', 'note.due', 'note.minutes', 'note.review-on'],
         sort: [{ property: 'note.due', direction: 'ASC' }],
       },
     ],
