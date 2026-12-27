@@ -4,8 +4,7 @@ import WidgetKit
 /// A circle on the Lock Screen that opens Focus where a thought is caught.
 struct CatchWidget: Widget {
   var body: some WidgetConfiguration {
-    // It looks the same at every moment.
-    StaticConfiguration(kind: "Catch", provider: Moments()) { _ in
+    StaticConfiguration(kind: "Catch", provider: OneMoment()) { _ in
       ZStack {
         AccessoryWidgetBackground()
         CatchLabel().labelStyle(.iconOnly).font(.title2)
@@ -16,6 +15,18 @@ struct CatchWidget: Widget {
     .configurationDisplayName("Catch a thought")
     .description("Write down what is on your mind, before it is gone.")
     .supportedFamilies([.accessoryCircular])
+  }
+}
+
+/// The circle looks the same at every moment, so there is only one.
+struct OneMoment: TimelineProvider {
+  struct Entry: TimelineEntry { let date = Date.now }
+
+  func placeholder(in context: Context) -> Entry { Entry() }
+  func getSnapshot(in context: Context, completion: @escaping @Sendable (Entry) -> Void) { completion(Entry()) }
+
+  func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<Entry>) -> Void) {
+    completion(Timeline(entries: [Entry()], policy: .never))
   }
 }
 
