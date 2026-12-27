@@ -31,8 +31,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **What was caught on the way stands on the win screen once, and whoever ignores it keeps everything** (owner, 25 Dec 2026).
   Right after the work it is plain which were only passing thoughts, so each has a "Let go", below the win's own keys. They are
   tasks already, so there is no count, no question and nothing to finish: sorting must not become the next thing to wander off
-  into. The list goes with the win screen, and "Keep going" begins a new one. What came in after the timer's end was not on the
-  way, also when nobody saw it end. No note says any of this, so once Focus was closed it knows only what came since.
+  into. The list goes with the win screen, and "Keep going" begins a new one. A thought that the assistant answers only after
+  that is on neither, and a task all the same. What came in after the timer's end was not on the way, also when nobody saw it
+  end. No note says any of this, so once Focus was closed it knows only what came since.
 - **While something is being typed, the largest key saves it.** A big key that discards is a trap.
   Where capture opens in a sheet, the sheet's own Save is that key and the key beneath keeps its
   ordinary words; it never promises a save it cannot perform.
