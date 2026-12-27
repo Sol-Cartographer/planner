@@ -1,16 +1,25 @@
-/* What was just taken away, and what went wrong. */
+/* What lies over the foot of the pane: Obsidian's status bar, what was just taken away, and what went wrong. */
 
 .focus {
   /*
-   * A strip of its own at the foot of the pane, with its words above Obsidian's status bar, which the tab measures.
-   * The page and any sheet end above it, so it never lies over a key.
+   * What the page and a sheet keep free at their foot for the status bar, which the tab measures. A design that has little to
+   * spare gives up air of its own for it, so that what fits without the bar still fits with it.
+   */
+  --foot-room: var(--focus-status-bar, 0px);
+
+  /*
+   * A strip of its own at the foot of the pane, with its words above the status bar. The page and any sheet end above it, so
+   * it never lies over a key.
    */
   &:has(> .focus-undo:not(:empty)) {
     --undo-strip: calc(52px + var(--focus-status-bar, 0px));
+    --foot-room: 0px;
   }
 
   > .focus__scroll {
     height: calc(100% - var(--undo-strip, 0px));
+    padding-bottom: var(--foot-room);
+    scroll-padding-bottom: var(--foot-room);
   }
 
   .focus-undo:not(:empty) {
@@ -46,7 +55,7 @@
   }
 
   > .focus-problem {
-    bottom: calc(16px + var(--undo-strip, 0px));
+    bottom: calc(16px + var(--undo-strip, var(--foot-room)));
   }
 
   /*
@@ -63,7 +72,8 @@
     left: 0;
     display: flex;
     align-items: center;
-    height: var(--problem-strip);
+    height: calc(var(--problem-strip) + var(--foot-room));
+    padding-bottom: calc(12px + var(--foot-room));
     border-radius: 0;
     box-shadow: none;
     font-size: 14px;

@@ -22,18 +22,19 @@
 
     --sheet-pad: 18px;
     --sheet-head-skirt: 10px;
+    --sheet-foot: calc(24px + var(--foot-room));
 
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 14px;
     width: min(100%, 620px);
-    max-height: 88%;
+    max-height: calc(88% + var(--foot-room));
     margin: 0 auto;
-    padding: var(--sheet-pad) var(--sheet-pad) 24px;
+    padding: var(--sheet-pad) var(--sheet-pad) var(--sheet-foot);
     overflow-y: auto;
-    /* What gets the keyboard, or is unfolded, is scrolled to below the head and not to behind it. */
-    scroll-padding-top: 88px;
+    /* What gets the keyboard, or is unfolded, is scrolled to where neither the head nor the status bar covers it. */
+    scroll-padding-block: 88px var(--foot-room);
     border-radius: 26px 26px 0 0;
     background: linear-gradient(180deg, var(--body-top), var(--body));
     box-shadow:

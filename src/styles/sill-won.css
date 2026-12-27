@@ -23,6 +23,11 @@
     color: var(--text);
   }
 
+  /* What was caught on the way ends in a row with air of its own, so there the band gives up its own for the status bar. */
+  .sill__won:has(> .focus-caught) {
+    padding-bottom: max(0px, 28px - var(--foot-room));
+  }
+
   .sill__won .focus-win {
     display: contents;
   }

@@ -10,6 +10,7 @@
  *   off             the parts that are switched off, such as `urgency,day`
  *   around          the theme Obsidian is pretended to show: `light`, `dark`, or `odd` for one that is hard to
  *                   read; without it there is no Obsidian, and a look follows the device
+ *   bar             how much of the foot Obsidian's status bar is pretended to cover, in pixels, such as 27
  *   mode            `calm`, `day` or `full`
  *   at              what time it is, as HH:MM; the clock runs on from there
  *   empty=1         no data at all and no calendar, which is what a new person sees
@@ -38,7 +39,7 @@ import { Draft } from '../src/ui/draft.ts';
 import { lookFromText } from '../src/ui/looktext.ts';
 import { PARTS } from '../src/ui/lookwords.ts';
 import { FocusSession } from '../src/ui/session.ts';
-import { pretendObsidian } from './around.ts';
+import { pretendObsidian, pretendStatusBar } from './around.ts';
 import { shiftTo } from './clock.ts';
 import { CAUGHT, sampleCalendar, sampleSeed } from './samples.ts';
 
@@ -77,6 +78,7 @@ let tidyConsent = NO_TIDY_CONSENT;
 
 const around = query.get('around');
 if (around !== null) pretendObsidian(around);
+if (query.has('bar')) pretendStatusBar(Number(query.get('bar')));
 const deviceIsDark = matchMedia('(prefers-color-scheme: dark)');
 
 const session = new FocusSession(

@@ -10,7 +10,7 @@
     gap: 14px;
     width: min(calc(100% - 24px), 430px);
     min-height: calc(100% - 34px);
-    margin: 12px auto 22px;
+    margin: 12px auto max(0px, 22px - var(--foot-room));
     padding: 18px 16px 8px;
     border-radius: 40px;
     background: linear-gradient(180deg, var(--body-top), var(--body-low));
@@ -25,6 +25,11 @@
 
   .instrument .focus-head {
     padding: 0 4px;
+  }
+
+  /* The keys in the last line are taller than their words, so it can stand closer to the edge. */
+  .instrument > .focus-foot {
+    margin-bottom: calc(-1 * min(8px, var(--foot-room)));
   }
 
   /* The display grows to fit a long title and scrolls before it ever clips. */

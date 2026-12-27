@@ -15,6 +15,11 @@
     padding: 0 16px 8px;
   }
 
+  /* The keys in the last line are taller than their words, and that much of them may lie under Obsidian's status bar. */
+  .lantern > .focus-foot {
+    margin-bottom: calc(-1 * min(16px, var(--foot-room)));
+  }
+
   /* Nothing is round the head here, so it is given more height, and Look hangs a little lower in it. */
   .lantern .focus-head {
     min-height: 56px;

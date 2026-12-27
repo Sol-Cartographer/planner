@@ -135,6 +135,8 @@ stays under `tasks/`.
 - The field for a thought is as tall as a copy of its words that lies behind it (`ThoughtField.tsx`, `thought.css`), because
   not every Safari can size a field by what is in it. What changes how the words run has to change both, as `.focus-input` does.
 - Sheets sit beside the scroller, not inside it, so they stay put while the page scrolls.
+- In a docked pane Obsidian's status bar lies over the foot. The tab measures how much it covers, and the page and the sheets keep
+  `--foot-room` free for it (`undo.css`). Look at `?bar=27`: what fitted before still has to fit.
 - A key may go away with its own press: `src/ui/keyboard.ts` watches every drawing and finds the keyboard another place.
 - When something else comes to lie under the finger, `src/ui/doubletap.ts` holds the second half of a double tap. It cannot
   know of a key that stays where it is and means something else: that one waits by `useSettled`, as the large key does.

@@ -60,3 +60,11 @@ export function pretendObsidian(name: string): void {
   document.body.classList.add(`theme-${theme.mode}`);
   for (const [variable, value] of Object.entries(theme.variables)) document.body.style.setProperty(variable, value);
 }
+
+/** Lays a bar over the foot of the page, as Obsidian does in a docked pane, and tells the stylesheet of it, as the tab does there. */
+export function pretendStatusBar(height: number): void {
+  const bar = document.createElement('div');
+  bar.style.cssText = `position: fixed; inset: auto 0 0; z-index: 9; height: ${height}px; background: #888`;
+  document.body.append(bar);
+  document.body.style.setProperty('--focus-status-bar', `${height}px`);
+}
