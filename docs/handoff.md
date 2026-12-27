@@ -1,13 +1,14 @@
 # Handoff
 
-Updated 25 December 2026. This is where work stands right now, for whoever picks it up next.
+Updated 26 December 2026. This is where work stands right now, for whoever picks it up next.
 Keep it current and short; replace it, do not append to it.
 
 ## Where things stand
 
 - **Released:** 0.1.0 to 0.7.0. The repo is public. What each holds is in `CHANGELOG.md`.
-- **Next:** "Keep going" at a length that grows with the person, and thoughts that are caught while the timer runs: straight
-  back to the step, and sorted once at the end.
+- **On `main`, not released yet:** "Keep going" at a length that grows with the person, and thoughts that are caught while the
+  timer runs: straight back to the step, and sorted once at the end. They go out as 0.8.0 once they were read by somebody who
+  did not write them, and tried in Obsidian.
 - **The iPhone app** over the same rules, screens and notes, for people without Obsidian: its page (`src/app`) and the phone's
   side without the screen (`ios/kit`) are here and tested. The shell around them, with the widget and the timer on the Lock
   Screen, is written but has never been built, because that needs Xcode.
@@ -21,7 +22,7 @@ Keep it current and short; replace it, do not append to it.
 - **24 Dec 2026, evening:** Focus follows Obsidian's design principles and gives the options Obsidian gives, and
   more. The code is written for a person to review (`AGENTS.md`).
 - **25 Dec 2026:** no new way to put things off, ever; nothing that was asked for is hidden in a first week; any length can
-  be typed, and how long Start runs can be set for all or for one task; the two things under "Next" above.
+  be typed, and how long Start runs can be set for all or for one task; the two things above that are not released yet.
 - **Not decided, and only the owner can:** paying for Apple's developer membership, a web version at a
   public address, a licence for the repo (there is none).
 
