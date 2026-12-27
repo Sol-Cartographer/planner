@@ -57,8 +57,9 @@
     outline-offset: -2px;
   }
 
+  /* In a very narrow pane it takes a second line, so that the sign stays in sight. */
   .look__title {
-    flex: none;
+    min-width: 0;
     font: 600 16px/1.3 var(--font-ui);
   }
 
