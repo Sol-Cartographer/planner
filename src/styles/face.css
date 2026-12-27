@@ -119,12 +119,12 @@
   /*
    * A title can be a whole thought, as it was caught. A card shows the start of a long one, so that its
    * keys stay in sight; the note and the edit sheet have all of it. The padding keeps the tails of the
-   * last line's letters.
+   * last line's letters, and with any more of it the tops of the next line would show.
    */
   .focus-start-of {
     display: -webkit-box;
-    margin-bottom: -0.15em;
-    padding-bottom: 0.15em;
+    margin-bottom: -0.06em;
+    padding-bottom: 0.06em;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--lines, 4);
