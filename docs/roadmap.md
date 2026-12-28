@@ -2,7 +2,7 @@
 
 ## Next, in order
 
-1. **The iPhone app** in the simulator, and then on a phone.
+1. **The iPhone app** on an iPhone. It has only run in the simulator.
 2. **Try it for a week in the real vault**, on Mac and iPhone, and fix what that turns up. The log
    has every opening, not only starts, so designs can be compared by the share of opens that reach
    Start within a minute.

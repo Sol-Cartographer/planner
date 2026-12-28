@@ -25,6 +25,8 @@ phone: open the vault there, go to Settings, Community plugins, and turn it on.
 
 ## On an iPhone
 
+This is about Focus inside the Obsidian app. There is also [an app of its own](#the-iphone-app).
+
 - **One tap to open.** Focus answers to the address `obsidian://focus`. In the Shortcuts app,
   make a shortcut with the single action "Open URLs" set to that address and add it to the Home
   Screen. `obsidian://focus?capture=Call%20the%20bank` opens Focus and adds the thought, and
@@ -135,6 +137,24 @@ your way (replace `Focus` with your folder's name if you changed it):
 - **Graph.** Open the graph, then Filters, and put `-path:Focus` in its search box. The graph
   then shows your notes without any of the planner's, open tasks included.
 
+## The iPhone app
+
+For people without Obsidian, and to ring while it is closed, Focus is also an iPhone app. Its notes are the same plain files,
+which the Files app shows, or those in a folder that you pick. It has widgets, shows the timer on the Lock Screen and takes a
+thought by voice. It is not in the App Store, and so far it has only run in Apple's simulator, never on an iPhone.
+
+You can put it onto your own iPhone all the same, from a Mac with Xcode 27 and XcodeGen (`brew install xcodegen`). A free Apple
+Account is enough. Download this repo, run `npm install` in it, connect the iPhone with a cable, unlock it and run
+`npm run phone`. Where something is missing that only you can do, it says what and ends, and you run it again after that. The
+first time there are a few such things: the iPhone has to trust the Mac, Developer Mode has to be on, you sign in to Xcode,
+`codesign` asks for the Mac's password, and the iPhone, which has to be online for it, has to trust you as a developer.
+
+An app that is signed for free opens for
+[seven days](https://developer.apple.com/help/account/basics/about-your-developer-account). `npm run phone` says until when,
+and running it again starts them anew. Your notes and settings stay, unless you delete the app. After the first time it needs no
+cable if the iPhone and the Mac are in the same Wi-Fi. The team that signs the app is kept in `ios/signing.xcconfig`, which git
+ignores. Delete that file to sign with another; its Focus is then a second app, without your notes.
+
 ## Working on it
 
 ```
@@ -154,19 +174,6 @@ Without a path, `tools/install.sh` shows the line to copy for each vault that Ob
 running the copy it already loaded. Turn Focus off and on again under Settings, Community plugins, or quit Obsidian and
 open it again, to run the new one.
 
-**The app on your own iPhone.** The iPhone app is not in the App Store, but from a Mac with Xcode 27 and XcodeGen
-(`brew install xcodegen`) you can put it onto your iPhone yourself. A free Apple Account is enough. Connect the iPhone with a
-cable, unlock it and run `npm run phone`. Where something is missing that only you can do, it says what and ends, and you run
-it again after that. The first time there are a few such things: the iPhone has to trust the Mac, Developer Mode has to be on,
-you sign in to Xcode, `codesign` asks for the Mac's password, and the iPhone, which has to be online for it, has to trust you as
-a developer.
-
-An app that is signed for free opens for
-[seven days](https://developer.apple.com/help/account/basics/about-your-developer-account). `npm run phone` says until when,
-and running it again starts them anew. Your notes and settings stay, unless you delete the app. After the first time it needs no
-cable if the iPhone and the Mac are in the same Wi-Fi. The team that signs the app is kept in `ios/signing.xcconfig`, which git
-ignores. Delete that file to sign with another; its Focus is then a second app, without your notes.
-
 [docs/architecture.md](docs/architecture.md) says how the code is laid out, and
 [docs/decisions.md](docs/decisions.md) why Focus works the way it does.
 
@@ -175,5 +182,4 @@ Focus contains [Preact](https://preactjs.com) (MIT), [yaml](https://eemeli.org/y
 
 ## Not built yet
 
-Sharing with another person, and an iPhone app of its own that can ring while it is closed. The app is
-begun, in `src/app`.
+Sharing with another person.

@@ -1,14 +1,14 @@
 # Handoff
 
-Updated 27 December 2026. This is where work stands right now, for whoever picks it up next.
+Updated 28 December 2026. This is where work stands right now, for whoever picks it up next.
 Keep it current and short; replace it, do not append to it.
 
 ## Where things stand
 
 - **Released:** 0.1.0 to 0.8.0. The repo is public. What each holds is in `CHANGELOG.md`.
-- **The iPhone app** over the same rules, screens and notes, for people without Obsidian: its page (`src/app`) and the phone's
-  side without the screen (`ios/kit`) are here and tested. The shell around them, with the widget and the timer on the Lock
-  Screen, is written but has never been built, because that needs Xcode.
+- **The iPhone app** over the same rules, screens and notes, for people without Obsidian: its page (`src/app`), the phone's side
+  without the screen (`ios/kit`), and the app and its widgets around them. It runs in the simulator and has never been on an
+  iPhone. It is not in the App Store. `npm run phone` puts it onto one's own, and the README says what that takes.
 - What the owner reports from real use comes before anything else.
 
 ## What the owner ruled last
@@ -40,6 +40,8 @@ Keep it current and short; replace it, do not append to it.
 ## Never run for real
 
 - Anything since 0.3.0 on an iPhone, and through iCloud or Obsidian's own sync.
+- The iPhone app on an iPhone: `npm run phone`, how long a start takes, notes in iCloud, the pings and the timer after a restart,
+  and what a locked phone shows.
 - The address of a real Google, Apple or Outlook calendar. The reader was tried on files as they write them.
 - `next.md` in Obsidian's Home Screen widget, and the README's steps for adding it.
 - Notifications, the Shortcut hand-off, a real touch screen, a screen reader, and the assistant, which has never
