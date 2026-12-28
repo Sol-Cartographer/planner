@@ -1,4 +1,4 @@
-import { ItemView } from 'obsidian';
+import { ItemView, Platform } from 'obsidian';
 import type { WorkspaceLeaf } from 'obsidian';
 import { h, render } from 'preact';
 
@@ -84,13 +84,20 @@ export class FocusView extends ItemView {
     return this.contentEl.ownerDocument.querySelector('.status-bar');
   }
 
-  /** Tells the stylesheet how much of the pane's foot Obsidian's status bar covers. A theme can have the bar elsewhere. */
+  /**
+   * Tells the stylesheet how much of the pane's foot Obsidian covers. On a phone that is its floating bar, for which it keeps a
+   * value of its own. Elsewhere it is the status bar, which a theme can have in another place.
+   */
   override onResize(): void {
+    this.contentEl.style.setProperty('--focus-status-bar', Platform.isMobile ? 'var(--view-bottom-spacing)' : this.coveredByStatusBar());
+  }
+
+  private coveredByStatusBar(): string {
     const pane = this.contentEl.getBoundingClientRect();
     const bar = this.statusBar?.getBoundingClientRect();
     const isAcross = bar !== undefined && bar.left < pane.right && bar.right > pane.left;
     const isAtFoot = isAcross && bar.top < pane.bottom && bar.top > (pane.top + pane.bottom) / 2;
-    this.contentEl.style.setProperty('--focus-status-bar', `${isAtFoot ? pane.bottom - bar.top : 0}px`);
+    return `${isAtFoot ? pane.bottom - bar.top : 0}px`;
   }
 
   /** Follows the notes, Obsidian's theme and the tab itself, which can be moved to another window, until it closes. */

@@ -146,8 +146,8 @@ stays under `tasks/`.
 - A field that grows is as tall as a copy of its words that lies behind it (`GrowingField.tsx`, `growing.css`), because not
   every Safari can size a field by what is in it. What changes how the words run has to change both, as `.focus-input` does.
 - Sheets sit beside the scroller, not inside it, so they stay put while the page scrolls.
-- In a docked pane Obsidian's status bar lies over the foot. The tab measures how much it covers, and the page and the sheets keep
-  `--foot-room` free for it (`undo.css`). Look at `?bar=27`: what fitted before still has to fit.
+- In a docked pane Obsidian's status bar lies over the foot, and on a phone its floating bar. The tab says how much that covers
+  (`onResize` in `view.ts`), and the page and the sheets keep `--foot-room` free for it (`undo.css`). Look at `?bar=27`: what fitted before still has to fit.
 - A key may go away with its own press: `src/ui/keyboard.ts` watches every drawing and finds the keyboard another place.
 - An iPhone shows its keyboard only for a field that is focused right at a touch. One that is focused after an `await`, a timer or
   an address has the caret and no keyboard, so the app's page asks the phone for it (`phone.keyboard`).

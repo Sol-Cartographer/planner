@@ -5,6 +5,7 @@ import type { TFile } from 'obsidian';
 
 import { TestElement, TestPage } from '../ui/page.ts';
 import type { Place } from '../ui/page.ts';
+import { Platform } from './obsidian.ts';
 import { loadPlugin, settled } from './plugin.ts';
 
 const TWO_TASKS = { 'Focus/tasks/Call mum.md': '', 'Focus/tasks/Tax.md': '' };
@@ -140,6 +141,12 @@ describe('what a tab keeps free at its foot for the status bar', () => {
   for (const [what, pane, bar, room] of places) {
     it(what, async () => assert.equal((await openBeside(pane, bar)).kept(), room));
   }
+
+  it('is what Obsidian itself keeps free for its floating bar on a phone', async (t) => {
+    Platform.isMobile = true;
+    t.after(() => (Platform.isMobile = false));
+    assert.equal((await openBeside(AT_THE_RIGHT, BAR)).kept(), 'var(--view-bottom-spacing)');
+  });
 
   it('is nothing once it is in a window of its own, which has no bar', async () => {
     const { contentEl, kept } = await openBeside(AT_THE_RIGHT, BAR);
