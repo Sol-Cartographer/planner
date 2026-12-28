@@ -106,7 +106,7 @@ public final class Phone {
   }
 
   /// For the calls that find no folder. One look is enough for all that come while it is under way.
-  func lookForFolder() async {
+  func waitForFolder() async {
     if let look { await look.value } else { await lookAtFolder() }
   }
 
@@ -116,7 +116,7 @@ public final class Phone {
     let next = Task {
       // The thoughts that had to be kept go first, so that the page hears of the tray as of any other note. It does not wait long.
       try? await thoughts.bring(within: .seconds(2))
-      let found = try? await inTime(.seconds(10)) { [folder] deadline in try await offMain { try folder.lookAgain(deadline) } }
+      let found = try? await inTime(.seconds(10)) { [folder] deadline in try await offMain { try folder.enter(deadline) } }
       changed += found ?? []
       // The app may have left meanwhile, and iOS ends one that goes on watching a folder.
       if !isOnScreen { folder.leave() }

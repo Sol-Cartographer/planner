@@ -55,7 +55,7 @@ extension Phone {
     _ name: String, _ type: Input.Type, _ answer: @escaping @Sendable (Notes, Input, Deadline) async throws -> Answer
   ) {
     bridge.answer(name, type) { [weak self, folder] input, deadline in
-      if (try? folder.notes()) == nil { await self?.lookForFolder() }
+      if (try? folder.notes()) == nil { await self?.waitForFolder() }
       return try await answer(folder.notes(), input, deadline)
     }
   }

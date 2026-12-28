@@ -59,8 +59,8 @@ final class FolderInUse: Sendable {
     return try home()
   }
 
-  /// At the start, and whenever the app is back on the screen. Gives the notes that others have changed since it left.
-  func lookAgain(_ deadline: Deadline) throws -> [String] {
+  /// Finds the folder if need be, and watches over its notes until `leave`. Gives those that others have changed since the last one.
+  func enter(_ deadline: Deadline) throws -> [String] {
     if let watch = try? notes().watch {
       watch.begin()
       return watch.changes()

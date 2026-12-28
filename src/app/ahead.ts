@@ -54,7 +54,7 @@ export class Ahead {
   }
 
   /** For whenever something may have changed. It waits for all that changes in one go, which is over before anyone can lock the phone. */
-  keepUp = (): void => queueMicrotask(() => this.lookAgain());
+  keepUp = (): void => queueMicrotask(() => this.handOver());
 
   /** For when the notes it was about are no longer the ones in use. */
   takeBack(): void {
@@ -64,7 +64,7 @@ export class Ahead {
     this.widget.replace([]);
   }
 
-  private lookAgain(): void {
+  private handOver(): void {
     const plan = this.plan();
     // A timer changes the state every second, and none of that matters here.
     if (this.seen && isSamePlan(this.seen, plan)) return;

@@ -17,7 +17,7 @@ struct FolderTests {
   /// The folder as an app has it that has just started.
   private static func started(in room: Room) -> FolderInUse {
     let folder = FolderInUse(own: room.at("own"), drawer: room.at("drawer"))
-    _ = try? folder.lookAgain(Deadline())
+    _ = try? folder.enter(Deadline())
     return folder
   }
 
@@ -65,7 +65,7 @@ struct FolderTests {
     _ = try folder.use(picked: vault)
     folder.leave()
     try FileManager.default.moveItem(at: vault, to: room.at("Moved"))
-    _ = try folder.lookAgain(Deadline())
+    _ = try folder.enter(Deadline())
     #expect(try folder.notes().list("tasks") == ["tasks/Theirs.md"])
     #expect(try folder.home().name == "Moved")
   }

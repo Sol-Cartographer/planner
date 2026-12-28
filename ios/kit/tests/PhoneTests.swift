@@ -19,7 +19,7 @@ struct PhoneTests {
     phone = Phone(
       notes: room.at("own"), drawer: room.at("drawer"), shared: room.at("shared"), screen: screen, centre: centre,
       calendars: calendars, clock: .berlin(), bridge: Bridge(pause: .milliseconds(10)))
-    _ = try phone.folder.lookAgain(Deadline())
+    _ = try phone.folder.enter(Deadline())
     phone.teller.run = page.run
     phone.teller.pageHasLoaded()
   }
