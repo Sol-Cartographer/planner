@@ -19,13 +19,16 @@ body {
 }
 
 /*
- * The theme's ground goes on behind the clock and the home bar. Everything else keeps clear of them. Clipped and not hidden:
- * what is hidden can still be scrolled to, and the whole page would go up as something in it is brought into view.
+ * The theme's ground goes on behind the clock, and everything else keeps clear of it. Clipped and not hidden: what is hidden can
+ * still be scrolled to, and the whole page would go up as something in it is brought into view.
  */
 .app {
+  /* The home bar lies over the foot as Obsidian's status bar does, and the page keeps as much free for it. */
+  --focus-status-bar: env(safe-area-inset-bottom);
+
   box-sizing: border-box;
   height: 100%;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   overflow: clip;
 }
 
@@ -39,16 +42,7 @@ body {
     user-select: none;
   }
 
-  /* What stands at the foot goes on behind the home bar, further than any is high. A pixel more hides the seam. */
-  &:has(> :is(.focus-sheet, .app-ask:not(:empty), .focus-undo:not(:empty)))::after {
-    position: absolute;
-    inset: calc(100% - 1px) 0 -100px;
-    z-index: 5;
-    background: var(--body);
-    content: '';
-  }
-
-  /* And the shade over the page goes on behind the clock. */
+  /* The shade over the page goes on behind the clock. */
   .focus-sheet__backdrop {
     top: -100px;
   }
@@ -63,6 +57,7 @@ body {
 
   &:has(> .app-ask:not(:empty)) > .focus__scroll {
     height: auto;
+    padding-bottom: 0;
   }
 
   .app-ask > section {
@@ -70,7 +65,7 @@ body {
     align-items: center;
     gap: 12px;
     margin-bottom: var(--undo-strip, 0px);
-    padding: 6px 10px 6px 16px;
+    padding: 6px 10px calc(6px + var(--foot-room)) 16px;
     border-top: 1px solid var(--rule);
     background: var(--body);
     color: var(--ink);
