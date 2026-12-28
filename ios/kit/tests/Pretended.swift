@@ -7,6 +7,8 @@ import UserNotifications
 /// A notification centre that only keeps what it is given.
 final class PretendCentre: NotificationCentre, @unchecked Sendable {
   var requests: [UNNotificationRequest] = []
+  /// The titles of what has rung and can still be seen.
+  var rung: [String] = []
   var categories: Set<UNNotificationCategory> = []
   /// The title of a notification that cannot be set.
   var refuses: String?
@@ -35,6 +37,7 @@ final class PretendCentre: NotificationCentre, @unchecked Sendable {
   }
 
   func takeBack(_ names: [String]) { requests.removeAll { names.contains($0.identifier) } }
+  func clearRung() { rung = [] }
 }
 
 /// Calendars that hold what a test puts in.

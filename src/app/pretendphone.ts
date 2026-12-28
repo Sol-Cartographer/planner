@@ -99,6 +99,7 @@ export class PretendPhone implements Phone {
   }
 
   comeBack(): void {
+    this.rung = [];
     if (!this.isAway) return;
     this.isAway = false;
     const untold = this.untold.splice(0);

@@ -10,6 +10,8 @@ protocol NotificationCentre: Sendable {
   func add(_ request: UNNotificationRequest) async throws
   /// Not `async`, so that nothing else happens between the last look at what waits and this.
   func takeBack(_ names: [String])
+  /// Takes away all that has rung and can still be seen.
+  func clearRung()
 }
 
 extension UNUserNotificationCenter: NotificationCentre {
@@ -24,6 +26,7 @@ extension UNUserNotificationCenter: NotificationCentre {
   func ask() async throws { _ = try await requestAuthorization(options: [.alert, .sound]) }
   func waiting() async -> [UNNotificationRequest] { await pendingNotificationRequests() }
   func takeBack(_ names: [String]) { removePendingNotificationRequests(withIdentifiers: names) }
+  func clearRung() { removeAllDeliveredNotifications() }
 }
 
 extension WallClock {

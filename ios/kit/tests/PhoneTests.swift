@@ -190,6 +190,14 @@ struct PhoneTests {
     await leaving.value
   }
 
+  @Test(arguments: [true, false])
+  func `what has rung is gone once the app is on the screen, also when it has only just started`(wasAway: Bool) async {
+    if wasAway { phone.teller.leave() }
+    centre.rung = ["Planned for now: Paint", "Time is up"]
+    await phone.cameBack()
+    #expect(centre.rung == [])
+  }
+
   @Test func `a thought that had to be kept is in the tray once the app is back, and the page hears of it`() async throws {
     phone.teller.leave()
     try Thoughts(folder: phone.folder, drawer: room.at("drawer")).keep("Call the vet")

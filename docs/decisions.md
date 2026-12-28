@@ -177,6 +177,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   card that Focus would open with that day, unless something planned rings then, which is cue enough. The third says that it
   is the last, so that the quiet after it is no reproach. It names no count, no gap and no date. The person can set its time,
   or switch it off.
+- **What has rung on the iPhone goes away as soon as Focus is on the screen**, all of it. Whoever returns after a bad week must
+  not find a pile of "Planned for now". What still counts is on the card, and a key pressed on a ping does its work all the same.
 - **While the iPhone app cannot reach the folder with the notes, it says so and tries again every half minute.** An empty
   planner would look as if everything was gone, and nobody can be expected to know that opening Focus once more would help.
 - **On a locked phone the words of a task are hidden if the person wants that.** A task can be one that somebody is ashamed of.

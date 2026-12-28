@@ -10,6 +10,7 @@
  *   that is out of reach is looked for anew at every such call.
  * - Calls of the same name are carried out in the order they came.
  * - The page saves as it is hidden, so a call that has come in is finished after the app has left the screen, too.
+ * - What has rung can no longer be seen once the app is on the screen. The page hears of a press on it as ever.
  * - When iOS ends the page by itself, the shell loads it again.
  * - A day is `YYYY-MM-DD` and a time `HH:MM`, by the phone's own clock. A moment is an ISO time.
  */

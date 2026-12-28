@@ -89,6 +89,7 @@ public final class Phone {
 
   /// The app is on the screen again. When it has only just started, that is no news.
   public func cameBack() async {
+    centre.clearRung()
     isOnScreen = true
     guard teller.isAway else { return }
     await lookAtFolder()
