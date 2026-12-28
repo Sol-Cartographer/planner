@@ -54,6 +54,7 @@ function PingsSection({ app, open }: { app: PhoneApp; open: boolean }) {
       <p class="focus-small" role="status">
         {SAID_OF_PINGS[pings]}
       </p>
+      <p class="focus-small">On a locked phone a ping shows the name of its task, too, unless your phone hides previews.</p>
       {pings === 'notAsked' ? (
         <button type="button" class="focus-key" onClick={() => void app.allowPings()}>
           Allow pings
