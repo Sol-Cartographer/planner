@@ -42,7 +42,7 @@ describe('ringing on iPhone, on the settings page', () => {
     await openPage({});
     const shown = () => [ALARM, DAILY_WORD].map((name) => row(name).isShown);
     assert.deepEqual(shown(), [false, false]);
-    assert.match(row(SWITCH).desc, /if Reminders uses it\.$/);
+    assert.match(row(SWITCH).desc, /how to get the shortcut\.$/);
     await set(SWITCH, true);
     assert.deepEqual(shown(), [true, true]);
   });
@@ -65,7 +65,7 @@ describe('ringing on iPhone, on the settings page', () => {
     await set(SWITCH, false);
     arrive('Set to ring until Friday 18 Dec.');
     await settled();
-    assert.match(row(SWITCH).desc, /if Reminders uses it\.$/);
+    assert.match(row(SWITCH).desc, /how to get the shortcut\.$/);
   });
 
   it('does not call a hard stop set that was only just changed', async () => {

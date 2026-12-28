@@ -6,7 +6,7 @@ import type { RingSettings } from '../settings.ts';
 import { addTimeField, answerLine, withAnswer } from './settingfields.ts';
 import type { SettingsOwner } from './settingstab.ts';
 
-const ABOUT_RINGING = `Focus keeps a list of what is planned and of a timer that runs, and the shortcut “${RINGS_SHORTCUT}” makes reminders of it in Apple’s Reminders. The titles are then there too, and in your iCloud if Reminders uses it.`;
+const ABOUT_RINGING = `Focus keeps a list of what is planned and of a timer that runs, and the shortcut “${RINGS_SHORTCUT}” makes reminders of it in Apple’s Reminders. The titles are then there too, and in your iCloud if Reminders uses it. Focus’s README says how to get the shortcut.`;
 const ABOUT_ALARM = 'What is planned rings until you stop it, on silent too. Off, it comes as an ordinary notification.';
 const ABOUT_DAILY_WORD =
   'One small step to begin with, on days when nothing is planned. After three days it keeps quiet until you look in. Leave it empty for none.';

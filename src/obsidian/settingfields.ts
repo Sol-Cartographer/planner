@@ -36,7 +36,7 @@ export function addTimeField(containerEl: HTMLElement, { name, about, usual, sav
     .setDesc(withAnswer(about, answer))
     .addText((text) =>
       text
-        .setPlaceholder(usual)
+        .setPlaceholder(canBeEmpty ? 'None' : usual)
         .setValue(saved)
         .onChange((value) => {
           answer.setText(answerTo(value));

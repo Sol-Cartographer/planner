@@ -178,7 +178,7 @@ export class FocusSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Shortcut to run at Start')
-      .setDesc('On iPhone and iPad, the name of an Apple Shortcut that is given the timer’s length in seconds, so it can ring at the end while Obsidian is paused; leave empty for none.')
+      .setDesc('On iPhone and iPad, the name of an Apple Shortcut that is given the timer’s length in seconds, so it can ring at the end while Obsidian is paused; leave empty for none. With “Ring while Obsidian is closed” on, the timer’s end rings already.')
       .addText((text) =>
         text.setValue(owner.config.shortcut).onChange((value) => owner.updateSettings((s) => (s.shortcut = value.trim()))),
       );
