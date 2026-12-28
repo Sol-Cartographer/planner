@@ -144,11 +144,12 @@ describe('ios/phone.sh', { skip: process.platform !== 'darwin' && 'It takes a Ma
     assert.match(read(SIGNING), /^DEVELOPMENT_TEAM = KLMNO12345$/m);
   });
 
-  it('throws its old profiles away, and none of another app', () => {
+  it('throws its old profiles away and says so, and none of another app', () => {
     write(`${PROFILES}/old.mobileprovision`, 'ABCDE12345.io.github.sol-cartographer.focus.ABCDE12345.widget');
     write(`${PROFILES}/other.mobileprovision`, 'ABCDE12345.com.example.other');
-    run();
+    assert.match(run().said, /^Threw away the old signing profiles/m);
     assert.deepEqual(readdirSync(join(room, PROFILES)), ['other.mobileprovision']);
+    assert.doesNotMatch(run().said, /Threw away/);
   });
 
   it('goes to the iPhone on the cable when there is another in the network', () => {

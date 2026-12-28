@@ -105,7 +105,10 @@ id=$(cat ios/shared/names.xcconfig "$signing" | sed -n 's/^FOCUS_ID = //p' | tai
 
 # For as long as the old profiles are good, Xcode signs with them, and the seven days would not begin anew.
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
-[ ! -d "$profiles" ] || find "$profiles" -type f -exec grep -qF "$id" {} \; -delete
+if [ -d "$profiles" ]; then
+  thrown=$(find "$profiles" -type f -exec grep -qF "$id" {} \; -print -delete)
+  [ -z "$thrown" ] || echo "Threw away the old signing profiles of Focus in $profiles. Xcode makes new ones."
+fi
 
 echo "Building Focus, which can take some minutes. If codesign asks for the Mac's password, type it and choose Always Allow."
 build || explain
