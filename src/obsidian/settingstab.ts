@@ -2,7 +2,8 @@ import { PluginSettingTab, Setting } from 'obsidian';
 import type { App, Plugin, TextComponent } from 'obsidian';
 
 import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
-import type { ProviderId } from '../ai/provider.ts';
+import { NOTHING_TYPED, chosenAi } from '../ai/provider.ts';
+import type { ProviderId, ProviderSettings } from '../ai/provider.ts';
 import { MAX_TIMER_MINUTES, MIN_MINUTES, cleanTimer } from '../core/tasks.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Settings } from '../settings.ts';
@@ -48,6 +49,12 @@ export class FocusSettingTab extends PluginSettingTab {
   override display(): void {
     const { containerEl } = this;
     const settings = this.owner.config;
+    const { provider, apiKey, model, baseUrl } = chosenAi(settings.ai);
+    // For the provider these fields were drawn for, even when another device has chosen another since.
+    const saveTyped = (typed: Partial<ProviderSettings>) =>
+      this.owner.updateSettings(({ ai }) => {
+        ai.own[provider] = { ...NOTHING_TYPED, ...ai.own[provider], ...typed };
+      });
     containerEl.empty();
 
     new Setting(containerEl).setName('Assistant').setHeading();
@@ -58,14 +65,13 @@ export class FocusSettingTab extends PluginSettingTab {
       .addDropdown((dropdown) =>
         dropdown
           .addOptions(PROVIDERS)
-          .setValue(settings.ai.provider)
+          .setValue(provider)
           .onChange(async (value) => {
             await this.owner.updateSettings((s) => (s.ai.provider = value as ProviderId));
             this.display();
           }),
       );
 
-    const provider = settings.ai.provider;
     if (provider !== 'none') {
       new Setting(containerEl)
         .setName('API key')
@@ -76,7 +82,7 @@ export class FocusSettingTab extends PluginSettingTab {
         )
         .addText((text) => {
           text.inputEl.type = 'password';
-          text.setValue(settings.ai.apiKey).onChange((value) => this.owner.updateSettings((s) => (s.ai.apiKey = value.trim())));
+          text.setValue(apiKey).onChange((value) => saveTyped({ apiKey: value.trim() }));
         });
 
       new Setting(containerEl)
@@ -85,8 +91,8 @@ export class FocusSettingTab extends PluginSettingTab {
         .addText((text) =>
           text
             .setPlaceholder(DEFAULT_MODELS[provider])
-            .setValue(settings.ai.model)
-            .onChange((value) => this.owner.updateSettings((s) => (s.ai.model = value.trim()))),
+            .setValue(model)
+            .onChange((value) => saveTyped({ model: value.trim() })),
         );
     }
 
@@ -97,8 +103,8 @@ export class FocusSettingTab extends PluginSettingTab {
         .addText((text) =>
           text
             .setPlaceholder(DEFAULT_LOCAL_BASE_URL)
-            .setValue(settings.ai.baseUrl)
-            .onChange((value) => this.owner.updateSettings((s) => (s.ai.baseUrl = value.trim()))),
+            .setValue(baseUrl)
+            .onChange((value) => saveTyped({ baseUrl: value.trim() })),
         );
     }
 

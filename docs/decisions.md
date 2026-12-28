@@ -200,6 +200,8 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **The assistant is optional and pluggable** (Claude, OpenAI, Gemini, local), with the person's
   own key. Everything works without it; first steps then come from rules. It has twenty seconds for
   whatever it is asked, and after that Focus goes on as if there were none.
+- **Each provider has a key, a model and an address of its own**, so that switching never sends a key to another company.
+  A saved key is left out when nobody can say whose it is.
 - **Fonts come from the device.** The plugin downloads nothing.
 - **Text is written on the page ground too**, so a theme's ink and muted colours must carry on
   ground, body, key and well. The theme test holds all of them; the shades mixed in `base.css`

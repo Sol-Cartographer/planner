@@ -9,14 +9,32 @@
 
 export type ProviderId = 'none' | 'anthropic' | 'openai' | 'gemini' | 'local';
 
-export interface AiSettings {
-  provider: ProviderId;
+/** What a person types for one provider. */
+export interface ProviderSettings {
   /** The user's own key. Not used by `local` unless their server asks for one. */
   apiKey: string;
   /** Model name; empty means the provider's default from `DEFAULT_MODELS`. */
   model: string;
   /** Base URL of an OpenAI-compatible server, used by `local` (for example Ollama). */
   baseUrl: string;
+}
+
+/** The one plain set a provider is made from. */
+export interface AiSettings extends ProviderSettings {
+  provider: ProviderId;
+}
+
+/** What is saved: the provider that is chosen, and what was typed for each of them. */
+export interface AiChoice {
+  provider: ProviderId;
+  own: Partial<Record<ProviderId, ProviderSettings>>;
+}
+
+export const NOTHING_TYPED: ProviderSettings = { apiKey: '', model: '', baseUrl: '' };
+
+/** The set of the chosen provider. Nothing that was typed for another is ever in it. */
+export function chosenAi({ provider, own }: AiChoice): AiSettings {
+  return { ...NOTHING_TYPED, ...own[provider], provider };
 }
 
 export interface CompletionRequest {

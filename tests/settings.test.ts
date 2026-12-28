@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { NO_TIDY_CONSENT } from '../src/core/tidy.ts';
-import { DEFAULT_SETTINGS, migrateLook, withDefaults } from '../src/settings.ts';
+import { DEFAULT_SETTINGS, migrateAi, migrateLook, withDefaults } from '../src/settings.ts';
 
 const ALL_ON = { minutes: true, seconds: true, line: true };
 
@@ -22,6 +22,27 @@ describe('migrateLook', () => {
 
   it('makes nothing of a missing look', () => {
     assert.deepEqual(migrateLook(undefined), {});
+  });
+});
+
+describe('migrateAi', () => {
+  const typed = { apiKey: 'key-of-openai', model: 'my-model', baseUrl: 'http://localhost:1234/v1' };
+
+  it('gives the one key, model and address of an older version to the provider chosen then', () => {
+    assert.deepEqual(migrateAi({ provider: 'openai', ...typed }), { provider: 'openai', own: { openai: typed } });
+  });
+
+  it('gives them to nobody when none was chosen then', () => {
+    assert.deepEqual(migrateAi({ provider: 'none', ...typed }), { provider: 'none', own: {} });
+  });
+
+  it('keeps every provider’s own when a device on 0.9.0 has chosen another and saved its empty fields beside them', () => {
+    const saved = { provider: 'anthropic', own: { openai: typed }, apiKey: '', model: '', baseUrl: '' } as const;
+    assert.deepEqual(migrateAi(saved), { provider: 'anthropic', own: { openai: typed } });
+  });
+
+  it('leaves out a key typed on a device on 0.9.0, which may have changed the provider since', () => {
+    assert.deepEqual(migrateAi({ provider: 'anthropic', own: {}, ...typed }), { provider: 'anthropic', own: {} });
   });
 });
 
@@ -100,6 +121,11 @@ describe('withDefaults', () => {
     const settings = withDefaults(null);
     settings.look.clock.seconds = false;
     assert.deepEqual(DEFAULT_SETTINGS.look.clock, ALL_ON);
+  });
+
+  it('never hands out the shared defaults about the assistant, so that a key typed is not in them', () => {
+    withDefaults(null).ai.own.openai = { apiKey: 'key-of-openai', model: '', baseUrl: '' };
+    assert.deepEqual(DEFAULT_SETTINGS.ai.own, {});
   });
 
   it('never hands out the shared defaults about ringing, so that switching it on does not change them', () => {

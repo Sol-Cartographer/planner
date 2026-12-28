@@ -1,4 +1,5 @@
-import type { AiSettings } from './ai/provider.ts';
+import { NOTHING_TYPED } from './ai/provider.ts';
+import type { AiChoice, ProviderSettings } from './ai/provider.ts';
 import { USUAL_START_MINUTES } from './core/run.ts';
 import { cleanTimer } from './core/tasks.ts';
 import { NO_TIDY_CONSENT } from './core/tidy.ts';
@@ -75,7 +76,7 @@ export interface RingSettings {
 
 export interface Settings {
   look: Look;
-  ai: AiSettings;
+  ai: AiChoice;
   /** Vault folder that holds Focus's notes. */
   folder: string;
   /** `HH:MM` before which nothing is planned. */
@@ -100,8 +101,11 @@ export interface Settings {
 
 /** A look as an older version saved it: before 0.3.0 the clock was one switch, `quietClock`. */
 type SavedLook = Partial<Look> & { quietClock?: boolean };
-type SavedSettings = Partial<Omit<Settings, 'look' | 'rings' | 'tidy'>> & {
+/** The assistant as any version saved it: up to 0.9.0 there was one key, model and address for whichever provider was chosen. */
+type SavedAi = Partial<AiChoice & ProviderSettings>;
+type SavedSettings = Partial<Omit<Settings, 'look' | 'ai' | 'rings' | 'tidy'>> & {
   look?: SavedLook;
+  ai?: SavedAi;
   rings?: Partial<RingSettings>;
   tidy?: Partial<TidyConsent>;
 };
@@ -124,7 +128,7 @@ const DEFAULT_LOOK: Look = {
 
 export const DEFAULT_SETTINGS: Settings = {
   look: DEFAULT_LOOK,
-  ai: { provider: 'none', apiKey: '', model: '', baseUrl: '' },
+  ai: { provider: 'none', own: {} },
   folder: 'Focus',
   dayStart: '08:00',
   hardStop: '17:30',
@@ -146,6 +150,17 @@ export function migrateLook(saved: SavedLook | undefined): Partial<Look> {
   return { ...look, clock: { ...DEFAULT_CLOCK, seconds: false } };
 }
 
+/**
+ * A saved assistant in today's shape: the one key of an older version belongs to the provider chosen then.
+ * Beside `own`, such a key was typed on a device that is still on 0.9.0, where the provider may have been
+ * changed since. Nobody can say whose it is, as with "None", so it is left out.
+ */
+export function migrateAi(saved: SavedAi | undefined): AiChoice {
+  const { provider = 'none', own, ...typed } = saved ?? {};
+  if (own !== undefined || provider === 'none') return { provider, own: { ...own } };
+  return { provider, own: { [provider]: { ...NOTHING_TYPED, ...typed } } };
+}
+
 /** Fills in anything missing from saved settings, so an older save keeps working after an update. */
 export function withDefaults(saved: SavedSettings | null | undefined): Settings {
   const look = migrateLook(saved?.look);
@@ -153,7 +168,7 @@ export function withDefaults(saved: SavedSettings | null | undefined): Settings 
     ...DEFAULT_SETTINGS,
     ...saved,
     look: { ...DEFAULT_LOOK, ...look, clock: { ...DEFAULT_CLOCK, ...look.clock }, parts: { ...EVERY_PART, ...look.parts } },
-    ai: { ...DEFAULT_SETTINGS.ai, ...saved?.ai },
+    ai: migrateAi(saved?.ai),
     startMinutes: cleanTimer(saved?.startMinutes) ?? DEFAULT_SETTINGS.startMinutes,
     keepGoingMinutes: cleanTimer(saved?.keepGoingMinutes),
     rings: { ...DEFAULT_SETTINGS.rings, ...saved?.rings },

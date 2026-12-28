@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
+import { chosenAi } from '../../src/ai/provider.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { keepUnsaved, takeUnsaved } from '../../src/ui/saving.ts';
 import { Notice, Setting } from './obsidian.ts';
@@ -47,6 +48,37 @@ describe('the folder on the settings page', () => {
     Setting.named.get('Provider')?.type('openai');
     await settled();
     assert.equal(Setting.named.get('Folder')?.typed, 'Planner');
+  });
+});
+
+describe('the assistant on the settings page', () => {
+  const FIELDS = ['API key', 'Model', 'Server address'];
+  const choose = async (provider: string) => {
+    Setting.named.get('Provider')?.type(provider);
+    await settled();
+  };
+  const shown = () => FIELDS.map((field) => Setting.named.get(field)?.typed);
+
+  it('shows nothing that was typed for another provider, and shows it again on the way back', async () => {
+    const { page } = await atSettings();
+    await choose('local');
+    page.type('API key', 'key-of-my-server');
+    page.type('Model', 'my-model');
+    page.type('Server address', 'http://localhost:1234/v1');
+    await choose('anthropic');
+    assert.deepEqual(shown().slice(0, 2), ['', '']);
+    await choose('none');
+    await choose('local');
+    assert.deepEqual(shown(), ['key-of-my-server', 'my-model', 'http://localhost:1234/v1']);
+  });
+
+  it('saves a key for the provider it was typed for, though another device has chosen another since', async () => {
+    const { page, plugin, told } = await atSettings();
+    await choose('openai');
+    told.data = { ai: { provider: 'anthropic', own: {} } };
+    await plugin.onExternalSettingsChange();
+    page.type('API key', 'key-of-openai');
+    assert.deepEqual([chosenAi(plugin.config.ai).apiKey, plugin.config.ai.own.openai?.apiKey], ['', 'key-of-openai']);
   });
 });
 

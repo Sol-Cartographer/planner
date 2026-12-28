@@ -2,6 +2,7 @@ import { Notice, Platform, getLinkpath, requestUrl } from 'obsidian';
 import type { App, PluginManifest } from 'obsidian';
 
 import { createProvider } from '../ai/index.ts';
+import { chosenAi } from '../ai/provider.ts';
 import type { AiProvider, PostJson } from '../ai/provider.ts';
 import { CalendarFeeds, calendarAddresses } from '../calendar/feeds.ts';
 import { minuteOfDay } from '../core/alerts.ts';
@@ -117,7 +118,7 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
     openNote: (link) => void openSource(app, files, link),
     draft: keptDraft(app, manifest),
     saveLook: context.saveLook,
-    assistant: (): AiProvider | null => createProvider(settings().ai, postJson),
+    assistant: (): AiProvider | null => createProvider(chosenAi(settings().ai), postJson),
     timerStarted: (seconds) => {
       // Opening the address leaves Obsidian for the Shortcuts app, which sends the person back when it is done.
       const address = handoffAddress(settings().shortcut, Platform.isMobile, seconds);
