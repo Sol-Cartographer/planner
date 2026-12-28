@@ -114,9 +114,13 @@ export class News {
 
   /** Not while a note cannot be read, because a task or a block that is missing would pass for one that is gone. */
   private async workOffPresses(): Promise<void> {
-    const { phone, session, now } = this.app;
-    if (!session.getState().isWhole) return;
-    await workOff(await phone.ask('pings.pressed'), session, now(), () => phone.ask('pings.done', { count: 1 }));
+    const { app } = this;
+    if (!app.session.getState().isWhole) return;
+    await workOff(await app.phone.ask('pings.pressed'), app.session, {
+      now: app.now(),
+      done: () => app.phone.ask('pings.done', { count: 1 }),
+      ringAgain: (wordAgain) => app.changeSettings({ wordAgain }),
+    });
   }
 }
 

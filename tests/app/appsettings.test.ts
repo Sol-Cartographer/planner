@@ -16,6 +16,7 @@ const DEFAULTS = {
   pingsPutOffUntil: '',
   dailyWord: true,
   dailyWordAt: '10:00',
+  wordAgain: null,
   draft: '',
 };
 

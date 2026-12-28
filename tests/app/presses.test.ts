@@ -38,7 +38,7 @@ const open = (blocks: Block[] = []) => openSession({ tasks: [URGENT, QUICK, LATE
 /** Works these off at noon, and tells how many are done with. */
 async function workOffAtNoon(session: FocusSession, ...presses: Press[]): Promise<number> {
   let count = 0;
-  await workOff(presses, session, NOON, async () => void (count += 1));
+  await workOff(presses, session, { now: NOON, done: async () => void (count += 1), ringAgain: () => {} });
   return count;
 }
 
@@ -96,8 +96,12 @@ describe('Later on a ping', () => {
     assert.deepEqual(await timesAfter(twice, '09:00'), ['11:00']);
   });
 
-  it('does nothing when that time is no longer set aside', async () => {
-    assert.deepEqual(await timesAfter([press('later', 'later')], '15:00'), ['15:00']);
+  it('moves nothing when no time was set aside for it, as for the word a day, and has it ring again', async () => {
+    const { session, store } = await open([block('later', '15:00')]);
+    const again: Ping[] = [];
+    await workOff([press('later', 'later')], session, { now: NOON, done: async () => {}, ringAgain: (ping) => again.push(ping) });
+    assert.deepEqual(again, [{ ...pingOf('later'), time: '13:00' }]);
+    assert.deepEqual(await store.loadBlocks(TODAY, TODAY), [block('later', '15:00')]);
   });
 });
 

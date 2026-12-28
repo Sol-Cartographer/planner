@@ -6,6 +6,7 @@ import { addDays } from '../../src/core/dates.ts';
 import type { Ping } from '../../src/core/pings.ts';
 import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { newNote } from '../../src/store/tasknote.ts';
+import type { FocusSession } from '../../src/ui/session.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import { TOMORROW, edit, settle } from '../ui/sessions.ts';
 import { callsDuring, makeApp, openApp, stillInICloud } from './apps.ts';
@@ -110,25 +111,57 @@ describe('the word a day', () => {
     assert.deepEqual(said, ['Hard stop', 'One small step', 'One small step', 'Everything is where you left it']);
   });
 
-  it('comes again an hour after Later, unless the person looks in before', async () => {
-    const { phone, pass, now } = await openWithWord();
+  /** Later is pressed on the word of the next morning, and Focus is opened right after that. */
+  async function openAfterLater() {
+    const opened = await openWithWord();
+    const { phone, pass, now } = opened;
     phone.leave();
     pass(22 * 60);
     phone.press(phone.rung.at(-1) as Ping, 'later', now());
-    assert.deepEqual(daysOfPingsAt('11:00', phone), [TOMORROW]);
     phone.comeBack();
     await settle();
-    assert.deepEqual(daysOfPingsAt('11:00', phone), []);
+    return opened;
+  }
+
+  it('comes again an hour after Later, once, also when the person looks in before', async () => {
+    const { phone } = await openAfterLater();
+    assert.deepEqual(daysOfPingsAt('11:00', phone), [TOMORROW]);
   });
 
-  it('comes at the time that is set, and no more once it is switched off', async () => {
+  it('comes again also when iOS has ended the app meanwhile', async () => {
+    const { phone } = await openAfterLater();
+    const later = await makeApp({ notes: ONE_TASK, prepare: (same) => (same.settings = phone.settings) });
+    later.pass(22 * 60);
+    await later.news.begin();
+    await settle();
+    assert.deepEqual(daysOfPingsAt('11:00', later.phone), [TOMORROW]);
+  });
+
+  for (const [what, act] of [
+    ['begun', (session) => session.start()],
+    ['done', (session) => session.alreadyDone()],
+    ['put off', (session) => session.notToday()],
+  ] as [string, (session: FocusSession) => unknown][]) {
+    it(`does not come again once its task is ${what}`, async () => {
+      const { app, phone } = await openAfterLater();
+      await act(app.session);
+      await settle();
+      assert.deepEqual(daysOfPingsAt('11:00', phone), []);
+    });
+  }
+
+  it('comes at the time that is set', async () => {
     const { app, phone } = await openWithWord();
     app.setTime('dailyWordAt', '08:30');
     await settle();
     assert.deepEqual(daysOfPingsAt('08:30', phone), inDays(1, 2, 3));
+  });
+
+  it('comes no more once it is switched off, nor does the one that Later was pressed on', async () => {
+    const { app, phone } = await openAfterLater();
     app.changeSettings({ dailyWord: false });
     await settle();
-    assert.deepEqual(daysOfPingsAt('08:30', phone), []);
+    assert.deepEqual(times(phone.pings), [`${TOMORROW} 17:30`]);
   });
 });
 

@@ -11,24 +11,32 @@ import type { Press } from './phone.ts';
 /** Someone who pressed Start longer ago than this is no longer waiting for the timer. */
 const STILL_WAITING_MS = 10 * 60 * 1000;
 
+interface Dealing {
+  now: Date;
+  /** Comes after each press that is dealt with. */
+  done: () => Promise<void>;
+  /** Has a ping ring once more, at the day and time it has. */
+  ringAgain: (ping: Ping) => void;
+}
+
 /**
  * One after the other as they were pressed, because one can be about what the one before it did. So one that cannot be
- * saved just now keeps back those after it. After each that is dealt with comes `done`.
+ * saved just now keeps back those after it.
  */
-export async function workOff(presses: readonly Press[], session: FocusSession, now: Date, done: () => Promise<void>): Promise<void> {
+export async function workOff(presses: readonly Press[], session: FocusSession, dealing: Dealing): Promise<void> {
   for (const press of presses) {
-    if (!(await actOn(press, session, now))) return;
-    await done();
+    if (!(await actOn(press, session, dealing))) return;
+    await dealing.done();
   }
 }
 
 /** False when it could not be saved just now. */
-async function actOn({ ping, key, at }: Press, session: FocusSession, now: Date): Promise<boolean> {
+async function actOn({ ping, key, at }: Press, session: FocusSession, { now, ringAgain }: Dealing): Promise<boolean> {
   const task = session.getState().tasks.find(({ id }) => id === ping.taskId);
   if (!task || isDoneOn(task, ping.day)) return true;
   const pressedAt = new Date(at);
   const isStillWaiting = now.getTime() - pressedAt.getTime() <= STILL_WAITING_MS;
-  if (key === 'later') return moveToLater(session, ping, pressedAt);
+  if (key === 'later') return moveToLater(session, ping, pressedAt, ringAgain);
   if (key === 'notToday') return putAway(session, task.id, toDay(pressedAt));
   bringUp(session, task.id, key === 'start' && isStillWaiting);
   return true;
@@ -41,12 +49,19 @@ function bringUp(session: FocusSession, id: string, isStarting: boolean): void {
   else session.showCard(id);
 }
 
-/** The block goes to where its ping comes again. Late in the evening there is no such time, and it stays. */
-async function moveToLater(session: FocusSession, ping: Ping, pressedAt: Date): Promise<boolean> {
+/**
+ * The block goes to where its ping comes again. Late in the evening there is no such time, and it stays. The word a day has no
+ * block, and only rings again.
+ */
+async function moveToLater(session: FocusSession, ping: Ping, pressedAt: Date, ringAgain: Dealing['ringAgain']): Promise<boolean> {
+  const again = againAt(pressedAt);
+  if (!again) return true;
   const { blocks } = session.getState();
   const block = blocks.find(({ day, time, taskId }) => day === ping.day && time === ping.time && taskId === ping.taskId);
-  const again = againAt(pressedAt);
-  if (!block || !again) return true;
+  if (!block) {
+    ringAgain({ ...ping, ...again });
+    return true;
+  }
   const moved = { ...block, ...again };
   // Moving a block tells nobody by itself, and the phone has to hear of its new time.
   if (await session.day.moveBlock(block, moved)) session.day.sayPlanned(moved);

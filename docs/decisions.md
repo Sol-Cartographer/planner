@@ -175,8 +175,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **The iPhone app sends a word a day, and stops by itself.** Whoever forgets things forgets the planner, too, but what
   rings for ever is soon swiped away unread. So it is laid for the next three days, and anew at each opening. It offers the
   card that Focus would open with that day, unless something planned rings then, which is cue enough. The third says that it
-  is the last, so that the quiet after it is no reproach. It names no count, no gap and no date. The person can set its time,
-  or switch it off.
+  is the last, so that the quiet after it is no reproach. It names no count, no gap and no date. Later brings it back in an
+  hour, also when Focus was opened meanwhile, unless something was done about its task by then. The person can set its time, or
+  switch it off.
 - **What has rung on the iPhone goes away as soon as Focus is on the screen**, all of it. Whoever returns after a bad week must
   not find a pile of "Planned for now". What still counts is on the card, and a key pressed on a ping does its work all the same.
 - **While the iPhone app cannot reach the folder with the notes, it says so and tries again every half minute.** An empty

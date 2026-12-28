@@ -4,10 +4,12 @@
  */
 
 import { addDays, minuteAt, toDay } from '../core/dates.ts';
+import { timeOf } from '../core/dayplan.ts';
 import { plainWords } from '../core/logline.ts';
 import { nextUp } from '../core/next.ts';
 import { pingsAhead, timerPing } from '../core/pings.ts';
 import type { Ping, PingInput } from '../core/pings.ts';
+import { isAvailable } from '../core/rank.ts';
 import type { Block, Day, RunCard } from '../core/types.ts';
 import { widgetEntries } from '../core/widget.ts';
 import type { WidgetEntry } from '../core/widget.ts';
@@ -23,6 +25,8 @@ interface Plan extends PingInput {
   run: readonly RunCard[];
   position: number;
   phase: Phase;
+  /** The word a day that comes once more, because Later was pressed on it. */
+  wordAgain: Ping | null;
   /** Whether the person lets Focus ring. */
   mayRing: boolean;
   /** Whether every note could be read. */
@@ -92,6 +96,7 @@ export class Ahead {
       timer: session.running,
       hardStop: namedHardStop(state, settings.hardStop),
       dailyWordAt: settings.dailyWord ? settings.dailyWordAt : '',
+      wordAgain: settings.dailyWord ? settings.wordAgain : null,
       mayRing: phoneSays.pings === 'yes',
       isWhole,
     };
@@ -144,7 +149,16 @@ function isSamePlan(one: Plan, other: Plan): boolean {
 
 /** None while the phone may not ring, so that all of them are handed over once it may. */
 function pingsOf(plan: Plan): Ping[] {
-  return plan.mayRing ? pingsAhead(plan) : [];
+  const { wordAgain, mayRing } = plan;
+  if (!mayRing) return [];
+  return wordAgain && isStillToCome(wordAgain, plan) ? [...pingsAhead(plan), wordAgain] : pingsAhead(plan);
+}
+
+/** Not once something was done about its task: a ping for pills that were taken meanwhile would have somebody take them twice. */
+function isStillToCome({ day, time, taskId }: Ping, { today, minute, tasks }: Plan): boolean {
+  const task = tasks.find(({ id }) => id === taskId);
+  const isUntouched = task !== undefined && isAvailable(task, today) && task.lastStarted !== today;
+  return isUntouched && `${day} ${time}` > `${today} ${timeOf(minute)}`;
 }
 
 function entriesOf(plan: Plan): WidgetEntry[] {
