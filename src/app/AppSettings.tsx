@@ -24,14 +24,16 @@ const SAID_OF_PINGS: Record<Allowed, string> = {
 
 /** The app's own page of settings. Whatever is changed here is saved at once. */
 export function AppSettings({ app }: { app: PhoneApp }) {
+  // It stays so when the notes are found while the sheet is open, or a part would fold away under the finger.
+  const [isAboutNotes] = useState(app.isOutOfReach);
   return (
     <BottomSheet title="Settings" name="Settings of Focus" onClose={() => app.session.closeSheet()}>
       <div>
-        <PingsSection app={app} />
+        <PingsSection app={app} open={!isAboutNotes} />
         <TimerSection app={app} />
         <DaySection app={app} />
         <CalendarSection app={app} />
-        <NotesSection app={app} />
+        <NotesSection app={app} open={isAboutNotes} />
         <CopySection app={app} />
         <PrivacySection />
       </div>
@@ -39,10 +41,10 @@ export function AppSettings({ app }: { app: PhoneApp }) {
   );
 }
 
-function PingsSection({ app }: { app: PhoneApp }) {
+function PingsSection({ app, open }: { app: PhoneApp; open: boolean }) {
   const { pings } = app.phoneSays;
   return (
-    <Section title="Pings" chosen={pings === 'yes' ? 'On' : 'Off'} open>
+    <Section title="Pings" chosen={pings === 'yes' ? 'On' : 'Off'} open={open}>
       <p class="focus-small">
         Your phone can ring when a timer ends, when it is time for something you planned, {HEADS_UP_MINUTES} minutes before your own
         appointments and at their time, for a word a day, and at your hard stop, the end of your day. It does so while Focus is
@@ -146,20 +148,19 @@ function CalendarSection({ app }: { app: PhoneApp }) {
   );
 }
 
-function NotesSection({ app }: { app: PhoneApp }) {
+function NotesSection({ app, open }: { app: PhoneApp; open: boolean }) {
   const { session } = app;
   const { kind, name } = app.phoneSays.home;
   const isPicked = kind === 'picked';
-  const isRead = session.getState().ready;
   return (
-    <Section title="Your notes" chosen={isPicked ? name : 'On this phone'} open={!isRead}>
+    <Section title="Your notes" chosen={isPicked ? name : 'On this phone'} open={open}>
       <p class="focus-small">
         Your tasks are small files, and they are yours.{' '}
         {isPicked
           ? `They are in “${name}”, the folder you chose.`
           : 'You find them in the Files app, under On My iPhone, in the folder Focus. What you let go is in the folder Trash there.'}
       </p>
-      {!isRead && <p>They cannot be read just now. Open Focus again in a moment, or choose their folder once more.</p>}
+      {app.isOutOfReach && <p>They cannot be reached just now, and Focus goes on trying. If their folder was moved, choose it once more.</p>}
       {session.isBusy ? (
         <p>The folder stays as it is while a timer runs or its win is on screen. After that you can change it.</p>
       ) : (

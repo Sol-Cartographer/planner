@@ -31,10 +31,7 @@ export class News {
 
   /** The first opening. What the phone tells meanwhile waits for it. */
   begin(): Promise<void> {
-    return this.inTurn(async () => {
-      await this.app.open();
-      await this.workOffPresses();
-    });
+    return this.inTurn(() => this.open());
   }
 
   /** For every half minute. */
@@ -55,6 +52,11 @@ export class News {
     return done;
   }
 
+  private async open(): Promise<void> {
+    await this.app.open();
+    await this.workOffPresses();
+  }
+
   /** `isSaved` is false when a thought came with the news and could not be saved. */
   private async answer(news: NewsInTurn, isSaved: boolean): Promise<void> {
     const { app } = this;
@@ -72,7 +74,7 @@ export class News {
 
   /**
    * An app that is closed stands still, so the time since the last beat is how long the person was away. After some news,
-   * a note that could not be read at the last opening may be there.
+   * a note that could not be read at the last opening may be there. A folder that was out of reach may be back at any time.
    */
   private async keepUp({ mayReadMore = false } = {}): Promise<void> {
     const { app } = this;
@@ -81,9 +83,10 @@ export class News {
     this.lastBeat = now;
     // Nothing on the page may change under the hands of someone who is typing, so even a new day waits.
     if (this.isTyping()) return;
-    if (this.owesOpening || (mayReadMore && !app.session.getState().isWhole)) {
+    const { ready, isWhole } = app.session.getState();
+    if (this.owesOpening || !ready || (mayReadMore && !isWhole)) {
       this.owesOpening = false;
-      await app.open();
+      await this.open();
     }
     await app.session.beat();
   }
@@ -97,7 +100,7 @@ export class News {
   /** The widget shows the card, so an address that asks for nothing in particular leads there. */
   private follow(url: string, isSaved: boolean): void {
     const { phone, session } = this.app;
-    // While the notes cannot be looked into, the way to another folder stays on the screen.
+    // While the notes are out of reach there is nothing to lead to, and what says so stays on the screen.
     if (!session.getState().ready) return;
     const parameters = parametersOf(url);
     // A thought that could not be saved stands in the field by now.

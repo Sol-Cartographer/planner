@@ -12,6 +12,7 @@ import { isDark } from '../ui/madethemes.ts';
 import { MATCH_THEME_ID } from '../ui/themes.ts';
 import { AppSettings } from './AppSettings.tsx';
 import { News } from './news.ts';
+import { OutOfReach } from './OutOfReach.tsx';
 import type { Phone, PhoneNews } from './phone.ts';
 import { PhoneApp } from './phoneapp.ts';
 import { PingQuestion } from './PingQuestion.tsx';
@@ -81,6 +82,7 @@ function Page({ app }: { app: PhoneApp }) {
   return (
     <div ref={page} class="app" style={{ background: ground }} onChange={feelTick}>
       <App session={session} hardStop={settings.hardStop} page={document}>
+        <OutOfReach app={app} />
         <PingQuestion app={app} />
         {sheet === 'settings' && <AppSettings app={app} />}
       </App>

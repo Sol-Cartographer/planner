@@ -7,10 +7,12 @@ import { DEFAULT_SETTINGS } from '../../src/settings.ts';
 import { newNote } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import { LATER, QUICK, TOMORROW, URGENT, minutesBeforeNoon, settle } from '../ui/sessions.ts';
-import { makeApp, openApp, stillInICloud } from './apps.ts';
+import { makeApp, openApp, outOfReach, stillInICloud } from './apps.ts';
 
 const noteOf = (task: { id: string }) => ({ [`tasks/${task.id}.md`]: newNote(makeTask(task)) });
 const THREE_TASKS = { ...noteOf(URGENT), ...noteOf(QUICK), ...noteOf(LATER) };
+
+const pingAt = (time: string) => ({ id: time, day: TODAY, time, title: '', body: '', taskId: 'later' });
 
 /** The app with the second of its cards on screen, which only an opening afresh takes back to the first. */
 async function openOnSecondCard() {
@@ -74,10 +76,7 @@ describe('coming back to the app', () => {
   });
 
   it('reads the notes again when some could not be read before', async () => {
-    const { phone, news, state } = await makeApp({ notes: THREE_TASKS });
-    phone.files.before = () => {
-      throw new Error('The folder is not there.');
-    };
+    const { phone, news, state } = await makeApp({ notes: THREE_TASKS, prepare: outOfReach });
     await news.begin();
     assert.equal(state().ready, false);
     phone.files.before = () => {};
@@ -93,6 +92,22 @@ describe('half a minute later', () => {
     pass(1);
     await news.beat();
     assert.deepEqual([cardId(), state().minute], ['urgent', 12 * 60 + 1]);
+  });
+
+  it('finds a folder that was out of reach, and does what a press on a ping has waited to do', async () => {
+    const { phone, news, state } = await makeApp({
+      notes: THREE_TASKS,
+      prepare: (one) => {
+        outOfReach(one);
+        one.press(pingAt('11:59'), 'start', minutesBeforeNoon(1));
+      },
+    });
+    await news.begin();
+    await news.beat();
+    assert.equal(state().ready, false);
+    phone.files.before = () => {};
+    await news.beat();
+    assert.deepEqual([state().ready, state().phase], [true, 'running']);
   });
 });
 
@@ -145,7 +160,6 @@ describe('a thought that was said to the phone', () => {
 });
 
 describe('a press on a ping', () => {
-  const pingAt = (time: string) => ({ id: time, day: TODAY, time, title: '', body: '', taskId: 'later' });
   const planned = (...lines: string[]) => ({ ...THREE_TASKS, 'plan.md': lines.map((line) => `- ${TODAY} ${line}\n`).join('') });
 
   it('that came with the app closed does its work once the notes are read', async () => {
@@ -278,15 +292,12 @@ describe('an address that opened the app', () => {
     });
   }
 
-  it('leaves the way to another folder on the screen when the notes cannot be looked into', async () => {
-    const { phone, news, state } = await makeApp();
-    phone.files.before = () => {
-      throw new Error('The folder is not there.');
-    };
+  it('leads nowhere while the folder is out of reach, and its thought is kept', async () => {
+    const { phone, news, state } = await makeApp({ prepare: outOfReach });
     await news.begin();
     phone.tell({ name: 'opened', url: 'focus://open?capture=Call%20Sam' });
     await settle();
-    assert.deepEqual([state().sheet, state().draft], ['settings', 'Call Sam']);
+    assert.deepEqual([state().sheet, state().draft], [null, 'Call Sam']);
   });
 });
 

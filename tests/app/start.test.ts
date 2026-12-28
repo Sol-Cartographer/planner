@@ -12,11 +12,14 @@ import { LAYOUTS } from '../../src/ui/layouts.ts';
 import { handsOn } from '../ui/drawn.ts';
 import { TestElement, TestPage } from '../ui/page.ts';
 import { NOON, settle } from '../ui/sessions.ts';
+import { outOfReach } from './apps.ts';
 
 const { start } = await import('../../src/app/start.tsx');
 
 /** Longer than it takes until what is typed is saved. */
 const A_MOMENT_MS = 1000;
+
+const HALF_A_MINUTE_MS = 30 * 1000;
 
 const shown: TestElement[] = [];
 
@@ -55,6 +58,21 @@ it('“Not now” takes the question about pings away', async () => {
   assert.match(text(), /May Focus ring/);
   await press('Not now');
   assert.doesNotMatch(text(), /May Focus ring/);
+});
+
+it('a folder out of reach is said to be so, with the way to the settings, until a try finds it', async () => {
+  const phone = new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' }));
+  outOfReach(phone);
+  const { press, text } = await show(phone);
+  assert.match(text(), /Your notes cannot be reached just now/);
+  await press('Settings');
+  assert.match(text(), /Choose another folder/);
+
+  phone.files.before = () => {};
+  mock.timers.tick(HALF_A_MINUTE_MS);
+  await settle();
+  assert.match(text(), /Call mum/);
+  assert.doesNotMatch(text(), /cannot be reached/);
 });
 
 describe('the page of the app', () => {

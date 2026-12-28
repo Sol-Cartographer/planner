@@ -58,6 +58,26 @@ body {
     top: -100px;
   }
 
+  /* --- While the folder with the notes is out of reach ------------------------- */
+
+  /* It stands where the planner would. That nothing could be saved there meanwhile is the same news, so it is said only once. */
+  &:has(> .app-away:not(:empty)) :is(.focus-loading, .focus-problem) {
+    display: none;
+  }
+
+  .app-away > section {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    padding: 24px;
+    color: var(--ink);
+    font: 400 16px/1.4 var(--font-ui);
+    text-align: center;
+  }
+
   /* --- The question about pings ---------------------------------------------- */
 
   /* A row of its own under the page, which is that much lower for it, so that it lies over no key. */
@@ -87,7 +107,7 @@ body {
     flex: 1;
   }
 
-  .app-ask .focus-link {
+  :is(.app-ask, .app-away) .focus-link {
     padding: 0 8px;
     color: var(--ink);
     font-size: 14px;

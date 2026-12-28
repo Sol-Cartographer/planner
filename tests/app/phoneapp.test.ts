@@ -7,7 +7,7 @@ import { MemoryFiles } from '../../src/store/memoryfiles.ts';
 import { newNote } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
 import { settle } from '../ui/sessions.ts';
-import { makeApp, openApp } from './apps.ts';
+import { makeApp, openApp, outOfReach } from './apps.ts';
 
 const TAX = { 'tasks/Tax.md': newNote(makeTask({ id: 'Tax', title: 'Tax' })) };
 const PLANNED = { ...TAX, 'plan.md': `- ${TODAY} 14:00-14:45 [[Tax]]\n` };
@@ -276,17 +276,23 @@ describe('another folder', () => {
 });
 
 describe('a folder that cannot be looked into', () => {
-  it('leads to where another one is chosen', async () => {
-    const { news, state } = await makeApp({ prepare: ({ files }) => (files.before = CANNOT_READ) });
+  it('is said to be out of reach, and no longer once another one is picked', async () => {
+    const { app, phone, news } = await makeApp({ prepare: outOfReach });
+    assert.equal(app.isOutOfReach, false);
     await news.begin();
-    assert.deepEqual([state().ready, state().sheet], [false, 'settings']);
+    assert.equal(app.isOutOfReach, true);
+    phone.folderToPick = { name: 'Focus', files: new MemoryFiles() };
+    phone.before = (name) => (name.startsWith('files.') ? new Promise(() => {}) : undefined);
+    void app.changeFolder('folder.pick');
+    await settle();
+    assert.equal(app.isOutOfReach, false);
   });
 
   it('leaves the planner on the screen when it was read before', async () => {
-    const { app, phone, state } = await openApp({ notes: TAX });
+    const { app, phone } = await openApp({ notes: TAX });
     phone.files.before = CANNOT_READ;
     await app.open();
-    assert.deepEqual([app.session.card?.task.id, state().sheet], ['Tax', null]);
+    assert.deepEqual([app.session.card?.task.id, app.isOutOfReach], ['Tax', false]);
   });
 });
 

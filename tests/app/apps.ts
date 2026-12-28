@@ -70,6 +70,13 @@ export const stillInICloud = (note: string) => (phone: PretendPhone): void => {
   };
 };
 
+/** Not even the names of the notes can be had. */
+export const outOfReach = ({ files }: PretendPhone): void => {
+  files.before = () => {
+    throw new Error('The folder is not there.');
+  };
+};
+
 /** The names of the calls that were made while `action` ran, without those about files. */
 export async function callsDuring(phone: PretendPhone, action: () => unknown): Promise<string[]> {
   const before = phone.asked.length;

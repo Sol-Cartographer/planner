@@ -50,6 +50,7 @@ export class PhoneApp {
   private readonly store: NoteStore;
   private readonly host: Host;
   private readonly ahead: Ahead;
+  private hasFailedToOpen = false;
 
   static async begin(options: PhoneAppOptions): Promise<PhoneApp> {
     const { phone } = options;
@@ -77,11 +78,15 @@ export class PhoneApp {
     this.session = this.newSession();
   }
 
-  /** Reads the notes. When not even their folder can be looked into, all there is to show is the way to another one. */
+  /** Reads the notes. When not even their folder can be looked into, the screen says so and every beat tries again. */
   async open(): Promise<void> {
-    await this.session.open().catch(() => {
-      if (!this.session.getState().ready) this.session.openSheet('settings');
-    });
+    await this.session.open().catch(() => (this.hasFailedToOpen = true));
+    this.draw();
+  }
+
+  /** Whether there is nothing to show, because the folder with the notes could not be looked into so far. */
+  get isOutOfReach(): boolean {
+    return this.hasFailedToOpen && !this.session.getState().ready;
   }
 
   changeSettings(changes: Partial<AppSettings>): void {
@@ -159,6 +164,7 @@ export class PhoneApp {
     forgetUnsaved();
     this.ahead.takeBack();
     this.session = this.newSession();
+    this.hasFailedToOpen = false;
     this.changeSettings({ tidy: NO_TIDY_CONSENT });
     await this.open();
     if (wasOwn && home.kind === 'picked') this.offerWayBack(home);
