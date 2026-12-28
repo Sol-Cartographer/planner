@@ -42,6 +42,11 @@ body {
     user-select: none;
   }
 
+  /* The notes are read before anyone could read this, and it would only flash at every start. It is for when that takes long. */
+  .focus-loading {
+    animation: app-long 1ms 700ms backwards;
+  }
+
   /* The shade over the page goes on behind the clock. */
   .focus-sheet__backdrop {
     top: -100px;
@@ -81,5 +86,11 @@ body {
     color: var(--ink);
     font-size: 14px;
     white-space: nowrap;
+  }
+}
+
+@keyframes app-long {
+  from {
+    opacity: 0;
   }
 }
