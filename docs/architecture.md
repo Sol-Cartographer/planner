@@ -146,6 +146,8 @@ stays under `tasks/`.
 - A key may go away with its own press: `src/ui/keyboard.ts` watches every drawing and finds the keyboard another place.
 - An iPhone shows its keyboard only for a field that is focused right at a touch. One that is focused after an `await`, a timer or
   an address has the caret and no keyboard, so the app's page asks the phone for it (`phone.keyboard`).
+- The app's page ends where the keyboard begins, so it is half as high while something is typed. What has to be found then has to be
+  found in that half.
 - When something else comes to lie under the finger, `src/ui/doubletap.ts` holds the second half of a double tap. It cannot
   know of a key that stays where it is and means something else: that one waits by `useSettled`, as the large key does.
 - A tab can be in a window of its own, and be moved there while it is open. So nothing in `src/ui` uses the global
