@@ -66,10 +66,16 @@ final class FolderInUse: Sendable {
       return watch.changes()
     }
     // It has not been looked for yet, or it was moved or out of reach.
+    let last = inUse.withLock { $0?.watch }
     let found = try find()
     try deadline.commit()
-    use(found)
+    use(found, insteadOf: last)
     return []
+  }
+
+  /// To find a folder can take long. When the person has picked another one meanwhile, that one stays.
+  func use(_ found: Notes, insteadOf last: Watch?) {
+    if inUse.withLock({ $0?.watch === last }) { use(found) }
   }
 
   func leave() { inUse.withLock { $0 }?.watch?.end() }

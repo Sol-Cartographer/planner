@@ -6,6 +6,7 @@
  * - Every call is answered or fails within ten seconds, except those that wait for the person: `pings.ask`,
  *   `calendar.ask`, `calendar.choose`, `folder.pick`, `copy.share` and `copy.pick`. One that has begun to change something by
  *   then is answered once that is done. One that fails has changed nothing.
+ * - The page is there before the phone has found the folder with the notes, so what it asks about them waits for that.
  * - Calls of the same name are carried out in the order they came.
  * - The page saves as it is hidden, so a call that has come in is finished after the app has left the screen, too.
  * - When iOS ends the page by itself, the shell loads it again.

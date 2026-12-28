@@ -54,7 +54,10 @@ extension Phone {
   private func onNotes<Input: Decodable & Sendable, Answer: Encodable & Sendable>(
     _ name: String, _ type: Input.Type, _ answer: @escaping @Sendable (Notes, Input, Deadline) async throws -> Answer
   ) {
-    bridge.answer(name, type) { [folder] input, deadline in try await answer(folder.notes(), input, deadline) }
+    bridge.answer(name, type) { [weak self, folder] input, deadline in
+      if (try? folder.notes()) == nil { await self?.lookForFolder() }
+      return try await answer(folder.notes(), input, deadline)
+    }
   }
 
   private func answerAboutPings() {

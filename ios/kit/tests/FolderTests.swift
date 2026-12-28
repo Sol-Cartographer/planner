@@ -70,6 +70,13 @@ struct FolderTests {
     #expect(try folder.home().name == "Moved")
   }
 
+  @Test func `a folder that is found late does not take the place of one that was picked meanwhile`() throws {
+    let (late, last) = (try folder.find(), try folder.notes().watch)
+    _ = try folder.use(picked: vault)
+    folder.use(late, insteadOf: last)
+    #expect(try folder.notes().list("tasks") == ["tasks/Theirs.md"])
+  }
+
   @Test func `the trash of the app's own folder can be seen`() async throws {
     _ = try await folder.notes().trash("tasks/Mine.md", Deadline())
     #expect(room.text("own/Trash/Mine.md") != nil)
