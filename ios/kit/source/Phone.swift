@@ -25,8 +25,11 @@ public final class Phone {
   let teller = Teller()
   private let thoughts: Thoughts
   private var page: Page?
+  private var isOnScreen = true
   /// The look at the folder that is under way, if one is.
-  private var look: Task<[String], Never>?
+  private var look: Task<Void, Never>?
+  /// The notes that others have changed, until the page has heard of them.
+  private var changed: [String] = []
 
   /**
    * `notes` is the app's own folder for notes, which the Files app shows. `drawer` is the one for what the app keeps to itself,
@@ -78,6 +81,7 @@ public final class Phone {
 
   /// The app has left the screen. It has to stay awake until this returns, because the page saves as it goes.
   public func left() async {
+    isOnScreen = false
     teller.leave()
     folder.leave()
     await bridge.finished()
@@ -85,7 +89,13 @@ public final class Phone {
 
   /// The app is on the screen again. When it has only just started, that is no news.
   public func cameBack() async {
-    if teller.isAway { teller.comeBack(changed: await lookAtFolder()) }
+    isOnScreen = true
+    guard teller.isAway else { return }
+    await lookAtFolder()
+    // It may have left once more meanwhile. Then the page hears of all this at the next return.
+    guard isOnScreen else { return }
+    teller.comeBack(changed: changed)
+    changed = []
   }
 
   /// Before anybody has touched the page, keys do not go to it, and no field in it gets the keyboard, whatever a script does.
@@ -96,20 +106,22 @@ public final class Phone {
 
   /// For the calls that find no folder. One look is enough for all that come while it is under way.
   func lookForFolder() async {
-    if let look { _ = await look.value } else { await lookAtFolder() }
+    if let look { await look.value } else { await lookAtFolder() }
   }
 
-  /// Finds the folder, and gives the notes in it that others have changed since the app left. One look comes after the other.
-  @discardableResult
-  private func lookAtFolder() async -> [String] {
-    while let look { _ = await look.value }
+  /// Finds the folder, and the notes in it that others have changed. One look comes after the other.
+  private func lookAtFolder() async {
+    while let look { await look.value }
     let next = Task {
-      defer { look = nil }
       // The thoughts that had to be kept go first, so that the page hears of the tray as of any other note. It does not wait long.
       try? await thoughts.bring(within: .seconds(2))
-      return (try? await inTime(.seconds(10)) { [folder] deadline in try await offMain { try folder.lookAgain(deadline) } }) ?? []
+      let found = try? await inTime(.seconds(10)) { [folder] deadline in try await offMain { try folder.lookAgain(deadline) } }
+      changed += found ?? []
+      // The app may have left meanwhile, and iOS ends one that goes on watching a folder.
+      if !isOnScreen { folder.leave() }
+      look = nil
     }
     look = next
-    return await next.value
+    await next.value
   }
 }

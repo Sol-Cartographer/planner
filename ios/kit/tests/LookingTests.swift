@@ -6,6 +6,7 @@ import Testing
 @MainActor
 struct LookingTests {
   private let room: Room
+  private let page = PretendPage()
 
   init() throws {
     room = try Room()
@@ -15,7 +16,7 @@ struct LookingTests {
   private func startedAnew() -> Phone {
     Phone(
       notes: room.at("own"), drawer: room.at("drawer"), shared: room.at("shared"), screen: PretendScreen(),
-      centre: PretendCentre(), calendars: PretendCalendars())
+      centre: PretendCentre(), calendars: PretendCalendars(), bridge: Bridge(pause: .milliseconds(10)))
   }
 
   private func tasks(_ phone: Phone) async throws -> String { try await phone.bridge.ask("files.list", ["folder": "tasks"]) }
@@ -34,5 +35,27 @@ struct LookingTests {
     await #expect(throws: Failure.self) { try await tasks(phone) }
     try room.write("Vault/tasks/Theirs.md")
     #expect(try await tasks(phone) == #"["tasks/Theirs.md"]"#)
+  }
+
+  @Test func `an app that leaves again before it has looked tells the page nothing, and all of it at the next return`() async throws {
+    let phone = startedAnew()
+    phone.teller.run = page.run
+    phone.teller.pageHasLoaded()
+    _ = try await tasks(phone)
+    let leaving = Task { await phone.left() }
+    await page.settle()
+    try room.write("own/tasks/Mine.md", "changed")
+
+    let coming = Task { await phone.cameBack() }
+    let leavingAgain = Task { await phone.left() }
+    for step in [leaving, coming, leavingAgain] { await step.value }
+    await page.settle()
+    #expect(page.heard == [])
+    let watch = try phone.folder.notes().watch
+    #expect(!NSFileCoordinator.filePresenters.contains { $0 === watch })
+
+    await phone.cameBack()
+    await page.settle()
+    #expect(page.heard == ["filesChanged", "front"])
   }
 }
