@@ -42,7 +42,8 @@ final class FolderInUse: Sendable {
     let folder = try URL(resolvingBookmarkData: picked.bookmark, bookmarkDataIsStale: &isWorn)
     // What the person picked for an app opens only after this, and stays open for as long as the app runs.
     _ = folder.startAccessingSecurityScopedResource()
-    if isWorn { try? remember(folder) }
+    // Not over another one that the person has picked while this one was being found.
+    if isWorn, try self.picked.load()?.bookmark == picked.bookmark { try? remember(folder) }
     return Notes(root: folder, trash: ".trash")
   }
 
@@ -73,7 +74,7 @@ final class FolderInUse: Sendable {
     return []
   }
 
-  /// To find a folder can take long. When the person has picked another one meanwhile, that one stays.
+  /// To find a folder can take long. One that the person has picked meanwhile stays in use.
   func use(_ found: Notes, insteadOf last: Watch?) {
     if inUse.withLock({ $0?.watch === last }) { use(found) }
   }
