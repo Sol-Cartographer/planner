@@ -50,6 +50,13 @@ it('the planner is on the screen before the phone has said what it allows', { ti
   assert.match(text(), /Call mum/);
 });
 
+it('“Not now” takes the question about pings away', async () => {
+  const { press, text } = await show(new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' })));
+  assert.match(text(), /May Focus ring/);
+  await press('Not now');
+  assert.doesNotMatch(text(), /May Focus ring/);
+});
+
 describe('the page of the app', () => {
   const saves: [string, (page: TestPage) => void][] = [
     ['it is hidden, because the phone may end it from there', (page) => page.hide()],

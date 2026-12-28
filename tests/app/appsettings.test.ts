@@ -13,7 +13,7 @@ const DEFAULTS = {
   keepGoingMinutes,
   tidy,
   showsCalendar: false,
-  pingsPutOff: false,
+  pingsPutOffUntil: '',
   dailyWord: true,
   dailyWordAt: '10:00',
   draft: '',
@@ -27,7 +27,7 @@ describe('the settings of the app', () => {
   }
 
   it('come back as they were saved', () => {
-    const chosen = { showsCalendar: true, pingsPutOff: true, dailyWord: false, dailyWordAt: '09:15', draft: 'Call mu' };
+    const chosen = { showsCalendar: true, pingsPutOffUntil: '2026-12-22', dailyWord: false, dailyWordAt: '09:15', draft: 'Call mu' };
     const own = { ...DEFAULTS, look: { ...look, theme: 'paper' }, hardStop: '16:00', startMinutes: 12, keepGoingMinutes: 45, ...chosen };
     assert.deepEqual(settingsFrom(JSON.stringify(own)), own);
   });

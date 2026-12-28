@@ -1,13 +1,14 @@
 /** What the app keeps of its own, outside the notes: one JSON text that the phone holds. */
 
+import type { Day } from '../core/types.ts';
 import { withDefaults } from '../settings.ts';
 import type { Settings } from '../settings.ts';
 
 export interface AppSettings extends Pick<Settings, 'look' | 'dayStart' | 'hardStop' | 'startMinutes' | 'keepGoingMinutes' | 'tidy'> {
   /** Whether the phone's own calendar is shown beside the plan. */
   showsCalendar: boolean;
-  /** "Not now" to the question about pings, which is not asked again. */
-  pingsPutOff: boolean;
+  /** The day until which "Not now" holds for the question about pings; blank when nobody has said it. */
+  pingsPutOffUntil: Day;
   /** Whether a word comes on a day on which nothing else rings (`src/core/dailyword.ts`), and at what time. */
   dailyWord: boolean;
   dailyWordAt: string;
@@ -19,8 +20,8 @@ export interface AppSettings extends Pick<Settings, 'look' | 'dayStart' | 'hardS
 export function settingsFrom(text: string | null): AppSettings {
   const saved = savedIn(text);
   const { look, dayStart, hardStop, startMinutes, keepGoingMinutes, tidy } = withDefaults(saved);
-  const { showsCalendar = false, pingsPutOff = false, dailyWord = true, dailyWordAt = '10:00', draft = '' } = saved;
-  return { look, dayStart, hardStop, startMinutes, keepGoingMinutes, tidy, showsCalendar, pingsPutOff, dailyWord, dailyWordAt, draft };
+  const { showsCalendar = false, pingsPutOffUntil = '', dailyWord = true, dailyWordAt = '10:00', draft = '' } = saved;
+  return { look, dayStart, hardStop, startMinutes, keepGoingMinutes, tidy, showsCalendar, pingsPutOffUntil, dailyWord, dailyWordAt, draft };
 }
 
 function savedIn(text: string | null): Partial<AppSettings> {

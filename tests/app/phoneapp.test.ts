@@ -148,14 +148,17 @@ describe('the question about pings', () => {
     assert.deepEqual([app.phoneSays.pings, app.asksAboutPings], ['no', false]);
   });
 
-  it('is never asked again after “Not now”', async () => {
-    const { app, phone } = await askable(PLANNED);
-    app.changeSettings({ pingsPutOff: true });
-    await settle();
-    const { settings } = phone;
-    const later = await openApp({ notes: PLANNED, prepare: (next) => Object.assign(next, { pingsAllowed: 'notAsked', settings }) });
-    assert.deepEqual([app.asksAboutPings, later.app.asksAboutPings], [false, false]);
-  });
+  for (const [days, isAsked] of [[0, false], [6, false], [7, true]] as const) {
+    it(`${isAsked ? 'stands there again' : 'stays away'} ${days} days after “Not now”, also when Focus was closed meanwhile`, async () => {
+      const { app, phone } = await askable(TAX);
+      app.putOffPings();
+      await settle();
+      const { settings } = phone;
+      const later = await openApp({ notes: TAX, prepare: (next) => Object.assign(next, { pingsAllowed: 'notAsked', settings }) });
+      later.pass(days * 24 * 60);
+      assert.equal(later.app.asksAboutPings, isAsked);
+    });
+  }
 });
 
 describe('the phone’s calendar', () => {

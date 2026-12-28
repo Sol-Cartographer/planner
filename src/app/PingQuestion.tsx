@@ -2,8 +2,8 @@ import { useOwnId } from '../ui/ownid.ts';
 import type { PhoneApp } from './phoneapp.ts';
 
 /**
- * Asks once whether Focus may ring, before the phone does, because the phone does not say what for. The element round it
- * is always there, so that a screen reader hears the question arrive.
+ * Asks whether Focus may ring, before the phone does, because the phone asks only once and does not say what for. The element
+ * round it is always there, so that a screen reader hears the question arrive.
  */
 export function PingQuestion({ app }: { app: PhoneApp }) {
   const id = useOwnId();
@@ -15,7 +15,7 @@ export function PingQuestion({ app }: { app: PhoneApp }) {
           <button type="button" class="focus-link" onClick={() => void app.allowPings()}>
             Yes
           </button>
-          <button type="button" class="focus-link" onClick={() => app.changeSettings({ pingsPutOff: true })}>
+          <button type="button" class="focus-link" onClick={() => app.putOffPings()}>
             Not now
           </button>
         </section>

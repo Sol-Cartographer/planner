@@ -1,7 +1,7 @@
 /** The app on a phone, apart from how it is drawn: a session over the notes there, what the person has set, and what the phone allows. */
 
 import { minuteOfDay } from '../core/alerts.ts';
-import { toDay } from '../core/dates.ts';
+import { addDays, toDay } from '../core/dates.ts';
 import { NO_TIDY_CONSENT } from '../core/tidy.ts';
 import { NoteStore } from '../store/notes.ts';
 import { Draft } from '../ui/draft.ts';
@@ -28,6 +28,9 @@ interface PhoneSays {
   calendar: Allowed;
   home: Home;
 }
+
+/** How long "Not now" holds for the question about pings. */
+const DAYS_PUT_OFF = 7;
 
 /** What counts before the phone has said anything. Without the yes, a phone that fails to answer would be told to drop every ping it holds. */
 const NOTHING_SAID: PhoneSays = { pings: 'yes', calendar: 'notAsked', home: { kind: 'own', name: 'Focus' } };
@@ -109,9 +112,13 @@ export class PhoneApp {
    */
   get asksAboutPings(): boolean {
     const { phase, sheet, problem } = this.session.getState();
-    const isSettled = this.phoneSays.pings !== 'notAsked' || this.settings.pingsPutOff;
+    const isSettled = this.phoneSays.pings !== 'notAsked' || toDay(this.now()) < this.settings.pingsPutOffUntil;
     const hasWhatRings = this.session.card !== null || this.ahead.hasPings;
     return hasWhatRings && phase !== 'running' && !isSettled && sheet === null && problem === null;
+  }
+
+  putOffPings(): void {
+    this.changeSettings({ pingsPutOffUntil: addDays(toDay(this.now()), DAYS_PUT_OFF) });
   }
 
   async allowPings(): Promise<void> {
