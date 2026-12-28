@@ -88,6 +88,12 @@ public final class Phone {
     if teller.isAway { teller.comeBack(changed: await lookAgain()) }
   }
 
+  /// Before anybody has touched the page, keys do not go to it, and no field in it gets the keyboard, whatever a script does.
+  func giveKeyboard() {
+    page?.view.becomeFirstResponder()
+    teller.tell(.keyboard)
+  }
+
   /// The notes that others have changed since the app left.
   private func lookAgain() async -> [String] {
     // The thoughts that had to be kept go first, so that the page hears of the tray as of any other note. It does not wait long.
