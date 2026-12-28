@@ -1,31 +1,34 @@
 import type { Value } from './plist.ts';
-import { asText, detail, each, field, isAfter, isBefore, isEmpty, isNot, itself, lacks, now, Steps, table, type Thing, variable } from './words.ts';
+import {
+  asText, CONTAINS, contains, detail, each, field, IS, isAfter, isBefore, isEmpty, isNot, itself, lacks, now, type Step, Steps, table,
+  type Thing, variable,
+} from './words.ts';
 
-export const LIST = 'rings.json';
-export const RECEIPT = 'rings-set.json';
+const LIST = 'rings.json';
+const RECEIPT = 'rings-set.json';
 /** How a whole list ends. One that is not there, or was cut off, does not. */
 export const END = String.raw`\]\s*\}\s*$`;
 const REMINDERS_LIST = 'Focus';
 const LINK_BEGINS = 'obsidian://focus?ring=';
 
-/** Focus's own reminders are known by their link, wherever they are. To look into a list that is not there would end the shortcut. */
+/** Focus's reminders are known by their link, so nobody else's are touched. Looking into a list that is not there would end the shortcut. */
 const openAndFromFocus: Value = table('all', [
-  { Property: 'URL', Operator: 99, Removable: true, Values: { String: LINK_BEGINS, Unit: 4 } },
-  { Property: 'Is Completed', Operator: 4, Removable: true, Values: { Bool: false } },
+  { Property: 'URL', Operator: CONTAINS, Removable: true, Values: { String: LINK_BEGINS, Unit: 4 } },
+  { Property: 'Is Completed', Operator: IS, Removable: true, Values: { Bool: false } },
 ]);
 
 /**
- * One ring more on the very first run. It makes the phone ask for all that the shortcut will ever need while
- * somebody is there to answer, and it is taken away again at the end of that run.
+ * One ring more on the very first run, taken away again at its end. So the phone asks for all that the shortcut
+ * will ever need while somebody is there to answer, and makes the list before the first real ring needs it.
  */
 const firstRing = { when: '2099-12-31 09:00', title: 'Focus rings is ready', link: `${LINK_BEGINS}ready` };
 
 /** The steps of “Focus rings”, in the order in which the phone takes them. */
-export function ringsSteps(): Steps {
+export function ringsSteps(): Step[] {
   const steps = new Steps();
 
-  const folder = steps.add('file', {}, 'Folder');
-  const listName = steps.add('gettext', { WFTextActionText: REMINDERS_LIST }, 'Text');
+  // The phone asks for Focus's folder when somebody adds the shortcut, so it is missing here. “/” is that folder itself.
+  const folder = steps.add('documentpicker.open', { WFGetFilePath: '/' }, 'File');
   const file = steps.add('documentpicker.open', { WFFile: itself(folder), WFGetFilePath: LIST, WFFileErrorIfNotFound: false }, 'File');
   // A JSON file would be written anew on being read, with two signs for every slash of a link.
   const plain = steps.add('setitemname', { WFInput: itself(file), WFName: 'rings.txt' }, 'Renamed Item');
@@ -42,6 +45,7 @@ export function ringsSteps(): Steps {
   const list = steps.add('detect.dictionary', { WFInput: itself(text) }, 'Dictionary');
   steps.add('appendvariable', { WFVariableName: 'To set', WFInput: itself(field(list, 'rings')) });
 
+  const listName = steps.add('gettext', { WFTextActionText: REMINDERS_LIST }, 'Text');
   const before = steps.add('filter.reminders', { WFContentItemFilter: openAndFromFocus }, 'Reminders');
   const links = steps.add('gettext', { WFTextActionText: asText(detail(before, 'URL')) }, 'Text');
   steps.forEach(variable('To set'), () => {
@@ -55,14 +59,23 @@ export function ringsSteps(): Steps {
     WFDate: asText(now), WFAdjustOperation: 'Subtract',
     WFDuration: { Value: { Magnitude: '1', Unit: 'hr' }, WFSerializationType: 'WFQuantityFieldValue' },
   }, 'Adjusted Date');
-  const after = steps.add('filter.reminders', { WFContentItemFilter: openAndFromFocus }, 'Reminders');
+  // Leaving Obsidian by the key that starts this makes two runs at once, and each adds what is missing. Of two alike
+  // the older one stays, so that both runs take away the same.
+  const after = steps.add('filter.reminders', {
+    WFContentItemFilter: openAndFromFocus, WFContentItemSortProperty: 'Creation Date', WFContentItemSortOrder: 'Oldest First',
+  }, 'Reminders');
   steps.forEach(after, () => {
-    steps.whenAny([lacks(text, detail(each, 'URL')), isBefore(detail(each, 'Due Date'), anHourAgo)], () => complete(steps, each));
+    const link = detail(each, 'URL');
+    const seen = steps.add('gettext', { WFTextActionText: asText(variable('Seen')) }, 'Text');
+    steps.whenAny([lacks(text, link), contains(seen, link), isBefore(detail(each, 'Due Date'), anHourAgo)], () => complete(steps, each));
+    steps.add('appendvariable', { WFVariableName: 'Seen', WFInput: itself(link) });
   });
 
   const copy = steps.add('setitemname', { WFInput: itself(text), WFName: RECEIPT }, 'Renamed Item');
   steps.add('documentpicker.save', { WFInput: itself(copy), WFFolder: itself(folder), WFAskWhereToSave: false, WFSaveFileOverwrite: true });
-  return steps;
+  // Without this the phone asks, when started by a link, whether it may hand out the file.
+  steps.add('nothing', {});
+  return steps.all;
 }
 
 function addReminder(steps: Steps, time: Thing, listName: Thing): void {

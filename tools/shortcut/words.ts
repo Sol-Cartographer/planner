@@ -7,6 +7,12 @@ export type Thing = { [key: string]: Value };
 
 type Fields = { [key: string]: Value };
 
+/** One step as Apple writes it down. */
+export interface Step extends Fields {
+  WFWorkflowActionIdentifier: string;
+  WFWorkflowActionParameters: Fields;
+}
+
 /** The same name gives the same number every time, so that a new file differs from the last one only where a step does. */
 export function numberFor(name: string): string {
   const hex = createHash('sha256').update(name).digest('hex').toUpperCase();
@@ -35,6 +41,10 @@ export const asText = (thing: Thing): Value => ({
   WFSerializationType: 'WFTextTokenString',
 });
 
+/** Apple's numbers for what an “If” or a filter compares. */
+export const IS = 4;
+export const CONTAINS = 99;
+
 /** Something that an “If” can ask. */
 export type Question = Fields;
 
@@ -45,6 +55,7 @@ export const isBefore = (thing: Thing, date: Thing): Question => ask(thing, 0, {
 export const isAfter = (thing: Thing, date: Thing): Question => ask(thing, 2, { WFDate: asText(date) });
 export const isNot = (thing: Thing, text: Thing): Question => ask(thing, 5, { WFConditionalActionString: asText(text) });
 export const isEmpty = (thing: Thing): Question => ask(thing, 101, {});
+export const contains = (thing: Thing, text: Thing): Question => ask(thing, CONTAINS, { WFConditionalActionString: asText(text) });
 export const lacks = (thing: Thing, text: Thing): Question => ask(thing, 999, { WFConditionalActionString: asText(text) });
 
 /** Apple's form for several questions or filters at once. */
@@ -55,7 +66,7 @@ export const table = (joined: 'any' | 'all', rows: Fields[]): Value => ({
 
 /** A shortcut while it is being written down, one step after the other. */
 export class Steps {
-  readonly all: Fields[] = [];
+  readonly all: Step[] = [];
 
   /** Adds a step and gives back what it makes, by the name that the phone shows for it. */
   add(action: string, parameters: Fields, makes = ''): Thing {

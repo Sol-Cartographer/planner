@@ -17,16 +17,19 @@ const automations: Value[] = [
   },
 ];
 
-/** What the phone asks when somebody adds the shortcut. The answer goes into the first step. */
+/** What the phone asks when somebody adds the shortcut; the answer goes into the first step. The blue word is Apple's own folder, “Shortcuts”. */
 const question: Value = {
-  Category: 'Parameter', ActionIndex: 0, ParameterKey: 'WFFile', Text: 'Which folder does Focus keep its notes in?',
+  Category: 'Parameter', ActionIndex: 0, ParameterKey: 'WFFile', Text: 'Tap the blue word, and choose the folder where Focus keeps its notes.',
 };
 
+/** A ring with a dot in it, in orange, as Focus has it. */
+const icon: Value = { WFWorkflowIconGlyphNumber: 59849, WFWorkflowIconStartColor: 0xfd6631ff };
+
 export const shortcut = {
-  WFWorkflowActions: ringsSteps().all,
+  WFWorkflowActions: ringsSteps(),
   WFWorkflowTriggers: automations,
   WFWorkflowImportQuestions: [question],
-  WFWorkflowIcon: { WFWorkflowIconStartColor: 4282601983, WFWorkflowIconGlyphNumber: 59775 },
+  WFWorkflowIcon: icon,
   WFWorkflowClientVersion: '5206.0.6',
   WFWorkflowMinimumClientVersion: 900,
   WFWorkflowMinimumClientVersionString: '900',
@@ -36,4 +39,5 @@ export const shortcut = {
   WFWorkflowOutputContentItemClasses: [],
   WFWorkflowHasShortcutInputVariables: false,
   WFWorkflowHasOutputFallback: false,
+  WFWorkflowIsDisabledOnLockScreen: false,
 } satisfies Value;

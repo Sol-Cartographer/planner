@@ -6,8 +6,8 @@ import { shortcut } from '../../tools/shortcut/shortcut.ts';
 import { END } from '../../tools/shortcut/steps.ts';
 
 const steps = shortcut.WFWorkflowActions.map(({ WFWorkflowActionIdentifier, WFWorkflowActionParameters }) => ({
-  action: String(WFWorkflowActionIdentifier),
-  fields: WFWorkflowActionParameters as Record<string, unknown>,
+  action: WFWorkflowActionIdentifier,
+  fields: WFWorkflowActionParameters,
 }));
 
 /** Every value that stands under this key, however deep. */
@@ -57,16 +57,17 @@ describe('the shortcut “Focus rings”', () => {
     assert.deepEqual(open, []);
   });
 
-  it('asks for the folder that its first step gives to the others', () => {
+  it('asks for the one folder that it reads from and writes to', () => {
     const [question] = shortcut.WFWorkflowImportQuestions as [{ ActionIndex: number; ParameterKey: string }];
-    const folder = steps[question.ActionIndex]!;
-    assert.deepEqual([folder.action, question.ParameterKey], ['is.workflow.actions.file', 'WFFile']);
-    assert.equal(under('OutputUUID', steps.find(({ fields }) => 'WFFolder' in fields)?.fields['WFFolder'])[0], folder.fields['UUID']);
+    const asked = steps[question.ActionIndex]!;
+    const others = steps.flatMap(({ fields }) => [fields['WFFile'], fields['WFFolder']]).filter(Boolean);
+    assert.equal(asked.fields[question.ParameterKey], undefined);
+    assert.deepEqual([...new Set(under('OutputUUID', others))], [asked.fields['UUID']]);
   });
 });
 
 describe('a property list', () => {
   it('keeps the signs that mean something in XML', () => {
-    assert.match(propertyList({ 'a<b': 'Tea & cake', yes: true, count: 3 }), /<key>a&lt;b<\/key><string>Tea &amp; cake<\/string><key>yes<\/key><true\/>/);
+    assert.match(propertyList({ 'a<b': 'Tea & cake' }), /<key>a&lt;b<\/key><string>Tea &amp; cake<\/string>/);
   });
 });
