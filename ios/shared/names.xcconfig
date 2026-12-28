@@ -1,7 +1,7 @@
-// The one name of the app in the App Store and on a phone, and the group that it shares a folder with its widget in.
+// The app's id in the App Store, and the group in which it shares a folder with its widget.
 FOCUS_ID = io.github.sol-cartographer.focus
 FOCUS_GROUP = group.$(FOCUS_ID)
 
-// Whoever builds Focus for a phone writes the team that signs it into `ios/signing.xcconfig`, as DEVELOPMENT_TEAM = …, and a
-// FOCUS_ID of their own when another team has this one. The simulator needs neither.
+// Apple gives an id to one team alone, so Focus has another when somebody signs it for their own iPhone. `npm run phone` writes
+// that team into `ios/signing.xcconfig`, as DEVELOPMENT_TEAM, and a FOCUS_ID that ends with its number.
 #include? "../signing.xcconfig"

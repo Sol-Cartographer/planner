@@ -144,6 +144,8 @@ npm run check       # type-check
 npm run preview     # builds the browser preview into build/preview
 npm run build       # builds the plugin into build/plugin
 npm run app         # builds the page of the iPhone app into build/app
+npm run ios         # builds the iPhone app for the simulator
+npm run phone       # puts the iPhone app onto the iPhone that is connected to this Mac
 tools/install.sh "<path to the vault>"          # puts the newest release into a vault
 tools/install.sh --build "<path to the vault>"  # puts this folder there as it is, to try a change
 ```
@@ -151,6 +153,19 @@ tools/install.sh --build "<path to the vault>"  # puts this folder there as it i
 Without a path, `tools/install.sh` shows the line to copy for each vault that Obsidian knows. Afterwards Obsidian goes on
 running the copy it already loaded. Turn Focus off and on again under Settings, Community plugins, or quit Obsidian and
 open it again, to run the new one.
+
+**The app on your own iPhone.** The iPhone app is not in the App Store, but from a Mac with Xcode 27 and XcodeGen
+(`brew install xcodegen`) you can put it onto your iPhone yourself. A free Apple Account is enough. Connect the iPhone with a
+cable, unlock it and run `npm run phone`. Where something is missing that only you can do, it says what and ends, and you run
+it again after that. The first time there are a few such things: the iPhone has to trust the Mac, Developer Mode has to be on,
+you sign in to Xcode, `codesign` asks for the Mac's password, and the iPhone, which has to be online for it, has to trust you as
+a developer.
+
+An app that is signed for free opens for
+[seven days](https://developer.apple.com/help/account/basics/about-your-developer-account). `npm run phone` says until when,
+and running it again starts them anew. Your notes and settings stay, unless you delete the app. After the first time it needs no
+cable if the iPhone and the Mac are in the same Wi-Fi. The team that signs the app is kept in `ios/signing.xcconfig`, which git
+ignores. Delete that file to sign with another; its Focus is then a second app, without your notes.
 
 [docs/architecture.md](docs/architecture.md) says how the code is laid out, and
 [docs/decisions.md](docs/decisions.md) why Focus works the way it does.

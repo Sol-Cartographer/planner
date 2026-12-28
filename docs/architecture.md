@@ -43,7 +43,7 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   kit's `Screen`, and `CatchThought` takes a thought by voice. **`ios/widget`** draws what shows outside of the app: what is next,
   a key to catch a thought, and the timer, which iOS counts down by itself. Both of them have **`ios/shared`**: the folder that
   they share, and what the page wears (`Dress`). `ios/project.yml` says what the Xcode project is made from. `npm run ios` makes
-  it, puts the page in, and builds the app for the simulator.
+  it, puts the page in, and builds the app for the simulator. `npm run phone` signs it, puts it onto an iPhone and opens it there.
 - **A design** is one component in `src/ui/calm` and one stylesheet in `src/styles`; the parts of a large one have
   files beside it that begin with its name (`SillShore.tsx`, `sill-shore.css`). It receives
   a `CalmModel` and may arrange things however it likes, but every action it offers is a method
