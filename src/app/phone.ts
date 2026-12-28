@@ -137,8 +137,11 @@ export interface PhoneCalls {
   'phone.keyboard': () => void;
   /** Opens the phone's own page of settings for the app. */
   'phone.openSettings': () => void;
-  /** The colour behind the page, as `#RRGGBB`, and whether it is dark, so that the phone's clock can be read on it. */
-  'phone.dress': (input: { ground: string; dark: boolean }) => void;
+  /**
+   * The colour behind the page, as `#RRGGBB`, and whether it is dark. The phone's clock, its keyboard and its sheets go by that,
+   * or by the phone's own light and dark while the look of the page `follows` those.
+   */
+  'phone.dress': (input: { ground: string; dark: boolean; follows: boolean }) => void;
 }
 
 export type PhoneCall = keyof PhoneCalls;

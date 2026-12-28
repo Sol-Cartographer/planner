@@ -56,7 +56,10 @@ final class PageScreen: UIViewController, Screen {
 
   func openSettings() { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
 
-  func dress(_ ground: String, isDark: Bool) {
+  func dress(_ ground: String, isDark: Bool, followsPhone: Bool) {
+    // On the window it counts for the keyboard and Apple's sheets. It counts for the page as well, and one that follows the phone
+    // would no longer hear whether that is dark.
+    view.window?.overrideUserInterfaceStyle = followsPhone ? .unspecified : isDark ? .dark : .light
     let new = Dress(hex: ground, isDark: isDark)
     // The page says it each time it starts, and iOS lets a widget draw itself only so often.
     if new == worn { return }

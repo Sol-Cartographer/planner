@@ -17,8 +17,8 @@ public protocol Screen: AnyObject, Sendable {
 
   func feel(_ touch: Touch)
   func openSettings()
-  /// The colour behind the page is written `#RRGGBB`.
-  func dress(_ ground: String, isDark: Bool)
+  /// The colour behind the page is written `#RRGGBB`. A look that follows the phone is light or dark as the phone is.
+  func dress(_ ground: String, isDark: Bool, followsPhone: Bool)
 }
 
 public enum Touch: String, Decodable, Sendable { case tick, win }

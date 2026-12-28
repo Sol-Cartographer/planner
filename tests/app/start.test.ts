@@ -139,6 +139,19 @@ it('“Keep going” runs as long as is typed in the settings, until it is left 
   assert.equal(settingsFrom(phone.settings).keepGoingMinutes, null);
 });
 
+for (const [look, dark, follows, why] of [
+  [{ theme: 'graphite' }, true, false, 'is always dark'],
+  [{ theme: 'alabaster' }, false, false, 'is always light'],
+  [{ theme: 'alabaster', darkTheme: 'graphite' }, false, true, 'has a second theme for the dark'],
+  [{ theme: 'match' }, false, true, 'takes the colours round it'],
+] as const) {
+  it(`the phone hears whether its keyboard goes with the page or with the phone: a look that ${why}`, async () => {
+    const phone = Object.assign(new PretendPhone(), { settings: JSON.stringify({ look }) });
+    await show(phone);
+    assert.deepEqual([phone.dressed?.dark, phone.dressed?.follows], [dark, follows]);
+  });
+}
+
 describe('the field for a thought', () => {
   it('gets the phone’s keyboard while the phone still speaks, because a moment later none would come', async () => {
     const phone = new PretendPhone();

@@ -14,7 +14,7 @@ private struct Entries: Decodable { let entries: [WidgetEntry] }
 private struct Settings: Decodable { let text: String }
 private struct Copy: Decodable { let name: String, text: String }
 private struct Feeling: Decodable { let what: Touch }
-private struct Colours: Decodable { let ground: String, dark: Bool }
+private struct Colours: Decodable { let ground: String, dark: Bool, follows: Bool }
 
 /// Answers every call of the agreement. What each of them has to keep is said there.
 extension Phone {
@@ -138,7 +138,7 @@ extension Phone {
     }
     bridge.carryOut("phone.dress", Colours.self) { [screen] input, deadline in
       try deadline.commit()
-      await screen.dress(input.ground, isDark: input.dark)
+      await screen.dress(input.ground, isDark: input.dark, followsPhone: input.follows)
     }
   }
 }

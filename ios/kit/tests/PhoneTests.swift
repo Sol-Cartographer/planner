@@ -172,9 +172,10 @@ struct PhoneTests {
 
   @Test func `the page can be felt, dresses the phone, and leads to its settings`() async throws {
     _ = try await ask("phone.feel", ["what": "win"])
-    _ = try await ask("phone.dress", ["ground": "#101418", "dark": true])
+    _ = try await ask("phone.dress", ["ground": "#101418", "dark": true, "follows": false])
+    _ = try await ask("phone.dress", ["ground": "#F4F1EA", "dark": false, "follows": true])
     _ = try await ask("phone.openSettings")
-    #expect(screen.done == ["feel win", "dress #101418 dark", "settings"])
+    #expect(screen.done == ["feel win", "dress #101418 dark", "dress #F4F1EA light as the phone", "settings"])
   }
 
   // What the phone tells

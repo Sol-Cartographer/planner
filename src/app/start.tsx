@@ -9,6 +9,7 @@ import { shownThemeId, themeColours } from '../ui/appearance.ts';
 import { useSession } from '../ui/calm/model.ts';
 import { drawKeepingKeyboard } from '../ui/keyboard.ts';
 import { isDark } from '../ui/madethemes.ts';
+import { MATCH_THEME_ID } from '../ui/themes.ts';
 import { AppSettings } from './AppSettings.tsx';
 import { News } from './news.ts';
 import type { Phone, PhoneNews } from './phone.ts';
@@ -62,11 +63,12 @@ function Page({ app }: { app: PhoneApp }) {
   const colours = themeColours(shownThemeId(look, around), look, around);
   const { ground } = colours;
   const dark = isDark(colours);
+  const follows = look.darkTheme !== '' || look.theme === MATCH_THEME_ID;
   const page = useRef<HTMLDivElement>(null);
 
   // The page for the notes of another folder is a new one, and the keyboard would be left nowhere.
   useLayoutEffect(() => page.current?.querySelector<HTMLElement>('.focus__scroll')?.focus({ preventScroll: true }), []);
-  useEffect(() => void phone.ask('phone.dress', { ground, dark }), [ground, dark]);
+  useEffect(() => void phone.ask('phone.dress', { ground, dark, follows }), [ground, dark, follows]);
   useEffect(() => {
     if (phase === 'won') void phone.ask('phone.feel', { what: 'win' });
   }, [phase]);

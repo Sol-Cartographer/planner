@@ -80,7 +80,9 @@ final class PretendScreen: Screen {
   func hideTimer() async { done.append("no timer") }
   func feel(_ touch: Touch) { done.append("feel \(touch)") }
   func openSettings() { done.append("settings") }
-  func dress(_ ground: String, isDark: Bool) { done.append("dress \(ground) \(isDark ? "dark" : "light")") }
+  func dress(_ ground: String, isDark: Bool, followsPhone: Bool) {
+    done.append("dress \(ground) \(isDark ? "dark" : "light")\(followsPhone ? " as the phone" : "")")
+  }
 }
 
 /// A page that only remembers the names of what it was told.
