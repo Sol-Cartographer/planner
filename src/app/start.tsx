@@ -27,8 +27,9 @@ export async function start(phone: Phone, element: HTMLElement, now = () => new 
 
   const darkOutside = matchMedia('(prefers-color-scheme: dark)');
   const app = await PhoneApp.begin({ phone, now, version, isDark: () => darkOutside.matches });
+  const { session } = app;
   // The session is the key, so that nothing typed about a task stays on the screen for the notes of another folder.
-  const page = () => render(<Page key={app.session} app={app} />, element);
+  const page = () => render(<Page key={app.session} app={app} isFirst={app.session === session} />, element);
   app.draw = () => drawKeepingKeyboard(page);
   darkOutside.addEventListener('change', app.draw);
   app.draw();
@@ -59,7 +60,8 @@ function takeKeyboard(): void {
   field?.focus();
 }
 
-function Page({ app }: { app: PhoneApp }) {
+/** `isFirst` is false for the notes of a folder that was picked since. */
+function Page({ app, isFirst }: { app: PhoneApp; isFirst: boolean }) {
   const { phone, session, settings } = app;
   const { look, phase, sheet } = useSession(session);
   const around = session.surroundings;
@@ -80,7 +82,7 @@ function Page({ app }: { app: PhoneApp }) {
   };
 
   return (
-    <div ref={page} class="app" style={{ background: ground }} onChange={feelTick}>
+    <div ref={page} class="app" data-first={isFirst} style={{ background: ground }} onChange={feelTick}>
       <App session={session} hardStop={settings.hardStop} page={document}>
         <OutOfReach app={app} />
         <PingQuestion app={app} />

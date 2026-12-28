@@ -32,6 +32,14 @@ body {
   overflow: clip;
 }
 
+/* The rings of the launch screen stand behind the page. They show through it until there is a planner, or “Opening…”. */
+.app[data-first='true']:has(.focus-loading) {
+  &,
+  > .focus {
+    animation: app-through 1ms 700ms backwards;
+  }
+}
+
 .app > .focus {
   overflow: visible;
 
@@ -76,6 +84,7 @@ body {
     justify-items: center;
     gap: 12px;
     padding: 24px;
+    background: var(--ground);
     color: var(--ink);
     font: 400 16px/1.4 var(--font-ui);
     text-align: center;
@@ -121,5 +130,11 @@ body {
 @keyframes app-long {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes app-through {
+  from {
+    background: none;
   }
 }
