@@ -48,9 +48,12 @@ body {
     scroll-margin-block: 22px;
   }
 
-  /* The notes are read before anyone could read this, and it would only flash at every start. It is for when that takes long. */
+  /*
+   * It is for when the notes take long, and at any other start it would only flash. Nothing in it moves, so it has to win over what
+   * `base.css` says for reduced motion.
+   */
   .focus-loading {
-    animation: app-long 1ms 700ms backwards;
+    animation: app-long 1ms 700ms backwards !important;
   }
 
   /* The shade over the page goes on behind the clock. */

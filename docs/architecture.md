@@ -55,7 +55,7 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   Obsidian's theme or three of the person's own (`src/ui/madethemes.ts`); tests hold all of them to the same
   contrast rules. `src/ui/appearance.ts` turns a look into what the root element wears. Shape, font and size
   are applied by `src/styles/options.css`. `!important` is allowed there and, against Obsidian's own padding and
-  for reduced motion, in `base.css`; nowhere else.
+  for reduced motion, in `base.css`; nowhere else, but for the one line in `app.css` that has to win over the latter.
 - **Only `src/main.ts` and `src/obsidian`** import from `obsidian`.
 
 ## What is stored where
