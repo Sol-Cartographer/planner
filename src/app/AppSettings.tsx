@@ -13,6 +13,7 @@ import { BottomSheet } from '../ui/parts.tsx';
 import { CopySection } from './CopySection.tsx';
 import type { Allowed } from './phone.ts';
 import type { PhoneApp } from './phoneapp.ts';
+import { SheetKey } from './SheetKey.tsx';
 
 const TO_PHONE_SETTINGS = 'Open the phone’s settings';
 
@@ -134,11 +135,7 @@ function CalendarSection({ app }: { app: PhoneApp }) {
       <p class="focus-small" role="status">
         {isRefused ? 'Your phone does not let Focus read it. Your phone’s settings can change that.' : 'Focus only reads it, and keeps nothing of it.'}
       </p>
-      {showsCalendar && calendar === 'yes' && (
-        <button type="button" class="focus-key" onClick={() => void app.chooseCalendars()}>
-          Choose calendars
-        </button>
-      )}
+      {showsCalendar && calendar === 'yes' && <SheetKey words="Choose calendars" open={() => app.chooseCalendars()} />}
       {isRefused && (
         <button type="button" class="focus-key" onClick={() => openPhoneSettings(app)}>
           {TO_PHONE_SETTINGS}
@@ -169,9 +166,7 @@ function NotesSection({ app, open }: { app: PhoneApp; open: boolean }) {
             Choose another folder only if your tasks already live somewhere else, such as the Focus folder of an Obsidian vault. Nothing is moved.
             What is here now is back when you return.
           </p>
-          <button type="button" class="focus-key" onClick={() => void app.changeFolder('folder.pick')}>
-            Choose another folder
-          </button>
+          <SheetKey words="Choose another folder" open={() => app.changeFolder('folder.pick')} />
           {isPicked && (
             <button type="button" class="focus-key" onClick={() => void app.changeFolder('folder.useOwn')}>
               Back to the app’s own folder

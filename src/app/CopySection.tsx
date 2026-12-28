@@ -1,3 +1,4 @@
+import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 
 import { shortDate } from '../core/dates.ts';
@@ -6,6 +7,7 @@ import type { Backup } from '../store/backup.ts';
 import { Section } from '../ui/lookcontrols.tsx';
 import { bringBackCopy, shareCopy } from './copies.ts';
 import type { PhoneApp } from './phoneapp.ts';
+import { SheetKey } from './SheetKey.tsx';
 
 const WHAT_IT_IS = 'One file with everything in it, to keep somewhere safe or to take to another phone.';
 
@@ -37,14 +39,7 @@ export function CopySection({ app }: { app: PhoneApp }) {
     bringBackCopy(app, copy).catch(() => say('That could not be finished just now. Bring the copy back once more.'));
   };
 
-  const bringKey = (words: string, onClick: () => void) =>
-    app.session.isBusy ? (
-      <p>One can be brought back once the timer or its win is done.</p>
-    ) : (
-      <button type="button" class="focus-key" onClick={onClick}>
-        {words}
-      </button>
-    );
+  const unlessBusy = (key: JSX.Element) => (app.session.isBusy ? <p>One can be brought back once the timer or its win is done.</p> : key);
 
   return (
     <Section title="A copy" chosen="">
@@ -53,17 +48,19 @@ export function CopySection({ app }: { app: PhoneApp }) {
       </p>
       {picked ? (
         <>
-          {bringKey('Bring it back', () => bringBack(picked))}
+          {unlessBusy(
+            <button type="button" class="focus-key" onClick={() => bringBack(picked)}>
+              Bring it back
+            </button>,
+          )}
           <button type="button" class="focus-key" onClick={() => say('')}>
             Leave it
           </button>
         </>
       ) : (
         <>
-          <button type="button" class="focus-key" onClick={() => void share()}>
-            Save a copy
-          </button>
-          {bringKey('Bring one back', () => void pick())}
+          <SheetKey words="Save a copy" open={share} />
+          {unlessBusy(<SheetKey words="Bring one back" open={pick} />)}
         </>
       )}
     </Section>

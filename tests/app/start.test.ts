@@ -129,6 +129,27 @@ describe('the page of the app', () => {
     });
   }
 
+  for (const [words, call] of [
+    ['Choose calendars', 'calendar.choose'],
+    ['Choose another folder', 'folder.pick'],
+    ['Save a copy', 'copy.share'],
+    ['Bring one back', 'copy.pick'],
+  ] as const) {
+    it(`opens one sheet at a double tap on “${words}”, and another once that has gone`, async () => {
+      const phone = withCalendar(true, 'yes');
+      const { press } = await openSettings(phone);
+      let close = () => {};
+      phone.before = (name) => (name === call ? new Promise<void>((done) => (close = done)) : undefined);
+      const opened = () => phone.asked.filter((name) => name === call).length;
+      for (let tap = 0; tap < 2; tap += 1) await press(words);
+      assert.equal(opened(), 1);
+      close();
+      await settle();
+      await press(words);
+      assert.equal(opened(), 2);
+    });
+  }
+
   it('has the person set the time of the word a day in its settings', async () => {
     const phone = Object.assign(new PretendPhone(), { pingsAllowed: 'yes' });
     const { type } = await openSettings(phone);
