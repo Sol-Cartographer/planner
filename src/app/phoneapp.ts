@@ -51,8 +51,14 @@ export class PhoneApp {
   static async begin(options: PhoneAppOptions): Promise<PhoneApp> {
     const { phone } = options;
     // Whatever the phone cannot say, the planner opens.
-    const [saved, phoneSays] = await Promise.all([phone.ask('settings.load').catch(() => null), askAll(phone, NOTHING_SAID)]);
-    return new PhoneApp(options, settingsFrom(saved), phoneSays);
+    const [saved, home] = await Promise.all([
+      phone.ask('settings.load').catch(() => null),
+      phone.ask('folder.current').catch(() => NOTHING_SAID.home),
+    ]);
+    const app = new PhoneApp(options, settingsFrom(saved), { ...NOTHING_SAID, home });
+    // Nothing waits for the rest: a phone that was only just switched on takes ten seconds to say whether Focus may ring.
+    void app.askPhone();
+    return app;
   }
 
   private constructor({ phone, now, ...options }: PhoneAppOptions, settings: AppSettings, phoneSays: PhoneSays) {

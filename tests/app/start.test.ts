@@ -42,6 +42,13 @@ afterEach(() => {
   mock.timers.reset();
 });
 
+it('the planner is on the screen before the phone has said what it allows', { timeout: 1000 }, async () => {
+  const phone = new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' }));
+  phone.before = (name) => (name.endsWith('.allowed') ? new Promise(() => {}) : undefined);
+  const { text } = await show(phone);
+  assert.match(text(), /Call mum/);
+});
+
 describe('the page of the app', () => {
   const saves: [string, (page: TestPage) => void][] = [
     ['it is hidden, because the phone may end it from there', (page) => page.hide()],
