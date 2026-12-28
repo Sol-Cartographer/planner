@@ -6,6 +6,7 @@
  * save a change fails here too instead of passing by accident.
  */
 
+import type { RingFiles } from '../core/rings.ts';
 import { newTask } from '../core/tasks.ts';
 import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
@@ -49,6 +50,10 @@ export class MemoryStore implements Store {
   next: string | null = null;
   /** How many times that note's text really changed, so a test can check nothing was written for no reason. */
   nextWrites = 0;
+  /** What has to ring while Obsidian is closed, and the copy that a shortcut leaves of what it has set. */
+  rings: RingFiles = { list: null, receipt: null };
+  /** Every list that was written, in order. */
+  readonly ringLists: string[] = [];
 
   private tasks: Task[];
   /** The ids of the tasks whose note is in the archive; every other task's note is on the tasks shelf. */
@@ -188,6 +193,17 @@ export class MemoryStore implements Store {
     if (text === this.next) return;
     this.next = text;
     this.nextWrites += 1;
+  }
+
+  async loadRings(): Promise<RingFiles> {
+    return { ...this.rings };
+  }
+
+  async changeRings(change: (list: string | null) => string | null): Promise<void> {
+    const list = change(this.rings.list);
+    if (list === null || list === this.rings.list) return;
+    this.rings.list = list;
+    this.ringLists.push(list);
   }
 
   /** Records the line, and writes it into the month's note as the vault does. */

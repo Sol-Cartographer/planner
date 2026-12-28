@@ -1,3 +1,4 @@
+import type { RingFiles } from '../core/rings.ts';
 import { newTask } from '../core/tasks.ts';
 import { holdsId, otherShelf, withoutShadowed } from '../core/tidy.ts';
 import type { Shelf, Shelves } from '../core/tidy.ts';
@@ -203,6 +204,15 @@ export class NoteStore implements Store {
 
   async saveNext(text: string): Promise<void> {
     await this.files.change('next.md', () => text);
+  }
+
+  async loadRings(): Promise<RingFiles> {
+    const [list, receipt] = await Promise.all([this.files.read('rings.json'), this.files.read('rings-set.json')]);
+    return { list, receipt };
+  }
+
+  async changeRings(change: (list: string | null) => string | null): Promise<void> {
+    await this.files.change('rings.json', change);
   }
 
   async appendLog(day: Day, line: string): Promise<void> {

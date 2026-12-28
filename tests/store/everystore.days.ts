@@ -180,6 +180,21 @@ export function testDaysOfEveryStore(makeStore: (seed?: MemorySeed) => Store): v
     });
   });
 
+  describe('what has to ring', () => {
+    it('is what a change makes of it, and stays when that gives nothing', async () => {
+      const store = makeStore();
+      const was: Array<string | null> = [];
+      for (const text of ['first', 'second', null]) {
+        await store.changeRings((list) => {
+          was.push(list);
+          return text;
+        });
+      }
+      assert.deepEqual(was, [null, 'first', 'second']);
+      assert.deepEqual(await store.loadRings(), { list: 'second', receipt: null });
+    });
+  });
+
   describe('logs from before the log was kept by month', () => {
     const dailyLogs = { '2026-12-14': '- 10:42 started\n', '2026-11-30': '- 08:15 opened\n' };
 

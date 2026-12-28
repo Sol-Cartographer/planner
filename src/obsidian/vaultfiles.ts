@@ -34,9 +34,13 @@ export class VaultFiles implements Files {
     return paths.filter((path) => path.startsWith(`${folder}/`)).sort();
   }
 
+  /** Obsidian learns only a while later of a file that another app has made, such as a shortcut. So one it does not know is looked for on the disk. */
   async read(path: string): Promise<string | null> {
+    const { vault } = this.app;
     const file = this.file(path);
-    return file === null ? null : this.app.vault.read(file);
+    if (file !== null) return vault.read(file);
+    const onDisk = this.fullPath(path);
+    return (await vault.adapter.exists(onDisk)) ? vault.adapter.read(onDisk) : null;
   }
 
   /**

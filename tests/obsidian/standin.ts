@@ -32,6 +32,7 @@ export class StandInVault extends Events {
   /** The files on the disk, which can be reached from the first. */
   readonly adapter = {
     exists: async (path: string) => this.texts.has(path),
+    read: async (path: string) => this.texts.get(path) ?? '',
     /** Writes nothing when the text stays the same. */
     process: async (path: string, change: (text: string) => string) => {
       const before = this.texts.get(path) ?? '';

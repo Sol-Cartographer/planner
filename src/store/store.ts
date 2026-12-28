@@ -1,3 +1,4 @@
+import type { RingFiles } from '../core/rings.ts';
 import type { Shelf, Shelves } from '../core/tidy.ts';
 import type { SavedTimer } from '../core/timer.ts';
 import type { Appointment, Block, Day, Progress, Task, TaskDraft } from '../core/types.ts';
@@ -86,6 +87,11 @@ export interface Store {
 
   /** Keeps the note that says what is next, for a Home Screen widget to show. Writes nothing when the note already says this. */
   saveNext(text: string): Promise<void>;
+
+  /** What has to ring while Obsidian is closed, and what a shortcut has set of it, as their files say it. */
+  loadRings(): Promise<RingFiles>;
+  /** Changes what has to ring. `change` is handed what the file says, null when there is none, and gives what it is to say, or null to leave it. */
+  changeRings(change: (list: string | null) => string | null): Promise<void>;
 
   /** Adds one line to the day's log, for example "10:42 started Reply to the landlord". The log is kept by month. */
   appendLog(day: Day, line: string): Promise<void>;

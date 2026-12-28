@@ -36,6 +36,12 @@ describe('the notes besides tasks', () => {
     assert.equal(files.texts.get('log/2026-12.md'), `## ${TODAY}\n\n- 09:01 opened\n`);
   });
 
+  it('are two files where a shortcut has to find what rings, and leaves what it has set', async () => {
+    const { files, store } = storeOver({ 'rings-set.json': 'the receipt' });
+    await store.changeRings(() => 'the list');
+    assert.deepEqual([files.texts.get('rings.json'), await store.loadRings()], ['the list', { list: 'the list', receipt: 'the receipt' }]);
+  });
+
   it('still say what they are for once the last block is taken out of the plan', async () => {
     const { files, store } = storeOver();
     await store.changeBlocks(TODAY, TODAY, () => [tax]);

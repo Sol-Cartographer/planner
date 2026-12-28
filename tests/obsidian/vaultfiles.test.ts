@@ -34,6 +34,12 @@ describe('VaultFiles, over a stand-in for Obsidian', () => {
     assert.equal(filesOf(new StandInApp()).pathInFolder('Focus2/a.md'), null);
   });
 
+  it('reads a file that Obsidian does not know of yet, as right after a shortcut has made it', async () => {
+    const app = new StandInApp({ 'Focus/rings-set.json': '{}' });
+    app.vault.getFileByPath = () => null;
+    assert.equal(await filesOf(app).read('rings-set.json'), '{}');
+  });
+
   it('trashes into the vault’s own trash, never the system’s', async () => {
     const app = new StandInApp({ 'Focus/a.md': 'A' });
     await filesOf(app).trash('a.md');
