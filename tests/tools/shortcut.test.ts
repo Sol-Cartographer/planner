@@ -4,11 +4,14 @@ import { describe, it } from 'node:test';
 import { propertyList } from '../../tools/shortcut/plist.ts';
 import { shortcut } from '../../tools/shortcut/shortcut.ts';
 import { END } from '../../tools/shortcut/steps.ts';
+import { IS } from '../../tools/shortcut/words.ts';
 
 const steps = shortcut.WFWorkflowActions.map(({ WFWorkflowActionIdentifier, WFWorkflowActionParameters }) => ({
   action: WFWorkflowActionIdentifier,
   fields: WFWorkflowActionParameters,
 }));
+
+type Step = (typeof steps)[number];
 
 /** Every value that stands under this key, however deep. */
 function under(key: string, value: unknown): unknown[] {
@@ -38,6 +41,18 @@ describe('the shortcut “Focus rings”', () => {
   it('stops before it touches a reminder when there is no whole list', () => {
     const at = (name: string): number => steps.findIndex(({ action }) => action.endsWith(name));
     assert.ok(at('.exit') < at('.addnewreminder') && at('.exit') < at('.setters.reminders'));
+  });
+
+  it('waits only on a Mac, and before it reads the list', () => {
+    const waits = steps.flatMap(({ action }, at) => (action.endsWith('.delay') ? [at] : []));
+    const [wait] = waits as [number];
+    const [model, question, , end] = steps.slice(wait - 2, wait + 2) as [Step, Step, Step, Step];
+    assert.equal(waits.length, 1);
+    assert.equal(model.fields['WFDeviceDetail'], 'Device Model');
+    assert.deepEqual(under('OutputUUID', question.fields), [model.fields['UUID']]);
+    assert.deepEqual([question.fields['WFCondition'], question.fields['WFConditionalActionString']], [IS, 'Mac']);
+    assert.deepEqual([question.fields['WFControlFlowMode'], end.fields['WFControlFlowMode']], [0, 2]);
+    assert.ok(wait < steps.findIndex(({ fields }) => fields['WFGetFilePath'] === 'rings.json'));
   });
 
   it('puts into a step only what an earlier one has made', () => {

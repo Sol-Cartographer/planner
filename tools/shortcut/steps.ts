@@ -1,6 +1,6 @@
 import type { Value } from './plist.ts';
 import {
-  asText, CONTAINS, contains, detail, each, field, IS, isAfter, isBefore, isEmpty, isNot, itself, lacks, now, type Step, Steps, table,
+  asText, CONTAINS, contains, detail, each, field, IS, is, isAfter, isBefore, isEmpty, isNot, itself, lacks, now, type Step, Steps, table,
   type Thing, variable,
 } from './words.ts';
 
@@ -29,6 +29,10 @@ export function ringsSteps(): Step[] {
 
   // The phone asks for Focus's folder when somebody adds the shortcut, so it is missing here. “/” is that folder itself.
   const folder = steps.add('documentpicker.open', { WFGetFilePath: '/' }, 'File');
+  // On a Mac it starts as the list changes. By then the iPhone's reminders are not there yet, and each would come twice.
+  const model = steps.add('getdevicedetails', { WFDeviceDetail: 'Device Model' }, 'Device Model');
+  steps.when(is(model, 'Mac'), () => steps.add('delay', { WFDelayTime: 60 }));
+
   const file = steps.add('documentpicker.open', { WFFile: itself(folder), WFGetFilePath: LIST, WFFileErrorIfNotFound: false }, 'File');
   // A JSON file would be written anew on being read, with two signs for every slash of a link.
   const plain = steps.add('setitemname', { WFInput: itself(file), WFName: 'rings.txt' }, 'Renamed Item');

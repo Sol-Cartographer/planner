@@ -53,6 +53,7 @@ const ask = (thing: Thing, condition: number, about: Fields): Question =>
 
 export const isBefore = (thing: Thing, date: Thing): Question => ask(thing, 0, { WFDate: asText(date) });
 export const isAfter = (thing: Thing, date: Thing): Question => ask(thing, 2, { WFDate: asText(date) });
+export const is = (thing: Thing, words: string): Question => ask(thing, IS, { WFConditionalActionString: words });
 export const isNot = (thing: Thing, text: Thing): Question => ask(thing, 5, { WFConditionalActionString: asText(text) });
 export const isEmpty = (thing: Thing): Question => ask(thing, 101, {});
 export const contains = (thing: Thing, text: Thing): Question => ask(thing, CONTAINS, { WFConditionalActionString: asText(text) });
