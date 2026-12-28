@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FOCUS_ACTION, FOCUS_ADDRESS, asksForDay, asksToCapture, handoffAddress, shortcutAddress, thoughtFromAddress } from '../../src/core/handoff.ts';
+import {
+  FOCUS_ACTION,
+  FOCUS_ADDRESS,
+  RINGS_ADDRESS,
+  asksForDay,
+  asksToCapture,
+  handoffAddress,
+  shortcutAddress,
+  thoughtFromAddress,
+} from '../../src/core/handoff.ts';
 
 describe('the address of Focus', () => {
   it('is obsidian://focus', () => {
@@ -23,6 +32,12 @@ describe('shortcutAddress', () => {
     assert.match(address, /\?name=Focus%20timer%20%26%20bell&input=text&text=1500&/);
     assert.equal(new URL(address).searchParams.get('name'), 'Focus timer & bell');
     assert.equal(new URL(address).searchParams.get('x-success'), FOCUS_ADDRESS);
+  });
+});
+
+describe('RINGS_ADDRESS', () => {
+  it('runs the shortcut “Focus rings”, hands it nothing, and comes back to Focus', () => {
+    assert.equal(RINGS_ADDRESS, 'shortcuts://x-callback-url/run-shortcut?name=Focus%20rings&x-success=obsidian%3A%2F%2Ffocus');
   });
 });
 

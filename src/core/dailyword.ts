@@ -15,10 +15,16 @@ export interface DailyWord extends Reminder {
   taskId: string | null;
 }
 
-const LAST_WORD = { title: 'Everything is where you left it', body: 'Focus keeps quiet until you look in.', taskId: null };
+const LAST_WORD = {
+  title: 'Everything is where you left it',
+  body: 'Focus keeps quiet until you look in.',
+  line: 'Everything is where you left it',
+  taskId: null,
+};
 
 function offer({ task, step }: RunCard) {
-  return { title: 'One small step', body: `${task.title}: ${step}`, taskId: task.id };
+  const body = `${task.title}: ${step}`;
+  return { title: 'One small step', body, line: `One small step: ${body}`, taskId: task.id };
 }
 
 /** None for today, on which Focus was opened, and none for a day on which nothing can be started. A blank time means none at all. */

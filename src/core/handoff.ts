@@ -20,16 +20,25 @@ export const SCREEN_PARAMETER = 'screen';
 
 const RUN_SHORTCUT = 'shortcuts://x-callback-url/run-shortcut';
 
-/** The address that runs the named Shortcut with the timer's length in seconds as its text, then returns to Focus. */
-export function shortcutAddress(name: string, seconds: number): string {
+/** The address that runs the named Shortcut, handing it a text if there is one, and then returns to Focus. */
+function runAddress(name: string, text: string | null = null): string {
   const values = [
     `name=${encodeURIComponent(name)}`,
-    'input=text',
-    `text=${encodeURIComponent(String(seconds))}`,
+    ...(text === null ? [] : ['input=text', `text=${encodeURIComponent(text)}`]),
     `x-success=${encodeURIComponent(FOCUS_ADDRESS)}`,
   ];
   return `${RUN_SHORTCUT}?${values.join('&')}`;
 }
+
+/** The address that runs the named Shortcut with the timer's length in seconds as its text. */
+export function shortcutAddress(name: string, seconds: number): string {
+  return runAddress(name, String(seconds));
+}
+
+/** The name of the Shortcut that makes reminders of what has to ring while Obsidian is closed (`rings.ts`). */
+export const RINGS_SHORTCUT = 'Focus rings';
+
+export const RINGS_ADDRESS = runAddress(RINGS_SHORTCUT);
 
 /**
  * The address to open when a timer starts, or null when there is nothing to hand off: no Shortcut

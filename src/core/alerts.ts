@@ -21,6 +21,8 @@ export interface Alert {
 /** An alert, and the minute of its day it is for. */
 export interface Reminder extends Alert {
   at: number;
+  /** All of it in one line. It stands in a list beforehand (`rings.ts`), so it is true on the day before, too. */
+  line: string;
 }
 
 /** How long before an appointment the first reminder comes. */
@@ -48,14 +50,15 @@ export function appointmentReminders({ day, time, title }: Appointment): Reminde
   if (at === null) return [];
   const id = `${day} ${time} ${title}`;
   return [
-    { at: at - HEADS_UP_MINUTES, key: `${id} soon`, title: `In ${HEADS_UP_MINUTES} minutes`, body: title },
-    { at, key: `${id} now`, title: 'Now', body: title },
+    { at: at - HEADS_UP_MINUTES, key: `${id} soon`, title: `In ${HEADS_UP_MINUTES} minutes`, body: title, line: `${title} at ${time}` },
+    { at, key: `${id} now`, title: 'Now', body: title, line: title },
   ];
 }
 
 export function hardStopReminders(hardStop: string, day: Day): Reminder[] {
   const at = minuteOfDay(hardStop);
-  return at === null ? [] : [{ at, key: `${day} hard stop`, title: 'Hard stop', body: 'Nothing more is asked of today.' }];
+  if (at === null) return [];
+  return [{ at, key: `${day} hard stop`, title: 'Hard stop', body: 'Nothing more is asked of today.', line: 'Hard stop' }];
 }
 
 /**
@@ -68,13 +71,14 @@ export function blockReminders({ day, time, taskId }: Block, tasks: readonly Tas
   const at = minuteOfDay(time);
   const task = tasks.find((candidate) => candidate.id === taskId);
   if (at === null || task === undefined || !isAvailable(task, day)) return [];
-  const body = stepLine(toCard(task, 'main').step);
-  return [{ at, key: `${day} ${time} ${taskId} block`, title: `Planned for now: ${task.title}`, body }];
+  const { step } = toCard(task, 'main');
+  const words = { title: `Planned for now: ${task.title}`, body: stepLine(step), line: `${task.title}: ${step}` };
+  return [{ at, key: `${day} ${time} ${taskId} block`, ...words }];
 }
 
 /** What is said when the timer on a task has run to its end. */
-export function timeIsUp(title: string): Pick<Alert, 'title' | 'body'> {
-  return { title: 'Time is up', body: `${title}. Stopping here counts.` };
+export function timeIsUp(title: string): Pick<Reminder, 'title' | 'body' | 'line'> {
+  return { title: 'Time is up', body: `${title}. Stopping here counts.`, line: `Time is up: ${title}` };
 }
 
 /** The reminders due at `now` (minutes since midnight) that are not in `sent`: for appointments and for the hard stop. */
