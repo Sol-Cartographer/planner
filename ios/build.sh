@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds the iPhone app for the simulator; `npm run ios` does the same. It takes Xcode, and XcodeGen (`brew install xcodegen`).
-# What it builds lies in `build/ios`, but for the project itself: `ios/Focus.xcodeproj` can be opened in Xcode from then on.
+# What it builds lies in `build/ios`. Into `ios` go only the pictures it makes of `icon.svg`, in `app/Assets.xcassets`, and the
+# project: `Focus.xcodeproj` can be opened in Xcode, but every run makes it anew from `project.yml`.
 # For an iPhone it is run by `phone.sh`, which hands it what `xcodebuild` has to know for that.
 set -euo pipefail
 cd "$(dirname "$0")/.."
