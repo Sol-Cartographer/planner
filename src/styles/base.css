@@ -288,6 +288,12 @@
     font: 400 16px/1.2 var(--font-ui);
   }
 
+  /* An iPhone has a look of its own for these: lower, and without the rim that shows where an empty one is. */
+  .focus-input:is([type='date'], [type='time']) {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   /*
    * Named twice, because Obsidian dresses a field anew while it is pointed at, pressed or typed in, by rules that outrank a
    * single class. A light Obsidian round a dark theme then has white words on white.
