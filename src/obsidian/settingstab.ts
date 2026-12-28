@@ -3,11 +3,13 @@ import type { App, Plugin, TextComponent } from 'obsidian';
 
 import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
 import type { ProviderId } from '../ai/provider.ts';
-import { minuteOfDay } from '../core/alerts.ts';
 import { MAX_TIMER_MINUTES, MIN_MINUTES, cleanTimer } from '../core/tasks.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Settings } from '../settings.ts';
+import type { RingList } from '../ui/ringlist.ts';
 import { ABOUT_ADDRESSES, WHERE_THE_ADDRESS_IS, understood } from './calendarwords.ts';
+import { displayRings } from './ringsettings.ts';
+import { addTimeField, answerLine, withAnswer } from './settingfields.ts';
 
 const PROVIDERS: Record<ProviderId, string> = {
   none: 'None (Focus works without one)',
@@ -20,6 +22,7 @@ const PROVIDERS: Record<ProviderId, string> = {
 /** What the tab needs from the plugin: the settings and the ways to change them. */
 export interface SettingsOwner {
   config: Settings;
+  readonly rings: RingList;
   updateSettings(change: (settings: Settings) => void): Promise<void>;
   /** Goes on with the notes in this folder, or tells the person why not. */
   chooseFolder(folder: string): Promise<void>;
@@ -27,15 +30,19 @@ export interface SettingsOwner {
   readCalendars(): void;
 }
 
-/** Focus's page in Obsidian's settings: the assistant, the notes and the hours of the day, the timer, the calendars. */
+/** Focus's page in Obsidian's settings: the assistant, the notes and the hours of the day, the timer, ringing, the calendars. */
 export class FocusSettingTab extends PluginSettingTab {
   private readonly owner: SettingsOwner;
   /** Typed in the two fields that are saved only when the page is left, because half a path or half an address would be used as it stands. */
   private typed: Partial<Pick<Settings, 'folder' | 'calendars'>> = {};
+  /** Shows again how things stand with ringing, while the page is open. */
+  private showRings: () => unknown = () => undefined;
 
   constructor(app: App, owner: Plugin & SettingsOwner) {
     super(app, owner);
     this.owner = owner;
+    // The shortcut is run in another app, and the page is still open when the person comes back from there.
+    owner.registerDomEvent(document, 'visibilitychange', () => this.showRings());
   }
 
   override display(): void {
@@ -115,11 +122,13 @@ export class FocusSettingTab extends PluginSettingTab {
     );
 
     this.displayTimer();
+    this.showRings = displayRings(containerEl, this.owner);
     this.displayCalendars();
   }
 
   override hide(): void {
     super.hide();
+    this.showRings = () => undefined;
     void this.saveTyped();
   }
 
@@ -131,24 +140,18 @@ export class FocusSettingTab extends PluginSettingTab {
     this.owner.readCalendars();
   }
 
-  /** A time of day. What cannot be read as one is not saved, and the line under the field says so. */
   private displayTime(which: 'dayStart' | 'hardStop', name: string, about: string): void {
-    const isTime = (value: string) => minuteOfDay(value) !== null;
-    const answerTo = (value: string) => (isTime(value) ? '' : `Not a time yet. Write it as ${DEFAULT_SETTINGS[which]}.`);
-    const saved = this.owner.config[which];
-    const answer = answerLine(answerTo(saved));
-    new Setting(this.containerEl)
-      .setName(name)
-      .setDesc(withAnswer(about, answer))
-      .addText((text) =>
-        text
-          .setPlaceholder(DEFAULT_SETTINGS[which])
-          .setValue(saved)
-          .onChange((value) => {
-            answer.setText(answerTo(value));
-            if (isTime(value)) void this.owner.updateSettings((s) => (s[which] = value.trim()));
-          }),
-      );
+    addTimeField(this.containerEl, {
+      name,
+      about,
+      usual: DEFAULT_SETTINGS[which],
+      saved: this.owner.config[which],
+      save: async (time) => {
+        await this.owner.updateSettings((s) => (s[which] = time));
+        // The hard stop rings as well.
+        this.showRings();
+      },
+    });
   }
 
   private displayTimer(): void {
@@ -215,16 +218,4 @@ function makeMinutesField(text: TextComponent, saved: () => number | null, save:
   // Once the field is left it says what was saved, which is never out of range.
   text.inputEl.addEventListener('blur', show);
   show().onChange((value) => save(cleanTimer(Number.parseFloat(value))));
-}
-
-/** The line under a field that answers what is typed there; a screen reader says it aloud. */
-function answerLine(text: string): HTMLElement {
-  return createDiv({ text, attr: { role: 'status' } });
-}
-
-function withAnswer(about: string, answer: HTMLElement): DocumentFragment {
-  return createFragment((desc) => {
-    desc.appendText(about);
-    desc.append(answer);
-  });
 }

@@ -249,6 +249,8 @@ export class Setting {
   /** Of each name, the row that was made last. */
   static readonly named = new Map<string, Setting>();
   private about: string | Words = '';
+  isShown = true;
+  readonly settingEl = { toggle: (isShown: boolean) => void (this.isShown = isShown) };
   typed = '';
   type: (value: string) => void = () => undefined;
   /** Takes the keyboard out of the field. */
@@ -299,6 +301,10 @@ export class Setting {
   }
 
   addDropdown(build: (field: unknown) => void): this {
+    return this.addText(build);
+  }
+
+  addToggle(build: (toggle: unknown) => void): this {
     return this.addText(build);
   }
 
