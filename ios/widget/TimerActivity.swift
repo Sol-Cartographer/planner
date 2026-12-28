@@ -15,7 +15,10 @@ struct TimerActivity: Widget {
     } dynamicIsland: { context in
       let (timer, isOver) = (context.attributes, context.isStale)
       return DynamicIsland {
-        DynamicIslandExpandedRegion(.bottom) { TimerCard(timer: timer, isOver: isOver).tint(.white) }
+        DynamicIslandExpandedRegion(.bottom) {
+          // Clear of the round corners, which would cut off the ends of the line.
+          TimerCard(timer: timer, isOver: isOver).tint(.white).padding([.horizontal, .bottom], 8)
+        }
       } compactLeading: {
         ring(timer.time)
       } compactTrailing: {
