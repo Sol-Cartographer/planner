@@ -1,4 +1,4 @@
-/** A copy of the whole planner in one file: handed out, and brought back. */
+/** A copy of all the notes in one file: handed out, and brought back. */
 
 import { shortDate, toDay } from '../core/dates.ts';
 import { backupText, bringBack, notesIn } from '../store/backup.ts';

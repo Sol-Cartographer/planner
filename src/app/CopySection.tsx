@@ -9,9 +9,9 @@ import { bringBackCopy, shareCopy } from './copies.ts';
 import type { PhoneApp } from './phoneapp.ts';
 import { SheetKey } from './SheetKey.tsx';
 
-const WHAT_IT_IS = 'One file with everything in it, to keep somewhere safe or to take to another phone.';
+const WHAT_IT_IS = 'One file with all your notes, to keep somewhere safe or to take to another phone. Your settings are not in it.';
 
-/** Saves everything in one file, and brings such a file back once the person has read what that does. */
+/** Saves all the notes in one file, and brings such a file back once the person has read what that does. */
 export function CopySection({ app }: { app: PhoneApp }) {
   const [said, setSaid] = useState('');
   const [picked, setPicked] = useState<Backup | null>(null);
@@ -31,7 +31,7 @@ export function CopySection({ app }: { app: PhoneApp }) {
     if (text === null) return;
     const copy = backupIn(text);
     if (!copy) return say('That file is not a copy of Focus, so nothing was changed.');
-    say(`Everything here is replaced by the copy of ${shortDate(copy.made)}, and what is here now goes to the trash. You can undo it.`, copy);
+    say(`Your notes here go to the trash, and those in the copy of ${shortDate(copy.made)} take their place. You can undo it.`, copy);
   };
 
   const bringBack = (copy: Backup) => {
