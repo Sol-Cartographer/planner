@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from '../settings.ts';
 import type { Look, Settings } from '../settings.ts';
 import type { NoteStore } from '../store/notes.ts';
 import { Draft } from '../ui/draft.ts';
+import type { RingList } from '../ui/ringlist.ts';
 import type { Host } from '../ui/session.ts';
 import { obsidianSurroundings } from './surroundings.ts';
 import type { VaultFiles } from './vaultfiles.ts';
@@ -51,6 +52,7 @@ export function notify(title: string, body: string): void {
 export interface HostContext {
   settings: () => Settings;
   manifest: PluginManifest;
+  rings: RingList;
   saveLook: (look: Look) => void;
   saveTidyConsent: (consent: TidyConsent) => void;
 }
@@ -136,5 +138,6 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
     version: () => manifest.version,
     tidyConsent: () => settings().tidy,
     saveTidyConsent: context.saveTidyConsent,
+    rings: context.rings,
   };
 }

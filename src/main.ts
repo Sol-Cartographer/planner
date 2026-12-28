@@ -8,6 +8,7 @@ import { CaptureBox } from './obsidian/capturebox.ts';
 import { CARD_COMMANDS } from './obsidian/cardcommands.ts';
 import { createHost, openFile } from './obsidian/host.ts';
 import { Reminders } from './obsidian/reminders.ts';
+import { createRings } from './obsidian/ringing.ts';
 import { FocusSettingTab } from './obsidian/settingstab.ts';
 import type { SettingsOwner } from './obsidian/settingstab.ts';
 import { TABLES_SINCE, TASK_TABLE, taskTable, withFolder } from './obsidian/tasktable.ts';
@@ -18,6 +19,7 @@ import type { Settings } from './settings.ts';
 import type { Files } from './store/files.ts';
 import { NoteStore, taskIdAt } from './store/notes.ts';
 import { UnderWay } from './store/underway.ts';
+import type { RingList } from './ui/ringlist.ts';
 import { forgetUnsaved } from './ui/saving.ts';
 import type { FocusSession, Host, Mode } from './ui/session.ts';
 
@@ -41,6 +43,7 @@ const FOLDER_STAYS = 'The folder stays as it was while a timer runs or its win i
 export default class FocusPlugin extends Plugin implements SettingsOwner {
   /** Named `config` because Obsidian's Plugin class has its own `settings` member. */
   config: Settings = withDefaults(null);
+  rings!: RingList;
   private files!: VaultFiles;
   /** The same files, for all that is written: quitting waits for it, and what is cut off is made up for. */
   private safeFiles!: Files;
@@ -53,9 +56,12 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     this.files = new VaultFiles(this.app, () => this.config.folder);
     this.safeFiles = this.underWay.counted(await guardedFiles(this.app, this.files, this.manifest));
     this.store = new NoteStore(this.safeFiles, () => toDay(new Date()));
+    const session = () => sessionIn(this.tabInUse());
+    this.rings = createRings(this, { settings: () => this.config, underWay: this.underWay, views: () => this.views(), session });
     this.host = createHost(this.app, this.store, this.files, {
       settings: () => this.config,
       manifest: this.manifest,
+      rings: this.rings,
       saveLook: (look) => void this.updateSettings((settings) => (settings.look = look)),
       saveTidyConsent: (consent) => void this.updateSettings((settings) => (settings.tidy = consent)),
     });
@@ -125,7 +131,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     // It stays until it is pressed, because it is said only once.
     if (beginsAnew) new Notice(`Focus begins anew in “${this.folder}”. Your notes are still in “${before}”.`, 0);
     forgetUnsaved();
-    this.openAfresh();
+    void this.openAfresh().then(() => this.rings.startOver());
   }
 
   private hasTasks(folder: string): boolean {
@@ -151,14 +157,16 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       view.session?.tryLook(this.config.look);
       view.draw();
     }
+    // Also without a tab, a list is emptied once it is switched off.
+    this.rings.keepUp();
   }
 
   readCalendars(): void {
     this.sessions().forEach((session) => void session.readCalendars());
   }
 
-  private openAfresh(): void {
-    this.sessions().forEach((session) => void session.open());
+  private openAfresh(): Promise<unknown> {
+    return Promise.all(this.sessions().map((session) => session.open()));
   }
 
   private addCommands(): void {

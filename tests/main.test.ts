@@ -155,6 +155,7 @@ describe('obsidian://focus', () => {
     ['opens Focus as it always does', {}, 'calm'],
     ['opens the Day screen when it is asked for', { screen: 'day' }, 'day'],
     ['ignores a screen it does not know', { screen: 'night' }, 'calm'],
+    ['opens Focus from something that rang', { ring: '1f3a9c07' }, 'calm'],
   ] as const) {
     it(what, async () => {
       const { openAddress, session } = await loadPlugin();

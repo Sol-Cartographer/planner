@@ -157,11 +157,16 @@ export abstract class SessionCore {
     this.state = next;
     for (const listener of this.listeners) listener();
     if (next.ready) this.nextNote.keepUp(next);
+    this.host.rings?.keepUp();
   }
 
-  /** For what is saved while it is still being typed: no screen is told, and all that hangs on it waits until the sheet is left. */
+  /**
+   * For what is saved while it is still being typed: no screen is told, and what hangs on it waits until the sheet is left.
+   * Only what has to ring does not, because a phone can be put away with the sheet open.
+   */
   private setUntold(patch: Partial<SessionState>): void {
     this.state = { ...this.state, ...patch };
+    this.host.rings?.keepUp();
   }
 
   /** Draws what was saved while it was typed. */

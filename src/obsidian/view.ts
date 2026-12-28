@@ -74,6 +74,11 @@ export class FocusView extends ItemView {
     this.onResize();
   }
 
+  /** Whether the person can see it: its tab is in front, and the window that it is in. */
+  get isSeen(): boolean {
+    return this.contentEl.isShown() && !this.contentEl.ownerDocument.hidden;
+  }
+
   /** The one in the window that the tab is in. A window of its own has none. */
   private get statusBar(): Element | null {
     return this.contentEl.ownerDocument.querySelector('.status-bar');

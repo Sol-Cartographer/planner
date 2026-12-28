@@ -8,6 +8,7 @@ import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Block, Day, Outside, Progress, Reward, RunCard, Task } from '../core/types.ts';
 import type { Look } from '../settings.ts';
 import type { Draft } from './draft.ts';
+import type { RingList } from './ringlist.ts';
 import type { Surroundings } from './surroundings.ts';
 
 export type Mode = 'calm' | 'day' | 'full';
@@ -83,6 +84,8 @@ export interface SessionState {
   dayShown: Day;
   /** One line on the Day screen about what was just done there; empty when there is nothing to say. */
   dayLine: string;
+  /** Whether part of the plan was not set to ring while Obsidian was closed, although it should have been. */
+  ringsUnset: boolean;
   progress: Progress;
   /** Today's cards. Fixed once built, so the count on screen does not shift under the person. */
   run: RunCard[];
@@ -146,6 +149,8 @@ export interface Host {
   openSettings?(): void;
   /** When reminders come, as Full says it under the appointments. Left out in Obsidian, where they need it to be open. */
   aboutReminders?(): string;
+  /** What has to ring while the app is closed, for all tabs. Left out by one that rings by itself. */
+  readonly rings?: RingList;
 }
 
 /** The lines above the title. */
@@ -206,6 +211,7 @@ export function unopened(look: Look, now: Date): SessionState {
     unreadCalendars: 0,
     dayShown: today,
     dayLine: '',
+    ringsUnset: false,
     progress: DEFAULT_PROGRESS,
     run: [],
     position: 0,

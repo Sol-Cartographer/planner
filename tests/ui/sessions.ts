@@ -16,6 +16,7 @@ import { MemoryStore } from '../../src/store/memory.ts';
 import type { MemorySeed } from '../../src/store/memory.ts';
 import { Draft } from '../../src/ui/draft.ts';
 import { fieldsOf } from '../../src/ui/editing.ts';
+import type { RingList } from '../../src/ui/ringlist.ts';
 import { FocusSession } from '../../src/ui/session.ts';
 import type { Surroundings } from '../../src/ui/surroundings.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -185,6 +186,8 @@ export interface SessionOptions extends MemorySeed {
   consent?: TidyConsent;
   outside?: Outside;
   surroundings?: Surroundings;
+  /** Makes the list of what has to ring, from the session it is about and its clock. */
+  rings?: (session: () => FocusSession, now: () => Date) => RingList;
 }
 
 const sessions: FocusSession[] = [];
@@ -210,7 +213,8 @@ export function makeSession(options: SessionOptions = {}) {
     calendars: async () => ({ outside: options.outside ?? { appointments: [], allDay: [] }, unread: 0 }),
   };
   const store = options.store ?? new MemoryStore({ progress: OPENED_TODAY, ...options });
-  const session = new FocusSession(
+  const rings = options.rings?.(() => session, () => new Date(now));
+  const session: FocusSession = new FocusSession(
     store,
     {
       now: () => new Date(now),
@@ -237,6 +241,7 @@ export function makeSession(options: SessionOptions = {}) {
         plugin.consent = consent;
       },
       ...(options.surroundings && { surroundings: () => options.surroundings as Surroundings }),
+      ...(rings && { rings }),
     },
     { ...DEFAULT_SETTINGS.look, layout: options.layout ?? DEFAULT_SETTINGS.look.layout },
   );

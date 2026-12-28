@@ -64,6 +64,15 @@ export interface ClockLook {
   line: boolean;
 }
 
+/** What an iPhone is to ring while Obsidian is closed, by way of a shortcut (`core/rings.ts`). */
+export interface RingSettings {
+  on: boolean;
+  /** Whether what was planned rings as an alarm, on silent too. */
+  alarm: boolean;
+  /** When the word a day comes, as `HH:MM`. Empty for never. */
+  dailyWordAt: string;
+}
+
 export interface Settings {
   look: Look;
   ai: AiSettings;
@@ -82,6 +91,7 @@ export interface Settings {
    * the end while Obsidian is paused. Empty for none.
    */
   shortcut: string;
+  rings: RingSettings;
   /** The addresses of the person's own calendars, one on a line. Each is a key to its calendar, so it is kept nowhere else. */
   calendars: string;
   /** What the person answered about tidying notes that already existed. */
@@ -90,7 +100,11 @@ export interface Settings {
 
 /** A look as an older version saved it: before 0.3.0 the clock was one switch, `quietClock`. */
 type SavedLook = Partial<Look> & { quietClock?: boolean };
-type SavedSettings = Partial<Omit<Settings, 'look' | 'tidy'>> & { look?: SavedLook; tidy?: Partial<TidyConsent> };
+type SavedSettings = Partial<Omit<Settings, 'look' | 'rings' | 'tidy'>> & {
+  look?: SavedLook;
+  rings?: Partial<RingSettings>;
+  tidy?: Partial<TidyConsent>;
+};
 
 const DEFAULT_CLOCK: ClockLook = { minutes: true, seconds: true, line: true };
 const EVERY_PART: PartsLook = { urgency: true, minis: true, length: true, day: true, energy: true, island: true, done: true };
@@ -117,6 +131,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startMinutes: USUAL_START_MINUTES,
   keepGoingMinutes: null,
   shortcut: '',
+  rings: { on: false, alarm: true, dailyWordAt: '10:00' },
   calendars: '',
   tidy: NO_TIDY_CONSENT,
 };
@@ -141,6 +156,7 @@ export function withDefaults(saved: SavedSettings | null | undefined): Settings 
     ai: { ...DEFAULT_SETTINGS.ai, ...saved?.ai },
     startMinutes: cleanTimer(saved?.startMinutes) ?? DEFAULT_SETTINGS.startMinutes,
     keepGoingMinutes: cleanTimer(saved?.keepGoingMinutes),
+    rings: { ...DEFAULT_SETTINGS.rings, ...saved?.rings },
     tidy: { ...NO_TIDY_CONSENT, ...saved?.tidy },
   };
 }

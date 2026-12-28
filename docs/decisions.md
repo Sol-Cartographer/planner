@@ -177,7 +177,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   card that Focus would open with that day, unless something planned rings then, which is cue enough. The third says that it
   is the last, so that the quiet after it is no reproach. It names no count, no gap and no date. Later brings it back in an
   hour, also when Focus was opened meanwhile, unless something was done about its task by then. The person can set its time, or
-  switch it off.
+  switch it off. In Obsidian, which can stay open for weeks, the days count from the last on which Focus was on the screen.
 - **What has rung on the iPhone goes away as soon as Focus is on the screen**, all of it. Whoever returns after a bad week must
   not find a pile of "Planned for now". What still counts is on the card, and a key pressed on a ping does its work all the same.
 - **While the iPhone app cannot reach the folder with the notes, it says so and tries again every half minute.** An empty
@@ -214,6 +214,11 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   directly; with `capture=` it also takes a thought. Opening the planner should never be a task.
 - **Ringing at the end on iPhone is handed to an Apple Shortcut, and only if the person names
   one in settings.** A plugin cannot schedule a notification while Obsidian is paused.
+- **What is planned rings through a list, one shortcut and Apple's Reminders, once the person switches that on.** Reminders
+  rings while Obsidian is closed, on silent too, without an account or a fee. Focus does all the thinking and the shortcut none,
+  because a shortcut that somebody has already cannot be mended for them. It rings what the iPhone app would, in other words: a
+  reminder stands in a list beforehand, so its line has to be true on the day before. It is off at first, because the titles are
+  then in Reminders, too.
 - **Finished tasks move to `archive/` and the log is one note per month**, so the vault's graph and
   search stay the person's own (owner, 15 Dec 2026; built in 0.4.0).
 - **`done` means finished for good, also for a task that comes back.** Its finish leaves `done` empty and its note

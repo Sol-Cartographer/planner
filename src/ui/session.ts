@@ -32,6 +32,7 @@ export type { Asked, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, Su
  */
 export class FocusSession extends TidyActions {
   private readonly leaving = new Set<() => void>();
+  private readonly unfollowRings = this.host.rings?.follow((ringsUnset) => this.set({ ringsUnset }));
 
   /**
    * Reads everything and builds today's run. It can be called again at any time, and does nothing while
@@ -132,6 +133,7 @@ export class FocusSession extends TidyActions {
   close(): void {
     this.stopTicking();
     this.unfollowDraft();
+    this.unfollowRings?.();
     this.listeners.clear();
   }
 
@@ -191,6 +193,11 @@ export class FocusSession extends TidyActions {
   /** Opens the note a task was sent from. */
   openSource(task: Task): void {
     if (task.source !== null) this.host.openNote?.(task.source);
+  }
+
+  /** Has what is planned set to ring, which leads away from the app and back. */
+  setRings(): void {
+    this.host.rings?.runShortcut();
   }
 
   get calendarConnected(): boolean {

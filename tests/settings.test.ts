@@ -58,6 +58,10 @@ describe('withDefaults', () => {
     assert.equal(withDefaults({ shortcut: 'Focus timer' }).shortcut, 'Focus timer');
   });
 
+  it('keeps what was chosen about ringing, and fills in the rest', () => {
+    assert.deepEqual(withDefaults({ rings: { on: true, dailyWordAt: '' } }).rings, { on: true, alarm: true, dailyWordAt: '' });
+  });
+
   it('has Start run as usual when what was saved about that is no length', () => {
     for (const startMinutes of [null, 0, 'ten']) {
       assert.equal(withDefaults({ startMinutes } as Parameters<typeof withDefaults>[0]).startMinutes, 5, `for ${JSON.stringify(startMinutes)}`);
@@ -96,5 +100,10 @@ describe('withDefaults', () => {
     const settings = withDefaults(null);
     settings.look.clock.seconds = false;
     assert.deepEqual(DEFAULT_SETTINGS.look.clock, ALL_ON);
+  });
+
+  it('never hands out the shared defaults about ringing, so that switching it on does not change them', () => {
+    withDefaults(null).rings.on = true;
+    assert.equal(DEFAULT_SETTINGS.rings.on, false);
   });
 });

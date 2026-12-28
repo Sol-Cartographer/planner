@@ -56,6 +56,11 @@ class Component {
     this.intervals.push(id);
   }
 
+  registerDomEvent(target: EventTarget, type: string, listener: () => void): void {
+    target.addEventListener(type, listener);
+    this.stops.push(() => target.removeEventListener(type, listener));
+  }
+
   unload(): void {
     this.stops.forEach((stop) => stop());
     this.intervals.forEach(clearInterval);
@@ -124,6 +129,8 @@ export class Plugin extends Component {
 class Pane {
   ownerDocument: TestPage;
   place: Place = { left: 0, top: 0, right: 0, bottom: 0 };
+  /** False once the person has gone to another tab. */
+  isInFront = true;
   /** What the stylesheet is told. */
   readonly properties = new Map<string, string>();
   readonly style = { setProperty: (name: string, value: string) => void this.properties.set(name, value) };
@@ -134,6 +141,10 @@ class Pane {
   }
 
   addClass(): void {}
+
+  isShown(): boolean {
+    return this.isInFront;
+  }
 
   getBoundingClientRect(): Place {
     return this.place;

@@ -17,7 +17,7 @@ registerHooks({
     return next(specifier, context);
   },
 });
-Object.assign(globalThis, { window: globalThis, document: {}, createDiv, createFragment, ResizeObserver });
+Object.assign(globalThis, { window: globalThis, createDiv, createFragment, ResizeObserver });
 
 /** The part of a vault that Focus uses, made to behave as Obsidian 1.16 does. It is no proof of what Obsidian does. */
 export class StandInVault extends Events {
@@ -185,6 +185,7 @@ export class StandInApp {
   constructor(texts: Record<string, string> = {}, device = new Map<string, unknown>()) {
     this.vault = new StandInVault(texts);
     this.device = device;
+    Object.assign(globalThis, { document: this.page });
   }
 
   loadLocalStorage = (key: string) => this.device.get(key) ?? null;

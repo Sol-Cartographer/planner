@@ -25,6 +25,9 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   every bit of it is tested with files in memory. Obsidian's part (`src/obsidian/vaultfiles.ts`) only
   carries those six out. Another home for the notes is another `Files`. `UnderWay` counts what is being done
   through them, so that Obsidian can wait for it before it quits; `HalfWritten` makes up for a write that was cut off.
+- **`RingList`** (`src/ui/ringlist.ts`) keeps up what an iPhone has to ring while Obsidian is closed, one list for all tabs. What
+  rings, and when, is the same rule as for the app's pings (`comingUp` in `src/core/pings.ts`); the list and its words are in
+  `src/core/rings.ts`. It has files of its own (`src/obsidian/ringing.ts`), so that no note waits for it.
 - **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
   the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
   person may have typed as a value.
@@ -68,6 +71,8 @@ time set aside for tasks, one line a block;
 changes, for Obsidian's Home Screen widget to show (`src/core/next.ts`); `tray.md` for thoughts that are not
 tasks yet, added from outside or waiting for the assistant; `timer.md` while a timer
 runs (the step it was started on, and its real start and end, so time is reckoned from the clock and survives Obsidian closing);
+`rings.json`, what has to ring while Obsidian is closed, which the plugin writes once a person has switched that on, and
+`rings-set.json`, the copy that the shortcut “Focus rings” makes of it once it has set the reminders, which Focus only reads;
 a log per month under `log/`, with a heading per day; and `Tasks.base`, the table of open tasks,
 once a person has asked for it. Settings, including the assistant's key and the answer to the tidy
 question, are in the plugin's own data file inside the vault. Two things are not in the vault but on the device: a half
@@ -126,7 +131,7 @@ stays under `tasks/`.
 - What a sheet saves on leaving (`useOnLeaving`) it may save twice: when the session is left (`session.leave()`, as the
   page is hidden or Obsidian quits), and when the sheet goes.
 - What is saved while it is typed (`src/ui/saving.ts`) changes the state without telling the screens (`setUntold`).
-  `state.tasks` has it at once, the card in `state.run` only when the sheet is left.
+  `state.tasks` has it at once, the card in `state.run` only when the sheet is left. What has to ring follows at once, too.
 - `task.minutes` is null when nobody has said. Rules use `workMinutes(task)`; screens never show it.
 - `done` alone does not say whether a task was finished today: one that comes back never has it. Ask `isFinishedSince`
   or `isDoneOn` (`src/core/rank.ts`).
