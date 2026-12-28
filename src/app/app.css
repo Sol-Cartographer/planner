@@ -42,6 +42,12 @@ body {
     user-select: none;
   }
 
+  /* What is typed in comes into view with its ring, and clear of what stays at the edge of a sheet. */
+  input,
+  textarea {
+    scroll-margin-block: 22px;
+  }
+
   /* The notes are read before anyone could read this, and it would only flash at every start. It is for when that takes long. */
   .focus-loading {
     animation: app-long 1ms 700ms backwards;

@@ -17,8 +17,21 @@ final class PageScreen: UIViewController, Screen {
     #if DEBUG
       page.isInspectable = true
     #endif
-    view = page
+    fill(with: page)
     wear(worn)
+  }
+
+  /// The page ends where the keyboard begins, or a field at its foot would lie behind that.
+  private func fill(with page: WKWebView) {
+    view.addSubview(page)
+    page.translatesAutoresizingMaskIntoConstraints = false
+    view.keyboardLayoutGuide.usesBottomSafeArea = false
+    NSLayoutConstraint.activate([
+      page.topAnchor.constraint(equalTo: view.topAnchor),
+      page.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      page.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      page.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+    ])
   }
 
   func pickFolder() async -> URL? { await FilePicker().pick(.folder, asCopy: false, over: self) }

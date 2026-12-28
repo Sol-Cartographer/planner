@@ -40,6 +40,8 @@ export async function start(phone: Phone, element: HTMLElement, now = () => new 
   };
   phone.listen(hear);
   early.forEach(hear);
+  // The page gets lower as the keyboard comes, and the field that it came for may be further down by then.
+  window.addEventListener('resize', () => document.activeElement?.scrollIntoView({ block: 'nearest' }));
   setInterval(() => void news.beat(), BEAT_MS);
   await opened;
 }

@@ -23,12 +23,13 @@ const shown: TestElement[] = [];
 /** The app as it is on the screen of this phone. */
 async function show(phone: PretendPhone) {
   const page = new TestPage();
-  Object.assign(globalThis, { document: page });
+  const window = new EventTarget();
+  Object.assign(globalThis, { document: page, window });
   const element = page.body.insertBefore(new TestElement('div', page), null);
   shown.push(element);
   await start(phone, element as unknown as HTMLElement, () => NOON);
   await settle();
-  return { page, text: () => element.textContent, ...handsOn(element) };
+  return { page, window, text: () => element.textContent, ...handsOn(element) };
 }
 
 // The app keeps up with the clock for as long as it is there, and the test run would never end.
@@ -161,6 +162,15 @@ describe('the field for a thought', () => {
     let times = 0;
     field('focus-capture-input').addEventListener('focus', () => (times += 1));
     phone.tell({ name: 'keyboard' });
+    assert.equal(times, 1);
+  });
+
+  it('is brought into view once the keyboard has made the page lower', async () => {
+    const { press, field, window } = await show(new PretendPhone(new MemoryFiles({ 'tasks/Call mum.md': '' })));
+    await press('Capture');
+    let times = 0;
+    field('focus-capture-input').scrollIntoView = () => (times += 1);
+    window.dispatchEvent(new Event('resize'));
     assert.equal(times, 1);
   });
 
