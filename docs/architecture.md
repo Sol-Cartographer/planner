@@ -27,7 +27,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   through them, so that Obsidian can wait for it before it quits; `HalfWritten` makes up for a write that was cut off.
 - **`RingList`** (`src/ui/ringlist.ts`) keeps up what an iPhone has to ring while Obsidian is closed, one list for all tabs. What
   rings, and when, is the same rule as for the app's pings (`comingUp` in `src/core/pings.ts`); the list and its words are in
-  `src/core/rings.ts`. It has files of its own (`src/obsidian/ringing.ts`), so that no note waits for it.
+  `src/core/rings.ts`. It has files of its own (`src/obsidian/ringing.ts`), so that no note waits for it. The shortcut that makes
+  reminders of the list is written by `tools/shortcut`: `steps.ts` holds its steps in order, `words.ts` Apple's names for them.
 - **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
   the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
   person may have typed as a value.
@@ -147,7 +148,8 @@ stays under `tasks/`.
   every Safari can size a field by what is in it. What changes how the words run has to change both, as `.focus-input` does.
 - Sheets sit beside the scroller, not inside it, so they stay put while the page scrolls.
 - In a docked pane Obsidian's status bar lies over the foot, and on a phone its floating bar. The tab says how much that covers
-  (`onResize` in `view.ts`), and the page and the sheets keep `--foot-room` free for it (`undo.css`). Look at `?bar=27`: what fitted before still has to fit.
+  (`onResize` in `view.ts`), and the page and the sheets keep `--foot-room` free for it (`undo.css`). Look at
+  `?bar=27`: what fitted before still has to fit.
 - A key may go away with its own press: `src/ui/keyboard.ts` watches every drawing and finds the keyboard another place.
 - An iPhone shows its keyboard only for a field that is focused right at a touch. One that is focused after an `await`, a timer or
   an address has the caret and no keyboard, so the app's page asks the phone for it (`phone.keyboard`).

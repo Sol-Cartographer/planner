@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+
+- **Your iPhone can ring for what you planned while Obsidian is closed**, on silent too. Focus keeps a list of what has to ring,
+  and one shortcut makes reminders of it in Apple's Reminders. It is off until you turn on "Ring while Obsidian is closed" in the
+  settings; the README says how to set it up. No app, no account and no fee, but the titles are then in Reminders as well.
+- When something you planned is not set to ring, the Day says so, with a key that sets it.
+- On days when nothing is planned it can send one small step to begin with. After three days it keeps quiet until you look in.
+- On a phone, Obsidian's floating bar no longer covers the lowest keys, such as "Plan it", "Done" and "Save".
+- This repo also holds an iPhone app over the same notes, for people without Obsidian. It has only run in Apple's simulator.
+
 ## 0.8.0
 
 - **"Keep going" grows with you.** It offered 25 minutes to everybody. Now it begins with ten, offers a little more when that

@@ -42,9 +42,35 @@ This is about Focus inside the Obsidian app. There is also [an app of its own](#
   Make a shortcut, named for example `Focus bell`, that receives text and runs "Start Timer" for
   that many seconds. Put its name in Focus's settings under Timer. Start then hands it the
   timer's length and comes straight back; the phone's own Clock rings at the end.
+- **Ringing for what you planned**, on silent too, while Obsidian is closed: [below](#ringing-while-obsidian-is-closed). It rings
+  at a timer's end as well, and then you need no `Focus bell`.
 - **Coming back.** The running timer is kept in the vault with its real start and end, so
   reopening Obsidian shows the true time left. If it ended while you were away, Focus asks once,
   "Did you get to it?", and takes your word.
+
+### Ringing while Obsidian is closed
+
+A plugin cannot ring while Obsidian is closed, but Apple's Reminders can. So Focus keeps a list of what has to ring: what you
+planned, your appointments, a timer that runs. A shortcut, "Focus rings", makes reminders of it whenever you leave Obsidian on
+the iPhone, and every morning. It costs nothing, and there is nothing to renew. The titles are then in Reminders, too.
+
+It needs iOS 27.3 and Reminders in iCloud, and once a Mac with Node, where the shortcut is made. Download this repo there, and run
+in its folder:
+
+```
+npm run shortcut
+shortcuts sign --mode people-who-know-me --input "build/shortcut/Focus rings.shortcut" --output "Focus rings.shortcut"
+```
+
+An iPhone takes only a shortcut that Apple has signed. Then, once:
+
+1. In Focus's settings, turn on "Ring while Obsidian is closed".
+2. Send `Focus rings.shortcut` to the iPhone by AirDrop and add it. It asks for the folder where Focus keeps its notes.
+3. Run it, and answer each question with "Always Allow".
+4. Turn on its two automations: when Obsidian is closed, and every morning.
+
+A change that you make on the Mac rings once the iPhone has run the shortcut again. When something is not set, the Day says so,
+with a key that sets it. A reminder that you tick off does not finish the task in Focus.
 
 ## What it does
 
@@ -77,7 +103,7 @@ This is about Focus inside the Obsidian app. There is also [an app of its own](#
   CSS snippet can change.
 - **Undo** for whatever takes something away.
 - **Reminders** while Obsidian is open: before and at each appointment, when a planned block begins, at
-  the hard stop, and when a timer ends.
+  the hard stop, and when a timer ends. On an iPhone they can [ring while it is closed](#ringing-while-obsidian-is-closed).
 - **An assistant, if you want one:** Claude, OpenAI, Gemini or a local model, with your own key. It gives a
   new task its first step, length and date, and makes a step smaller when you are stuck. Without it,
   simple rules do that. What you typed is saved before it is asked, and every word of it stays in the note.
@@ -114,6 +140,7 @@ Plain notes in the vault, in the folder named in settings (default `Focus`):
 | `next.md` | what is next, in two lines, kept up to date for a Home Screen widget |
 | `timer.md` | the timer that is running, with its real start and end; removed when it ends |
 | `log/<month>.md` | what happened, a heading per day, in plain words with no links |
+| `rings.json`, `rings-set.json` | what has to ring while Obsidian is closed, and what the shortcut has set of it, once you turn that on |
 | `Tasks.base` | the table of open tasks, once you have asked for it |
 
 ## Keeping your graph and search your own
@@ -164,6 +191,7 @@ npm run check       # type-check
 npm run preview     # builds the browser preview into build/preview
 npm run build       # builds the plugin into build/plugin
 npm run app         # builds the page of the iPhone app into build/app
+npm run shortcut    # writes the shortcut that rings while Obsidian is closed
 npm run ios         # builds the iPhone app for the simulator
 npm run phone       # puts the iPhone app onto the iPhone that is connected to this Mac
 tools/install.sh "<path to the vault>"          # puts the newest release into a vault
