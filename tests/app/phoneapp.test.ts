@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { settingsFrom } from '../../src/app/appsettings.ts';
 import type { PhoneCall } from '../../src/app/phone.ts';
+import type { PretendPhone } from '../../src/app/pretendphone.ts';
 import { MemoryFiles } from '../../src/store/memoryfiles.ts';
 import { newNote } from '../../src/store/tasknote.ts';
 import { TODAY, makeTask } from '../helpers.ts';
@@ -34,6 +35,16 @@ describe('a phone that does not say what was saved or allowed', () => {
     await app.askPhone();
     assert.equal(app.phoneSays.pings, 'no');
   });
+});
+
+it('the phone is asked once at a start where the notes are, and again whenever the person is back', async () => {
+  const { phone } = await openApp({ notes: TAX });
+  const times = () => phone.asked.filter((name) => name === 'folder.current').length;
+  assert.equal(times(), 1);
+  phone.leave();
+  phone.comeBack();
+  await settle();
+  assert.equal(times(), 2);
 });
 
 describe('the settings', () => {
@@ -232,6 +243,18 @@ describe('another folder', () => {
     await app.changeFolder('folder.pick');
     await settle();
     assert.match(phone.files.texts.get('next.md') ?? '', /^Rent\n.*\(obsidian:\/\/focus\)\n$/s);
+  });
+
+  it('stays the one in use when the phone takes its time to say what it allows', async () => {
+    let answer = () => {};
+    const slow = (phone: PretendPhone) =>
+      (phone.before = (name) => (name === 'pings.allowed' ? new Promise<void>((done) => (answer = done)) : undefined));
+    const { app, phone } = await openApp({ notes: TAX, prepare: slow });
+    phone.folderToPick = vault();
+    await app.changeFolder('folder.pick');
+    answer();
+    await settle();
+    assert.equal(app.phoneSays.home.kind, 'picked');
   });
 
   it('is left for the app’s own again', async () => {

@@ -61,7 +61,7 @@ export class PhoneApp {
     ]);
     const app = new PhoneApp(options, settingsFrom(saved), { ...NOTHING_SAID, home });
     // Nothing waits for the rest: a phone that was only just switched on takes ten seconds to say whether Focus may ring.
-    void app.askPhone();
+    void app.askWhatIsAllowed();
     return app;
   }
 
@@ -105,8 +105,20 @@ export class PhoneApp {
     return isFine;
   }
 
+  /** For when the person is back, who may have changed all of it. */
   async askPhone(): Promise<void> {
-    this.phoneSays = await askAll(this.phone, this.phoneSays);
+    const home = await this.phone.ask('folder.current').catch(() => this.phoneSays.home);
+    this.phoneSays = { ...this.phoneSays, home };
+    await this.askWhatIsAllowed();
+  }
+
+  /** Where the phone does not answer, what it said before still counts. */
+  private async askWhatIsAllowed(): Promise<void> {
+    const [pings, calendar] = await Promise.all([
+      this.phone.ask('pings.allowed').catch(() => this.phoneSays.pings),
+      this.phone.ask('calendar.allowed').catch(() => this.phoneSays.calendar),
+    ]);
+    this.phoneSays = { ...this.phoneSays, pings, calendar };
     this.changed();
   }
 
@@ -214,14 +226,4 @@ class PhoneNotes extends NoteStore {
   override async saveNext(text: string): Promise<void> {
     if (this.app.phoneSays.home.kind === 'picked') await super.saveNext(text);
   }
-}
-
-/** Where the phone does not answer, what counted `before` still does. */
-async function askAll(phone: Phone, before: PhoneSays): Promise<PhoneSays> {
-  const [pings, calendar, home] = await Promise.all([
-    phone.ask('pings.allowed').catch(() => before.pings),
-    phone.ask('calendar.allowed').catch(() => before.calendar),
-    phone.ask('folder.current').catch(() => before.home),
-  ]);
-  return { pings, calendar, home };
 }
