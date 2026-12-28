@@ -71,7 +71,7 @@ export const stillInICloud = (note: string) => (phone: PretendPhone): void => {
 };
 
 /** Not even the names of the notes can be had. */
-export const outOfReach = ({ files }: PretendPhone): void => {
+export const outOfReach = ({ files }: Pick<PretendPhone, 'files'>): void => {
   files.before = () => {
     throw new Error('The folder is not there.');
   };
