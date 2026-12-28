@@ -98,7 +98,8 @@ describe('what was caught on the way', () => {
   it('waits that second as well when it comes up late, with the answer of an assistant', async ({ mock }) => {
     const { assistant, answer } = slowAssistant();
     const { session, screen, text } = await won({ assistant });
-    let now = performance.now() + 5000;
+    // Whole, because a second more than a number with decimals can come out a trifle less.
+    let now = Math.ceil(performance.now()) + 5000;
     mock.method(performance, 'now', () => now);
     await answer('Buy stamps');
     await screen.press('Let go of “Buy stamps”');
