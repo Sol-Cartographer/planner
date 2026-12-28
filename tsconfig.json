@@ -20,5 +20,5 @@
     "jsxImportSource": "preact",
     "types": ["node"]
   },
-  "include": ["src", "preview", "tests"]
+  "include": ["src", "preview", "tests", "tools"]
 }

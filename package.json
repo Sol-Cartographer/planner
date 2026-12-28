@@ -12,7 +12,8 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "kit": "ios/kit/test.sh",
     "ios": "ios/build.sh",
-    "phone": "ios/phone.sh"
+    "phone": "ios/phone.sh",
+    "shortcut": "node tools/shortcut/make.ts"
   },
   "dependencies": {
     "ical.js": "^2.2.1",
