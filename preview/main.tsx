@@ -21,10 +21,13 @@
  *   timer           as if the planner was closed while a timer ran: `running`, `expired` half an hour
  *                   ago, or `old`, so long ago that the question only says "earlier"
  *   tidy=1          a vault from before the tidy, so that the tidy question is asked
+ *   rings=unset     as if the shortcut had not set what is planned, which the Day says; its key pretends to run it
  *   timber, stone   what has been earned, such as `timber=60`; the islands are built from it
  */
 import { render } from 'preact';
 
+import { addDays, toDay } from '../src/core/dates.ts';
+import { listOf } from '../src/core/rings.ts';
 import { cleanTimer } from '../src/core/tasks.ts';
 import { NO_TIDY_CONSENT } from '../src/core/tidy.ts';
 import { DEFAULT_PROGRESS } from '../src/core/types.ts';
@@ -38,6 +41,7 @@ import { App } from '../src/ui/App.tsx';
 import { Draft } from '../src/ui/draft.ts';
 import { lookFromText } from '../src/ui/looktext.ts';
 import { PARTS } from '../src/ui/lookwords.ts';
+import { RingList } from '../src/ui/ringlist.ts';
 import { FocusSession } from '../src/ui/session.ts';
 import { pretendObsidian, pretendStatusBar } from './around.ts';
 import { shiftTo } from './clock.ts';
@@ -81,6 +85,21 @@ if (around !== null) pretendObsidian(around);
 if (query.has('bar')) pretendStatusBar(Number(query.get('bar')));
 const deviceIsDark = matchMedia('(prefers-color-scheme: dark)');
 
+const isUnset = query.get('rings') === 'unset';
+if (isUnset) store.rings.list = listOf([{ when: `${addDays(toDay(openedAt), 1)} 11:20`, title: 'Haircut at 11:30', alarm: true, link: '' }]);
+const rings: RingList = new RingList({
+  store,
+  now,
+  settings: () => ({ ...DEFAULT_SETTINGS, rings: { ...DEFAULT_SETTINGS.rings, on: true } }),
+  state: () => session.getState(),
+  isSeen: () => true,
+  timer: () => session.running,
+  runShortcut: () => {
+    store.rings.receipt = store.rings.list;
+    rings.comeBack();
+  },
+});
+
 const session = new FocusSession(
   store,
   {
@@ -108,6 +127,7 @@ const session = new FocusSession(
     },
     surroundings: () => (around === null ? { dark: deviceIsDark.matches, theme: null } : obsidianSurroundings()),
     openSettings: () => console.info('[settings] opens the settings page'),
+    ...(isUnset && { rings }),
   },
   look,
 );

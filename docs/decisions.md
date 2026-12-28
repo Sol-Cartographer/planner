@@ -182,6 +182,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   not find a pile of "Planned for now". What still counts is on the card, and a key pressed on a ping does its work all the same.
 - **While the iPhone app cannot reach the folder with the notes, it says so and tries again every half minute.** An empty
   planner would look as if everything was gone, and nobody can be expected to know that opening Focus once more would help.
+- **That the plan does not ring is said on the Day, and only when it is so.** Whoever counts on a ring has to know that it will
+  not come, and where the plan is they can do something about it. Focus looks after an absence, once the shortcut has had its
+  minute, and says nothing of what was planned just now, because that is set as Obsidian is left. That all is well stands only
+  in the settings: a line that is always there is soon passed over, and with it the one that matters.
 - **On a locked phone the words of a task are hidden if the person wants that.** A task can be one that somebody is ashamed of.
   What may be seen there is a setting of the phone's own, and the widget and the timer on the Lock Screen go by it. They hide the
   title and the step, and the time that is left stays in sight.

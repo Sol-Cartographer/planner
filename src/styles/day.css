@@ -65,11 +65,17 @@
     margin-top: calc(-1 * var(--day-gap));
   }
 
+  .day__rings,
   .day__offer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 14px;
+  }
+
+  /* On a line of its own its words begin where those above it do. */
+  .day__rings > .focus-link {
+    margin-left: -6px;
   }
 
   .day__offer > .focus-small {

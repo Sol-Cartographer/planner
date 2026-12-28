@@ -29,6 +29,7 @@ export function Day({ session, hardStop }: { session: FocusSession; hardStop: st
             {allDay.length > 0 && <p class="focus-small">All day: {allDay.map(({ title }) => title).join(' · ')}</p>}
             {anchor && <p class="focus-small">{anchor}</p>}
           </div>
+          <RingLine isUnset={state.ringsUnset} session={session} />
           <DayOffer state={state} session={session} />
           <DayRows state={state} session={session} />
         </section>
@@ -38,6 +39,20 @@ export function Day({ session, hardStop }: { session: FocusSession; hardStop: st
           <CalendarLine unread={state.unreadCalendars} session={session} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Said only when it is so. A line that said that all is well would soon be passed over, and this one with it. */
+function RingLine({ isUnset, session }: { isUnset: boolean; session: FocusSession }) {
+  return (
+    <div class="day__line day__rings" role="status">
+      {isUnset && <span class="focus-small">Your plan does not ring yet.</span>}
+      {isUnset && (
+        <button type="button" class="focus-link" onClick={() => session.setRings()}>
+          Set it now
+        </button>
+      )}
     </div>
   );
 }
