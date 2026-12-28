@@ -20,6 +20,10 @@ for picture in light.pbm dark.svg tinted.svg; do
   sips -s format png $drawn/$picture --out ios/app/Assets.xcassets/AppIcon.appiconset/${picture%.*}.png >/dev/null
 done
 
+# The rings of the icon alone and smaller, for the launch screen.
+smaller='width="128" height="128" viewBox="0 0 1024 1024"'
+sed "s/width=\"1024\" height=\"1024\"/$smaller/" $drawn/dark.svg >ios/app/Assets.xcassets/Rings.imageset/rings.svg
+
 FOCUS_VERSION="$(node -p 'require("./manifest.json").version')" xcodegen generate --quiet --spec ios/project.yml
 build() { xcodebuild build -quiet -project ios/Focus.xcodeproj -scheme Focus -derivedDataPath build/ios/xcode "$@"; }
 

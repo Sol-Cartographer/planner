@@ -4,6 +4,7 @@ build/
 # `npm run ios` makes these.
 ios/Focus.xcodeproj/
 ios/app/Assets.xcassets/AppIcon.appiconset/*.png
+ios/app/Assets.xcassets/Rings.imageset/*.svg
 # Who signs the app.
 ios/signing.xcconfig
 .DS_Store

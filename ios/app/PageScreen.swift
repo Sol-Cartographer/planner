@@ -12,7 +12,7 @@ final class PageScreen: UIViewController, Screen {
   func show(_ page: WKWebView) {
     page.scrollView.bounces = false
     page.scrollView.contentInsetAdjustmentBehavior = .never
-    // The ground shows through until the page has drawn itself.
+    // The ground and the icon's rings show through until the page has drawn itself.
     page.isOpaque = false
     #if DEBUG
       page.isInspectable = true
@@ -21,16 +21,24 @@ final class PageScreen: UIViewController, Screen {
     wear(worn)
   }
 
-  /// The page ends where the keyboard begins, or a field at its foot would lie behind that.
+  /**
+   * The page ends where the keyboard begins, or a field at its foot would lie behind that. Behind its middle are the rings, in the
+   * place that they have on the launch screen. They go along with it, so that they never show beside the page.
+   */
   private func fill(with page: WKWebView) {
-    view.addSubview(page)
-    page.translatesAutoresizingMaskIntoConstraints = false
+    let rings = UIImageView(image: UIImage(named: "Rings"))
+    for part in [rings, page] {
+      part.translatesAutoresizingMaskIntoConstraints = false
+      view.addSubview(part)
+    }
     view.keyboardLayoutGuide.usesBottomSafeArea = false
     NSLayoutConstraint.activate([
       page.topAnchor.constraint(equalTo: view.topAnchor),
       page.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       page.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       page.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+      rings.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+      rings.centerYAnchor.constraint(equalTo: page.centerYAnchor),
     ])
   }
 

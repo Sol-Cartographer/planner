@@ -47,7 +47,7 @@ targets:
       properties:
         LSRequiresIPhoneOS: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UILaunchScreen: { UIColorName: Ground }
+        UILaunchScreen: { UIColorName: Ground, UIImageName: Rings }
         # So that the clock can be read on the launch screen.
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UIApplicationSceneManifest:
