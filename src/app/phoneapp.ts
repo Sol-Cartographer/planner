@@ -103,15 +103,15 @@ export class PhoneApp {
   }
 
   /**
-   * Whether to ask now if Focus may ring, unless the phone or "Not now" has settled it: something planned lies ahead, or a
-   * timer has ended. Never while one runs, because someone who has just begun is not to be asked anything.
+   * Whether to ask now if Focus may ring, unless the phone or "Not now" has settled it. It is asked as soon as there is a card or
+   * something planned, or the first timer would end without a sound. Never while one runs, because someone who has just begun is
+   * not to be asked anything.
    */
   get asksAboutPings(): boolean {
     const { phase, sheet, problem } = this.session.getState();
     const isSettled = this.phoneSays.pings !== 'notAsked' || this.settings.pingsPutOff;
-    const hasTimerEnded = phase === 'won' || phase === 'asked';
-    const isTime = hasTimerEnded || (phase === 'card' && this.ahead.hasPings);
-    return isTime && !isSettled && sheet === null && problem === null;
+    const hasWhatRings = this.session.card !== null || this.ahead.hasPings;
+    return hasWhatRings && phase !== 'running' && !isSettled && sheet === null && problem === null;
   }
 
   async allowPings(): Promise<void> {

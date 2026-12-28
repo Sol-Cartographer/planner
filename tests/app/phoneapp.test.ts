@@ -102,10 +102,15 @@ describe('the question about pings', () => {
   const askable = (notes: Record<string, string>) =>
     openApp({ notes, settings: { dailyWord: true }, prepare: (phone) => (phone.pingsAllowed = 'notAsked') });
 
-  it('comes when something is planned, and not for the hard stop and the word a day alone', async () => {
-    const [{ app: planned }, { app: unplanned }] = [await askable(PLANNED), await askable(TAX)];
-    assert.deepEqual([planned.asksAboutPings, unplanned.asksAboutPings], [true, false]);
-  });
+  for (const [what, notes, isAsked] of [
+    ['comes with the first card, so that the first timer rings', TAX, true],
+    ['comes with an appointment, also when there is no card', { 'appointments.md': `- ${TODAY} 16:00 Meeting\n` }, true],
+    ['stays away while there is nothing to ring for', {}, false],
+  ] as const) {
+    it(what, async () => {
+      assert.equal((await askable(notes)).app.asksAboutPings, isAsked);
+    });
+  }
 
   it('never comes while a timer runs', async () => {
     const { app } = await askable(PLANNED);
