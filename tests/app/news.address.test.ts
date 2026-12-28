@@ -83,4 +83,25 @@ describe('an address that opened the app', () => {
     await settle();
     assert.deepEqual([state().sheet, state().draft], [null, 'Call Sam']);
   });
+
+  it('shows that thought once the folder is found', async () => {
+    const { phone, news, state } = await makeApp({ prepare: outOfReach });
+    await news.begin();
+    phone.tell({ name: 'opened', url: 'focus://open?capture=Call%20Sam' });
+    await settle();
+    phone.files.before = () => {};
+    await news.beat();
+    assert.deepEqual([state().sheet, state().draft], ['capture', 'Call Sam']);
+  });
+
+  it('shows nothing over the settings when the folder is found while they are open', async () => {
+    const { app, phone, news, state } = await makeApp({ prepare: outOfReach });
+    await news.begin();
+    phone.tell({ name: 'opened', url: 'focus://open?capture=Call%20Sam' });
+    await settle();
+    app.session.openSheet('settings');
+    phone.files.before = () => {};
+    await news.beat();
+    assert.equal(state().sheet, 'settings');
+  });
 });

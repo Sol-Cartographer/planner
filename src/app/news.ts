@@ -22,6 +22,8 @@ export class News {
   private turn: Promise<unknown> = Promise.resolve();
   /** Whether the person was away for long and the planner is not opened afresh yet. */
   private owesOpening = false;
+  /** Follows the address that came while the folder with the notes was out of reach. */
+  private followLater: (() => void) | null = null;
 
   constructor(app: PhoneApp, isTyping: () => boolean) {
     this.app = app;
@@ -54,6 +56,12 @@ export class News {
 
   private async open(): Promise<void> {
     await this.app.open();
+    const { ready, sheet } = this.app.session.getState();
+    if (ready) {
+      // Not over the settings, where the person may be choosing another folder.
+      if (sheet === null) this.followLater?.();
+      this.followLater = null;
+    }
     await this.workOffPresses();
   }
 
@@ -101,7 +109,10 @@ export class News {
   private follow(url: string, isSaved: boolean): void {
     const { phone, session } = this.app;
     // While the notes are out of reach there is nothing to lead to, and what says so stays on the screen.
-    if (!session.getState().ready) return;
+    if (!session.getState().ready) {
+      this.followLater = () => this.follow(url, isSaved);
+      return;
+    }
     const parameters = parametersOf(url);
     // A thought that could not be saved stands in the field by now.
     const toField = asksToCapture(parameters) || !isSaved;
