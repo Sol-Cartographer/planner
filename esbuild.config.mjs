@@ -9,7 +9,7 @@
  * in another folder, so that several people can look at their own work at the same time.
  */
 import { appendFile, copyFile, mkdir, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
@@ -17,7 +17,7 @@ import { build } from 'esbuild';
 const root = dirname(fileURLToPath(import.meta.url));
 const product = ['app', 'preview'].find((name) => process.argv.includes(`--${name}`)) ?? 'plugin';
 const chosenFolder = process.argv.find((argument) => argument.startsWith('--out='))?.slice('--out='.length);
-const outdir = join(root, chosenFolder ?? `build/${product}`);
+const outdir = resolve(root, chosenFolder ?? `build/${product}`);
 
 /** Oldest engines we support. Both have `color-mix` and container queries, which the styles rely on. */
 const target = ['chrome111', 'safari16.4'];
