@@ -25,7 +25,7 @@ export const NOTHING_WAITING = 'Nothing is waiting.';
 export const INVITATION = 'Catch a thought and it becomes your first card.';
 
 /** The last line. Tapping the widget opens this note, and the link is then the one tap back into Focus. */
-const LINK_TO_FOCUS = `[Open Focus](${FOCUS_ADDRESS})`;
+export const LINK_TO_FOCUS = `[Open Focus](${FOCUS_ADDRESS})`;
 
 const PARAGRAPH_BREAK = '\n\n';
 

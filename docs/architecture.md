@@ -29,8 +29,10 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   `HeapText` takes the words of each saved task out of the text, and puts them back for Undo, while somebody may go on typing.
 - **`RingList`** (`src/ui/ringlist.ts`) keeps up what an iPhone has to ring while Obsidian is closed, one list for all tabs. What
   rings, and when, is the same rule as for the app's pings (`comingUp` in `src/core/pings.ts`); the list and its words are in
-  `src/core/rings.ts`. It has files of its own (`src/obsidian/ringing.ts`), so that no note waits for it. The shortcut that makes
-  reminders of the list is written by `tools/shortcut`: `steps.ts` holds its steps in order, `words.ts` Apple's names for them.
+  `src/core/rings.ts`. It has files of its own (`src/obsidian/ringing.ts`), so that no note waits for it. `tools/shortcut` writes the
+  shortcut that makes reminders of the list.
+- **The two shortcuts** are written by `tools/shortcut`: `rings.ts` and `pause.ts` hold the steps of each in order, `files.ts` how
+  they read Focus's folder, `words.ts` Apple's names, `shortcut.ts` when they run and what they ask. “Focus pause” only reads `next.md`.
 - **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
   the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
   person may have typed as a value.

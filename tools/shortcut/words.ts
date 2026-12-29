@@ -93,11 +93,23 @@ export class Steps {
     this.#block('repeat.each', { WFInput: itself(things) }, inside);
   }
 
+  /** Shows the words with a key for each choice, and takes the steps of the one that is tapped. */
+  choose(words: Thing, choices: Record<string, () => void>): void {
+    const action = 'choosefrommenu';
+    const keys = Object.keys(choices);
+    this.#block(action, { WFMenuPrompt: asText(words), WFMenuItems: keys }, (GroupingIdentifier) => {
+      for (const [key, inside] of Object.entries(choices)) {
+        this.add(action, { GroupingIdentifier, WFControlFlowMode: 1, WFMenuItemTitle: key });
+        inside();
+      }
+    });
+  }
+
   /** The beginning and the end of a block are steps of their own, held together by a number. */
-  #block(action: string, parameters: Fields, inside: () => void): void {
+  #block(action: string, parameters: Fields, inside: (group: string) => void): void {
     const GroupingIdentifier = numberFor(`block ${this.all.length}`);
     this.add(action, { GroupingIdentifier, WFControlFlowMode: 0, ...parameters });
-    inside();
+    inside(GroupingIdentifier);
     this.add(action, { GroupingIdentifier, WFControlFlowMode: 2 });
   }
 }

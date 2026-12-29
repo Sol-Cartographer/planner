@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { nextNoteText } from '../../src/core/next.ts';
+import { WAITING } from '../../tools/shortcut/pause.ts';
 import { propertyList } from '../../tools/shortcut/plist.ts';
-import { shortcut } from '../../tools/shortcut/shortcut.ts';
-import { END } from '../../tools/shortcut/steps.ts';
+import { END } from '../../tools/shortcut/rings.ts';
+import { pause, rings } from '../../tools/shortcut/shortcut.ts';
 import { IS } from '../../tools/shortcut/words.ts';
 
-const steps = shortcut.WFWorkflowActions.map(({ WFWorkflowActionIdentifier, WFWorkflowActionParameters }) => ({
-  action: WFWorkflowActionIdentifier,
-  fields: WFWorkflowActionParameters,
-}));
+const stepsOf = (shortcut: typeof rings) =>
+  shortcut.WFWorkflowActions.map(({ WFWorkflowActionIdentifier, WFWorkflowActionParameters }) => ({
+    action: WFWorkflowActionIdentifier,
+    fields: WFWorkflowActionParameters,
+  }));
 
-type Step = (typeof steps)[number];
+type Step = ReturnType<typeof stepsOf>[number];
 
 /** Every value that stands under this key, however deep. */
 function under(key: string, value: unknown): unknown[] {
@@ -20,6 +23,8 @@ function under(key: string, value: unknown): unknown[] {
 }
 
 describe('the shortcut “Focus rings”', () => {
+  const steps = stepsOf(rings);
+
   it('reads what Focus writes: these fields of these rings', () => {
     assert.deepEqual([...new Set(under('DictionaryKey', steps))].sort(), ['alarm', 'link', 'rings', 'title', 'when']);
   });
@@ -54,32 +59,79 @@ describe('the shortcut “Focus rings”', () => {
     assert.deepEqual([question.fields['WFControlFlowMode'], end.fields['WFControlFlowMode']], [0, 2]);
     assert.ok(wait < steps.findIndex(({ fields }) => fields['WFGetFilePath'] === 'rings.json'));
   });
+});
 
-  it('puts into a step only what an earlier one has made', () => {
-    const made = new Set<unknown>();
-    for (const { action, fields } of steps) {
-      for (const needed of under('OutputUUID', fields)) assert.ok(made.has(needed), `${action} needs what comes later`);
-      made.add(fields['UUID']);
-    }
+describe('the shortcut “Focus pause”', () => {
+  const steps = stepsOf(pause);
+  const found = (note: string): string | undefined => new RegExp(WAITING).exec(note)?.[0];
+
+  it('shows the title and the step, without the link', () => {
+    const next = { title: 'Für “Mum” 🎂 (cake) [1/2]', step: 'Open the recipe.' };
+    assert.equal(found(nextNoteText(next)), 'Für “Mum” 🎂 (cake) [1/2]\n\nFirst: Open the recipe.');
   });
 
-  it('ends every block that it begins, the last one first', () => {
-    const open: unknown[] = [];
-    for (const { fields } of steps) {
-      if (fields['WFControlFlowMode'] === 0) open.push(fields['GroupingIdentifier']);
-      if (fields['WFControlFlowMode'] === 2) assert.equal(open.pop(), fields['GroupingIdentifier']);
-    }
-    assert.deepEqual(open, []);
+  it('finds nothing to show when nothing is waiting', () => {
+    assert.equal(found(nextNoteText(null)), undefined);
   });
 
-  it('asks for the one folder that it reads from and writes to', () => {
-    const [question] = shortcut.WFWorkflowImportQuestions as [{ ActionIndex: number; ParameterKey: string }];
-    const asked = steps[question.ActionIndex]!;
-    const others = steps.flatMap(({ fields }) => [fields['WFFile'], fields['WFFolder']]).filter(Boolean);
-    assert.equal(asked.fields[question.ParameterKey], undefined);
-    assert.deepEqual([...new Set(under('OutputUUID', others))], [asked.fields['UUID']]);
+  it('finds nothing to show in a note that was cut off anywhere', () => {
+    const note = nextNoteText({ title: 'Pay the rent', step: 'Open the bank.' }).trimEnd();
+    assert.deepEqual(Array.from(note, (_, length) => found(note.slice(0, length))).filter(Boolean), []);
+  });
+
+  it('ends without a word before the pause when it found nothing', () => {
+    const at = (name: string): number => steps.findIndex(({ action }) => action.endsWith(name));
+    assert.ok(at('.text.match') < at('.exit') && at('.exit') < at('.choosefrommenu'));
+  });
+
+  it('opens Focus for “Go there”, and does nothing for “Carry on”', () => {
+    const menu = steps.slice(steps.findIndex(({ action }) => action.endsWith('.choosefrommenu')));
+    assert.deepEqual(menu.map(({ action, fields }) => fields['WFMenuItemTitle'] ?? fields['WFInput'] ?? action), [
+      'is.workflow.actions.choosefrommenu', 'Go there', 'obsidian://focus', 'Carry on', 'is.workflow.actions.choosefrommenu',
+    ]);
+  });
+
+  it('writes nothing', () => {
+    assert.deepEqual(steps.filter(({ action }) => /save|append|create|add/.test(action)), []);
+  });
+
+  it('asks which app it is for', () => {
+    const [automation] = pause.WFWorkflowTriggers as [{ WFTriggerUUID: string }];
+    const asked = pause.WFWorkflowImportQuestions.find((question) => under('TriggerUUID', question).includes(automation.WFTriggerUUID));
+    assert.deepEqual(under('ParameterKey', asked), ['WFSelectedApps']);
   });
 });
+
+for (const [name, shortcut] of Object.entries({ 'Focus rings': rings, 'Focus pause': pause })) {
+  describe(`each shortcut: “${name}”`, () => {
+    const steps = stepsOf(shortcut);
+
+    it('puts into a step only what an earlier one has made', () => {
+      const made = new Set<unknown>();
+      for (const { action, fields } of steps) {
+        for (const needed of under('OutputUUID', fields)) assert.ok(made.has(needed), `${action} needs what comes later`);
+        made.add(fields['UUID']);
+      }
+    });
+
+    it('ends every block that it begins, the last one first', () => {
+      const open: unknown[] = [];
+      for (const { fields } of steps) {
+        if (fields['WFControlFlowMode'] === 0) open.push(fields['GroupingIdentifier']);
+        if (fields['WFControlFlowMode'] === 2) assert.equal(open.pop(), fields['GroupingIdentifier']);
+      }
+      assert.deepEqual(open, []);
+    });
+
+    it('asks for the one folder that it reads from and writes to', () => {
+      const [question] = shortcut.WFWorkflowImportQuestions as [{ ActionIndex: number; ParameterKey: string }];
+      const asked = steps[question.ActionIndex]!;
+      const others = steps.flatMap(({ fields }) => [fields['WFFile'], fields['WFFolder']]).filter(Boolean);
+      assert.equal(asked.fields[question.ParameterKey], undefined);
+      assert.deepEqual([...new Set(under('OutputUUID', others))], [asked.fields['UUID']]);
+    });
+  });
+}
 
 describe('a property list', () => {
   it('keeps the signs that mean something in XML', () => {
