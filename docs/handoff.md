@@ -1,11 +1,11 @@
 # Handoff
 
-Updated 28 December 2026. This is where work stands right now, for whoever picks it up next.
+Updated 29 December 2026. This is where work stands right now, for whoever picks it up next.
 Keep it current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- **Released:** 0.1.0 to 0.9.1. The repo is public. What each holds is in `CHANGELOG.md`.
+- **Released:** 0.1.0 to 0.10.0. The repo is public. What each holds is in `CHANGELOG.md`.
 - **The iPhone app** over the same rules, screens and notes, for people without Obsidian: its page (`src/app`), the phone's side
   without the screen (`ios/kit`), and the app and its widgets around them. It runs in the simulator and has never been on an
   iPhone. It is not in the App Store. `npm run phone` puts it onto one's own, and the README says what that takes.
@@ -13,6 +13,8 @@ Keep it current and short; replace it, do not append to it.
   Its source is in `tools/shortcut`; the file itself has to be signed by Apple and is neither here nor in a release. An urgent
   reminder made by hand has rung on a real iPhone, locked and on silent. The shortcut has run there by itself as Obsidian was
   left, and set the whole list within seconds. That one of its own reminders rings there has not been seen yet.
+- **"Empty your head"** (0.10.0) makes tasks of everything on somebody's mind. Next for it: tomorrow laid out in the evening, and
+  a way in for the AI apps people have already.
 - What the owner reports from real use comes before anything else.
 
 ## What the owner ruled last
@@ -30,7 +32,9 @@ Keep it current and short; replace it, do not append to it.
 
 ## Checked, and how
 
-- **0.9.1** in tests and in the browser preview only: the corners in all six designs, and settings of older versions.
+- **0.10.0 in real Obsidian on the Mac**, 1.16.2, in the same second copy: "Empty your head" with a pretended assistant that was
+  slow, failed and answered nonsense, a reload while tasks were added, and the settings of 0.9.0. What it asks was tried with a
+  small Claude model, outside Focus, on twelve invented heaps: it made up no task.
 - **0.9.0 in real Obsidian on the Mac**, 1.16.2, in the same second copy: nothing changes for whoever does not switch the ringing
   on; the list is written once for each change, and is whole after quitting a tenth of a second later; the settings; the line
   on the Day; and the foot of the page in Obsidian's emulation of a phone and a tablet.
@@ -56,7 +60,7 @@ Keep it current and short; replace it, do not append to it.
 - The address of a real Google, Apple or Outlook calendar. The reader was tried on files as they write them.
 - `next.md` in Obsidian's Home Screen widget, and the README's steps for adding it.
 - Notifications, the Shortcut hand-off, a real touch screen, a screen reader, and the assistant, which has never
-  made a live call.
+  made a live call from Focus.
 - The two Obsidian settings the README describes (Excluded files, the graph filter `-path:Focus`).
 
 ## Installing into a vault

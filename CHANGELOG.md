@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+
+- **Empty your head.** Write down everything on your mind at once, in any order, or speak it into your phone's keyboard. If you
+  have set up an assistant, it finds the tasks in it, each with a first step, a length and the date you said. "Suggest" shows
+  them first, so that you can change a title or leave one out; "Do it for me" adds them at once. One Undo takes all of it back.
+- What became no task stays in the text, word for word. A task that is not made of your own words is dropped.
+- Without an assistant, or when it cannot be reached, each line becomes a task.
+- It is wherever a thought is caught, and a command. It makes tasks and puts none of them at a time of the day.
+
 ## 0.9.1
 
 Update every device before you switch from one AI to another: 0.9.0 has a single key for all of them.
