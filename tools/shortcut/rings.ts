@@ -1,4 +1,4 @@
-import { focusFolder, textOf } from './files.ts';
+import { focusFolder, textOf, writeText } from './files.ts';
 import type { Value } from './plist.ts';
 import {
   asText, CONTAINS, contains, detail, each, field, IS, is, isAfter, isBefore, isEmpty, isNot, itself, lacks, now, type Step, Steps, table,
@@ -72,8 +72,7 @@ export function ringsSteps(): Step[] {
     steps.add('appendvariable', { WFVariableName: 'Seen', WFInput: itself(link) });
   });
 
-  const copy = steps.add('setitemname', { WFInput: itself(text), WFName: RECEIPT }, 'Renamed Item');
-  steps.add('documentpicker.save', { WFInput: itself(copy), WFFolder: itself(folder), WFAskWhereToSave: false, WFSaveFileOverwrite: true });
+  writeText(steps, folder, RECEIPT, text);
   // Without this the phone asks, when started by a link, whether it may hand out the file.
   steps.add('nothing', {});
   return steps.all;

@@ -230,9 +230,12 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
   reminder stands in a list beforehand, so its line has to be true on the day before. It is off at first, because the titles are
   then in Reminders, too.
 - **A pause at the door of an app that swallows somebody** (owner, 29 Dec 2026) shows what is next, and a way there. The moment
-  before an app opens is where the evidence is best, and most of all for being offered a way out. Nothing is counted, kept or
+  before an app opens is where the evidence is best, and most of all for being offered a way out. Nothing is counted or
   said about carrying on: a tally of openings would be one more reproach. When nothing is waiting, or the note cannot be read,
   nothing comes up, because a pause that has nothing to offer only stands in the way. The person chooses the apps.
+- **After a pause no other comes for ten minutes** (29 Dec 2026), whatever was chosen. Thirty a day would have somebody delete it.
+  So it remembers one moment, until when it is quiet, and nothing else. That is written before the pause is shown: the iPhone
+  keeps what is opened meanwhile, and would bring one more for each.
 - **Finished tasks move to `archive/` and the log is one note per month**, so the vault's graph and
   search stay the person's own (owner, 15 Dec 2026; built in 0.4.0).
 - **`done` means finished for good, also for a task that comes back.** Its finish leaves `done` empty and its note

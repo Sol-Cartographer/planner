@@ -78,8 +78,10 @@ with a key that sets it. A reminder that you tick off does not finish the task i
 ### A pause before an app that swallows you
 
 A second shortcut, "Focus pause", waits at the door of the apps you choose. When you open one, the iPhone shows what is next in
-Focus, the title and the first step, with two keys: "Go there" opens Focus, "Carry on" leaves you where you are. Nothing is
-counted or kept. When nothing is waiting, nothing comes up. It works while Obsidian is closed, and changes none of your notes.
+Focus, the title and the first step, with two keys: "Go there" opens Focus, "Carry on" leaves you where you are. After that
+it is quiet for ten minutes, whatever you chose and whichever of these apps you open. When nothing is waiting, nothing comes up.
+It works while Obsidian is closed, changes none of your notes and counts nothing. All it remembers is until when it is quiet, in
+the file `pause.txt` in Focus's folder.
 
 `npm run shortcut` makes it together with "Focus rings". Sign it in the same way, with "Focus pause" in place of "Focus rings",
 and send it to the iPhone. Then, once:
@@ -89,8 +91,7 @@ and send it to the iPhone. Then, once:
 2. Tap "Edit". The "+" beside the app adds another one. Tap the round arrow after "Opened" and turn on "Enabled".
 3. Open one of the apps. The pause comes after about two seconds. Should the phone ask anything, answer "Always Allow" or "OK".
 
-It comes each time you open one of these apps, and when you unlock the phone with one in front. A tap beside it is "Carry on".
-It waits until you answer, and whoever opens more of these apps meanwhile gets one more pause for each.
+A tap beside it is "Carry on". It also comes when you unlock the phone with one of these apps in front.
 
 To be rid of it for a while, switch the automation off in the same place. To be rid of it for good, delete the shortcut.
 

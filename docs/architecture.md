@@ -32,7 +32,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   `src/core/rings.ts`. It has files of its own (`src/obsidian/ringing.ts`), so that no note waits for it. `tools/shortcut` writes the
   shortcut that makes reminders of the list.
 - **The two shortcuts** are written by `tools/shortcut`: `rings.ts` and `pause.ts` hold the steps of each in order, `files.ts` how
-  they read Focus's folder, `words.ts` Apple's names, `shortcut.ts` when they run and what they ask. “Focus pause” only reads `next.md`.
+  they read Focus's folder, `words.ts` Apple's names, `shortcut.ts` when they run and what they ask. “Focus pause” reads
+  `next.md`, and keeps `pause.txt` for itself.
 - **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
   the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
   person may have typed as a value.
@@ -80,6 +81,7 @@ tasks yet, added from outside or waiting for the assistant; `timer.md` while a t
 runs (the step it was started on, and its real start and end, so time is reckoned from the clock and survives Obsidian closing);
 `rings.json`, what has to ring while Obsidian is closed, which the plugin writes once a person has switched that on, and
 `rings-set.json`, the copy that the shortcut “Focus rings” makes of it once it has set the reminders, which Focus only reads;
+`pause.txt`, until when the shortcut “Focus pause” is quiet, which Focus never opens;
 a log per month under `log/`, with a heading per day; and `Tasks.base`, the table of open tasks,
 once a person has asked for it. Settings, including the assistant's key and the answer to the tidy
 question, are in the plugin's own data file inside the vault. Three things are not in the vault but on the device: a half

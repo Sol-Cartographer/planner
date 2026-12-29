@@ -80,8 +80,9 @@ describe('the shortcut “Focus pause”', () => {
   });
 
   it('ends without a word before the pause when it found nothing', () => {
-    const at = (name: string): number => steps.findIndex(({ action }) => action.endsWith(name));
-    assert.ok(at('.text.match') < at('.exit') && at('.exit') < at('.choosefrommenu'));
+    const actions = steps.map(({ action }) => action);
+    const end = actions.lastIndexOf('is.workflow.actions.exit');
+    assert.ok(actions.indexOf('is.workflow.actions.text.match') < end && end < actions.indexOf('is.workflow.actions.choosefrommenu'));
   });
 
   it('opens Focus for “Go there”, and does nothing for “Carry on”', () => {
@@ -91,8 +92,21 @@ describe('the shortcut “Focus pause”', () => {
     ]);
   });
 
-  it('writes nothing', () => {
-    assert.deepEqual(steps.filter(({ action }) => /save|append|create|add/.test(action)), []);
+  it('looks first of all whether it has to be quiet', () => {
+    const files = steps.map(({ fields }) => fields['WFGetFilePath']);
+    const [quiet] = steps.flatMap(({ action }, at) => (action.endsWith('.exit') ? [at] : [])) as [number];
+    assert.ok(files.indexOf('pause.txt') < quiet && quiet < files.indexOf('next.md'));
+  });
+
+  it('writes until when it is quiet, before the pause comes up and only when it does', () => {
+    const actions = steps.map(({ action }) => action);
+    const saved = actions.indexOf('is.workflow.actions.documentpicker.save');
+    assert.ok(actions.lastIndexOf('is.workflow.actions.exit') < saved && saved < actions.indexOf('is.workflow.actions.choosefrommenu'));
+  });
+
+  it('writes nothing else', () => {
+    const written = steps.flatMap(({ action }, at) => (/save|append|create/.test(action) ? [steps[at - 1]!.fields['WFName']] : []));
+    assert.deepEqual(written, ['pause.txt']);
   });
 
   it('asks which app it is for', () => {

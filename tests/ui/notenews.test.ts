@@ -22,7 +22,7 @@ describe('what the session is told when files change', () => {
   tells('a note with another name, and both its names', [renamed('tasks/a.md', 'tasks/b.md')], { renamed: [{ from: 'a', to: 'b' }] });
   tells('a plan that changed', [modified('plan.md')], { plan: true });
   tells('appointments that came or went', [deleted('appointments.md')], { plan: true });
-  tells('nothing about Focus’s other notes', [modified('next.md'), modified('log/2026-12.md'), created('Tasks.base'), modified('tasks')], {});
+  tells('nothing about Focus’s other notes', [modified('next.md'), modified('pause.txt'), modified('log/2026-12.md'), created('Tasks.base'), modified('tasks')], {});
 });
 
 describe('one change that is reported several times', () => {
