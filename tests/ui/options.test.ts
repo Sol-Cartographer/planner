@@ -14,7 +14,7 @@ describe('shapes', () => {
   });
 
   it('resolve by id, and "as designed" or an unknown id resolves to none', () => {
-    assert.equal(shapeById('pill')?.radius, '999px');
+    assert.equal(shapeById('pill')?.key, '999px');
     assert.equal(shapeById(DESIGNED_SHAPE_ID), null);
     assert.equal(shapeById('no-such-shape'), null);
   });

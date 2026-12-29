@@ -33,14 +33,14 @@
     align-self: center;
     width: min(100%, 340px);
     padding: 6px 6px 4px;
-    border-radius: 999px;
+    border-radius: var(--shape-well, 999px);
   }
 
   /* Capsules instead of square keys, with a shorter travel. */
   .lantern .focus-key {
     --travel: 3px;
 
-    border-radius: 999px;
+    border-radius: var(--shape-key, 999px);
   }
 
   .lantern__stage {
@@ -81,7 +81,7 @@
     flex-direction: column;
     min-height: 330px;
     padding: 26px 24px 62px;
-    border-radius: 28px;
+    border-radius: var(--shape-panel, 28px);
     background: color-mix(in srgb, var(--glass) 90%, transparent);
     backdrop-filter: blur(18px);
     box-shadow:
@@ -111,14 +111,14 @@
   .lantern .focus-face__step {
     padding: 14px 16px;
     border-top: 0;
-    border-radius: 16px;
+    border-radius: var(--shape-box, 16px);
     background: var(--glass-low);
     box-shadow: inset 0 1px 3px var(--glass-shade);
   }
 
   /* Round, like the seal, and burning when ticked. */
   .lantern .focus-tick__box {
-    border-radius: 50%;
+    border-radius: var(--shape-mark, 50%);
   }
 
   .lantern .focus-tick__input:checked + .focus-tick__box {
@@ -191,7 +191,7 @@
     y: 1.5px;
     width: calc(100% - 3px);
     height: calc(100% - 3px);
-    rx: 27px;
+    rx: calc(var(--shape-panel, 28px) - 1px);
     filter: drop-shadow(0 0 6px var(--accent));
     stroke: var(--accent);
     stroke-linecap: round;
@@ -206,7 +206,7 @@
     left: 50%;
     width: 100px;
     height: 100px;
-    border-radius: 50%;
+    border-radius: var(--shape-key, 50%);
     background: var(--ground);
     translate: -50% 0;
   }
@@ -221,7 +221,7 @@
     height: 84px;
     margin: 0;
     padding: 0 8px;
-    border-radius: 50%;
+    border-radius: var(--shape-key, 50%);
     font-size: 15px;
     /* Centred with translate, so the press (a transform) composes with it. */
     translate: -50% 0;

@@ -1,15 +1,13 @@
 /*
- * The choices that cut across every design: text size, button shape and font.
+ * The choices that cut across every design: text size, shape and font.
  *
  * Each is switched on by an attribute on the root, present only when the user
- * has chosen something other than "as designed". These rules use !important
- * on purpose and only here: a chosen shape or font has to win over whatever
- * radius or typeface a particular layout set, without a layout's own
- * stylesheet having to know that the choice exists.
+ * has chosen something other than "as designed". A chosen font uses !important
+ * on purpose and only here: it has to win over whatever typeface a particular
+ * layout set, without the layout's own stylesheet having to know of the choice.
  *
- * Most of a design is reached through the shared classes. A design that draws
- * a pressable thing of its own (Folio's primary bar) is named here, and so is
- * the one place where a shared key is not a body at all (Folio's ruled strip).
+ * A shape needs no rules here. It sets the five values in ui/shapes.ts, and every corner
+ * in the stylesheets names one of them, with the design's own corner behind it.
  */
 
 /* Everything grows together, and the pane counts as that much narrower, so each design makes room as it does in a sidebar. */
@@ -26,27 +24,9 @@
   }
 }
 
-.focus[data-shape] {
-  .focus-key,
-  .focus-switch,
-  .focus-switch__side,
-  .focus-stuck__option,
-  .focus-scale__choice,
-  .focus-input,
-  .full__chip,
-  .folio__primary {
-    border-radius: var(--shape) !important;
-  }
-
-  /* A pill as tall as several lines would cut off their first letters, so it keeps the corners it has with one. */
-  &[data-shape='pill'] textarea {
-    border-radius: calc(var(--field-height) / 2) !important;
-  }
-
-  /* Folio's secondary keys are words between hairlines; a corner would only bend the hairlines. */
-  .folio .focus-actions > .focus-key {
-    border-radius: 0 !important;
-  }
+/* A pill as tall as several lines would cut off their first letters, so a field that can be that tall keeps the corners it has with one. */
+.focus[data-shape='pill'] :is(textarea, .focus-minutes__other) {
+  --shape-key: calc(var(--field-height) / 2);
 }
 
 .focus[data-font] {

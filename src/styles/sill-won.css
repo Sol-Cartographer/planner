@@ -71,7 +71,7 @@
   }
 
   .sill__won .focus-win__ways > .focus-key {
-    border-radius: 10px;
+    border-radius: var(--shape-key, 10px);
   }
 
   /* The first is a way to leave, and is filled like the large key, which is the other one. "Keep going" beside it stays a plain key. */

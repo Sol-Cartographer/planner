@@ -149,7 +149,7 @@
 
   .brace .focus-scale__choice {
     min-height: 48px;
-    border-radius: 8px;
+    border-radius: var(--shape-key, 8px);
   }
 
   /* Chosen is ink and key, never the accent: how bad something felt must not look like an alarm. */
@@ -162,7 +162,7 @@
   .brace .focus-input {
     --field-height: 48px;
 
-    border-radius: 8px;
+    border-radius: var(--shape-key, 8px);
     box-shadow: none;
   }
 

@@ -54,12 +54,14 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   the session already has. Adding a design means: those two files, its id in `LayoutId`
   (`src/settings.ts`), a case in `src/ui/App.tsx`, an entry in `src/ui/layouts.ts`, and an
   import in `src/styles/index.css`.
-- **Look** is a handful of independent choices: design, colours, button shape, font, text size, and
+- **Look** is a handful of independent choices: design, colours, shape, font, text size, and
   which parts are drawn. A theme is eleven colours, from the list (`src/ui/themes.ts`) or worked out from
   Obsidian's theme or three of the person's own (`src/ui/madethemes.ts`); tests hold all of them to the same
-  contrast rules. `src/ui/appearance.ts` turns a look into what the root element wears. Shape, font and size
-  are applied by `src/styles/options.css`. `!important` is allowed there and, against Obsidian's own padding and
-  for reduced motion, in `base.css`; nowhere else, but for the one line in `app.css` that has to win over the latter.
+  contrast rules. `src/ui/appearance.ts` turns a look into what the root element wears. Font and size
+  are applied by `src/styles/options.css`. A shape is five values (`src/ui/shapes.ts`), and every corner in the
+  stylesheets names one of them with the design's own behind it: `border-radius: var(--shape-key, 14px)`. A test
+  holds the few that stay as they are. `!important` is allowed in `options.css` and, against Obsidian's own padding
+  and for reduced motion, in `base.css`; nowhere else, but for the one line in `app.css` that has to win over the latter.
 - **Only `src/main.ts` and `src/obsidian`** import from `obsidian`.
 
 ## What is stored where

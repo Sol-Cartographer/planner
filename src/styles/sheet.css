@@ -35,7 +35,7 @@
     overflow-y: auto;
     /* What gets the keyboard, or is unfolded, is scrolled to where neither the head nor the status bar covers it. */
     scroll-padding-block: 88px var(--foot-room);
-    border-radius: 26px 26px 0 0;
+    border-radius: var(--shape-panel, 26px) var(--shape-panel, 26px) 0 0;
     background: linear-gradient(180deg, var(--body-top), var(--body));
     box-shadow:
       inset 0 1px 0 var(--body-rim),

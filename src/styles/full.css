@@ -21,7 +21,7 @@
     width: min(calc(100% - 16px), var(--full-max));
     margin: 8px auto 24px;
     padding: clamp(10px, 3.6cqi, 28px);
-    border-radius: clamp(24px, 3cqi, 36px);
+    border-radius: var(--shape-panel, clamp(24px, 3cqi, 36px));
     /* A title with no spaces in it breaks where it must, so it can never push the plate sideways. */
     overflow-wrap: anywhere;
     background: linear-gradient(180deg, var(--body-top), var(--body-low));
@@ -196,8 +196,9 @@
     min-width: 0;
     /* Where modules are set in columns, one is never cut in two at the foot of a column. */
     break-inside: avoid;
-    padding: clamp(12px, 4cqi, 18px);
-    border-radius: 22px;
+    /* Very round corners reach further in, and the words keep clear of them. */
+    padding: max(clamp(12px, 4cqi, 18px), 0.4 * var(--shape-panel, 0px));
+    border-radius: var(--shape-panel, 22px);
   }
 
   /* A note under a heading keeps a line length that reads, however wide its module is. */

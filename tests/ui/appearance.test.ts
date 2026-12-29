@@ -44,6 +44,14 @@ describe('the default look', () => {
   });
 });
 
+describe('a chosen shape', () => {
+  it('sets every corner the stylesheets read', () => {
+    const styled = style({ shape: 'square' });
+    const names = ['--shape-key', '--shape-well', '--shape-mark', '--shape-box', '--shape-panel'];
+    assert.deepEqual(names.map((name) => styled[name]), ['3px', '5px', '1px', '3px', '6px']);
+  });
+});
+
 describe('light and dark', () => {
   it('leaves one theme alone, whatever is around it', () => {
     assertWears(style({ theme: 'bone' }, LIGHT), 'bone');

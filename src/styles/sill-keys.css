@@ -35,7 +35,7 @@
   }
 
   .sill .focus-stuck__option {
-    border-radius: 8px;
+    border-radius: var(--shape-key, 8px);
   }
 
   /* --- Primary action ----------------------------------------------------- */
@@ -54,7 +54,7 @@
     width: 100%;
     min-height: 64px;
     padding: 10px 20px;
-    border-radius: 10px;
+    border-radius: var(--shape-key, 10px);
     text-align: left;
   }
 
@@ -93,7 +93,7 @@
   .sill__not-yet > .focus-key {
     width: 100%;
     min-height: 52px;
-    border-radius: 10px;
+    border-radius: var(--shape-key, 10px);
   }
 
   /* --- Secondary actions -------------------------------------------------- */

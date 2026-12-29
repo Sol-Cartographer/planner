@@ -209,6 +209,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Colours that are worked out keep the rules of the list.** From Obsidian's theme, or three colours of the
   person's own, Focus mixes the rest until every word can be read. Where even white or black would be too faint
   on a surface, the surface moves: Obsidian's purple is drawn a little deeper.
+- **A chosen shape holds for everything on the screen, not for the keys alone** (owner's real use, 28 Dec 2026): square keys
+  lay in wells and on cards with round ends. What is pressed or typed in has the shape itself, a group of keys is a little rounder
+  than they are, and cards and sheets follow in proportion with four even corners. Lamps, the stone and Folio's ruled strip stay
+  as they are.
 - **Text size is CSS `zoom`**, from 90 to 130 per cent, so that keys and gaps grow with the words.
 - **A look that is given away holds only taste.** Text size, the timer's switches and the parts switched off are
   about the person, so they stay behind.

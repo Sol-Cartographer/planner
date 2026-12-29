@@ -35,7 +35,7 @@
     width: var(--tick-size);
     height: var(--tick-size);
     border: 1.5px solid var(--text-muted);
-    border-radius: 7px;
+    border-radius: var(--shape-mark, 7px);
     transition:
       background-color 90ms ease-out,
       border-color 90ms ease-out;

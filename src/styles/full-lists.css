@@ -48,7 +48,7 @@
   .full__chip {
     flex: none;
     padding: 6px 10px;
-    border-radius: 9px;
+    border-radius: var(--shape-key, 9px);
     background: linear-gradient(180deg, var(--key-top), var(--key));
     box-shadow:
       inset 0 1px 0 var(--key-rim),

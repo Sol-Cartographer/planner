@@ -117,7 +117,7 @@
     --travel: 0px;
 
     min-height: 48px;
-    border-radius: 8px;
+    border-radius: var(--shape-key, 8px);
     background: var(--key);
     box-shadow: none;
     font: 500 15px/20px var(--font-ui);

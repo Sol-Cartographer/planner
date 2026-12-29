@@ -157,7 +157,7 @@
   .folio .focus-tick__box {
     border-color: var(--ink);
     border-width: 1px;
-    border-radius: 3px;
+    border-radius: var(--shape-mark, 3px);
   }
 
   .folio .focus-tick__input:checked + .focus-tick__box {

@@ -98,7 +98,7 @@
     --travel: 0px;
 
     .focus-key {
-      border-radius: 8px;
+      border-radius: var(--shape-key, 8px);
       background: var(--key);
       box-shadow: none;
       font-weight: 500;

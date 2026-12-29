@@ -74,12 +74,18 @@ function Designs({ look, onChange }: SectionProps) {
 function Shapes({ look, onChange }: SectionProps) {
   return (
     <div class="look__options">
-      <Option label={AS_DESIGNED} chosen={look.shape === DESIGNED_SHAPE_ID} onChoose={() => onChange({ shape: DESIGNED_SHAPE_ID })} />
+      {/* Each shows its own shape. With no value to follow, the first has the corners it was designed with. */}
+      <Option
+        label={AS_DESIGNED}
+        chosen={look.shape === DESIGNED_SHAPE_ID}
+        style={{ '--shape-key': 'initial' }}
+        onChoose={() => onChange({ shape: DESIGNED_SHAPE_ID })}
+      />
       {SHAPES.map((shape) => (
         <Option
           label={shape.name}
           chosen={look.shape === shape.id}
-          style={{ borderRadius: shape.radius }}
+          style={{ '--shape-key': shape.key }}
           onChoose={() => onChange({ shape: shape.id })}
         />
       ))}

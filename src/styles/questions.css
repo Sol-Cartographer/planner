@@ -16,7 +16,7 @@
     /* Room above and below for a sentence that wraps to three lines in a narrow pane. */
     padding: 8px 16px;
     border: 1px solid var(--rule);
-    border-radius: 14px;
+    border-radius: var(--shape-key, 14px);
     /* A faint tint only: at 7% the muted hint beside the label fell under 4.5:1 on a sheet in the darkest theme. */
     background: color-mix(in srgb, var(--text) 5%, transparent);
     color: var(--text);
@@ -76,7 +76,7 @@
     padding: 0 6px;
     white-space: nowrap;
     border: 1px solid var(--rule);
-    border-radius: 10px;
+    border-radius: var(--shape-key, 10px);
     color: var(--text);
     font: 600 12px/1 var(--font-ui);
     text-align: center;

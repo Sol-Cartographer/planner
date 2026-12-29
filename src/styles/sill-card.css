@@ -133,7 +133,7 @@
 
   /* An outline and a flat fill: nothing in this room is raised. */
   .sill .focus-tick__box {
-    border-radius: 6px;
+    border-radius: var(--shape-mark, 6px);
   }
 
   .sill .focus-step {

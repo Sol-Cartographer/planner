@@ -42,7 +42,7 @@
     --travel: 0px;
 
     margin-bottom: 0;
-    border-radius: 8px;
+    border-radius: var(--shape-key, 8px);
     background: var(--key);
     box-shadow: none;
     transition: transform 90ms ease-out;
@@ -61,7 +61,7 @@
   .sill .focus-input {
     --field-height: 44px;
 
-    border-radius: 8px;
+    border-radius: var(--shape-key, 8px);
     box-shadow: none;
   }
 
@@ -167,7 +167,7 @@
   .sill__segment::before {
     flex: 1;
     height: 4px;
-    border-radius: 2px;
+    border-radius: var(--shape-mark, 2px);
     background: var(--rule);
     content: '';
   }

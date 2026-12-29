@@ -24,7 +24,7 @@
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     gap: 2px;
     padding: 3px;
-    border-radius: 14px;
+    border-radius: var(--shape-well, 14px);
     background: var(--well);
     box-shadow:
       inset 0 2px 4px var(--well-shade),

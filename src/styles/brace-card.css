@@ -100,7 +100,7 @@
 
   .brace .focus-tick__box {
     border-color: var(--ink);
-    border-radius: 3px;
+    border-radius: var(--shape-mark, 3px);
   }
 
   .brace .focus-tick__input:checked + .focus-tick__box {
@@ -134,7 +134,7 @@
     width: 100%;
     min-height: 76px;
     padding: 12px 18px;
-    border-radius: 10px;
+    border-radius: var(--shape-key, 10px);
     text-align: left;
   }
 

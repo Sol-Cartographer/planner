@@ -40,7 +40,7 @@
     min-height: 44px;
     margin: 0 -8px;
     padding: 8px;
-    border-radius: 6px;
+    border-radius: var(--shape-box, 6px);
   }
 
   button.folio__later:active {

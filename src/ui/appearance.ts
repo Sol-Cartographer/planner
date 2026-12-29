@@ -1,7 +1,7 @@
 import type { Look, OwnColours } from '../settings.ts';
 import { fontInEffect } from './fonts.ts';
 import { isDark, themeFrom, withAccent } from './madethemes.ts';
-import { shapeById } from './shapes.ts';
+import { shapeById, shapeStyle } from './shapes.ts';
 import type { Surroundings } from './surroundings.ts';
 import { DARK_THEME_ID, LIGHT_THEME_ID, MATCH_THEME_ID, OWN_THEME_ID, themeById, themeStyle } from './themes.ts';
 import type { ThemeTokens } from './themes.ts';
@@ -41,7 +41,7 @@ export function appearance(look: Look, around: Surroundings) {
     style: {
       ...themeStyle(colours),
       ...(themeId === MATCH_THEME_ID && around.theme && { '--rule': around.theme.border }),
-      ...(shape && { '--shape': shape.radius }),
+      ...(shape && shapeStyle(shape)),
       ...(font && {
         '--font-ui': font.text,
         '--font-round': font.text,
