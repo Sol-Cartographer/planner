@@ -75,6 +75,25 @@ An iPhone takes only a shortcut that Apple has signed. Then, once:
 A change that you make on the Mac rings once the iPhone has run the shortcut again. When something is not set, the Day says so,
 with a key that sets it. A reminder that you tick off does not finish the task in Focus.
 
+### A pause before an app that swallows you
+
+A second shortcut, "Focus pause", waits at the door of the apps you choose. When you open one, the iPhone shows what is next in
+Focus, the title and the first step, with two keys: "Go there" opens Focus, "Carry on" leaves you where you are. Nothing is
+counted or kept. When nothing is waiting, nothing comes up. It works while Obsidian is closed, and changes none of your notes.
+
+`npm run shortcut` makes it together with "Focus rings". Sign it in the same way, with "Focus pause" in place of "Focus rings",
+and send it to the iPhone. Then, once:
+
+1. Tap the file, then "Set Up Shortcut". Choose the folder where Focus keeps its notes, as for "Focus rings", then "Next". Tap
+   "Choose", pick the app that swallows you most, and add the shortcut.
+2. Tap "Edit". The "+" beside the app adds another one. Tap the round arrow after "Opened" and turn on "Enabled".
+3. Open one of the apps. The pause comes after about two seconds. Should the phone ask anything, answer "Always Allow" or "OK".
+
+It comes each time you open one of these apps, and when you unlock the phone with one in front. A tap beside it is "Carry on".
+It waits until you answer, and whoever opens more of these apps meanwhile gets one more pause for each.
+
+To be rid of it for a while, switch the automation off in the same place. To be rid of it for good, delete the shortcut.
+
 ## What it does
 
 - **Calm:** one card at a time, with a Start key, "I'm stuck", "Another" and "Capture". Start runs for five
