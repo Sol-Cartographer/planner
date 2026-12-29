@@ -25,6 +25,8 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   every bit of it is tested with files in memory. Obsidian's part (`src/obsidian/vaultfiles.ts`) only
   carries those six out. Another home for the notes is another `Files`. `UnderWay` counts what is being done
   through them, so that Obsidian can wait for it before it quits; `HalfWritten` makes up for a write that was cut off.
+- **"Empty your head"** is `src/ui/heapactions.ts` over the rules in `src/core/heap.ts` and the question in `src/ai/heap.ts`.
+  `HeapText` takes the words of each saved task out of the text, and puts them back for Undo, while somebody may go on typing.
 - **`RingList`** (`src/ui/ringlist.ts`) keeps up what an iPhone has to ring while Obsidian is closed, one list for all tabs. What
   rings, and when, is the same rule as for the app's pings (`comingUp` in `src/core/pings.ts`); the list and its words are in
   `src/core/rings.ts`. It has files of its own (`src/obsidian/ringing.ts`), so that no note waits for it. The shortcut that makes
@@ -78,10 +80,10 @@ runs (the step it was started on, and its real start and end, so time is reckone
 `rings-set.json`, the copy that the shortcut “Focus rings” makes of it once it has set the reminders, which Focus only reads;
 a log per month under `log/`, with a heading per day; and `Tasks.base`, the table of open tasks,
 once a person has asked for it. Settings, including the assistant's key and the answer to the tidy
-question, are in the plugin's own data file inside the vault. Two things are not in the vault but on the device: a half
-typed thought (`src/ui/draft.ts`), and what is being written into a note, for as long as that takes (`src/store/halfwritten.ts`).
-The iPhone app keeps the thought with its own settings, which are in no folder of notes, and needs no copy of what is being
-written: the phone puts a note in place in one step.
+question, are in the plugin's own data file inside the vault. Three things are not in the vault but on the device: a half
+typed thought, the text under "Empty your head" (both `src/ui/draft.ts`), and what is being written into a note, for as long
+as that takes (`src/store/halfwritten.ts`). The iPhone app keeps the first two with its own settings, which are in no folder of
+notes, and needs no copy of what is being written: the phone puts a note in place in one step.
 
 Two properties of a task are about finishing it, and an older note has neither. `comes-back` says how often it comes
 back, in words such as `every 2 weeks` (`src/core/comingback.ts`), and in `Task` it is always worded the same. `last-done`

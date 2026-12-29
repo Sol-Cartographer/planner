@@ -104,13 +104,13 @@ export abstract class ThoughtActions extends SheetActions {
    * The stretch of work that a thought comes in the middle of now, or null. The clock says so and not the screen, because
    * one that nobody watched can be over long before that is seen.
    */
-  private get interrupted(): string | null {
+  protected get interrupted(): string | null {
     const { running } = this;
     return running && timerStanding(running, this.host.now()) === 'running' ? running.session : null;
   }
 
   /** Has the line over the step lead back to it, for a thought that came in the middle of it and is kept now. */
-  private leadingBack(stretch: string | null): Partial<SessionState> {
+  protected leadingBack(stretch: string | null): Partial<SessionState> {
     return stretch === null ? {} : { thoughtsKept: this.state.thoughtsKept + 1 };
   }
 

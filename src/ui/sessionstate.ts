@@ -2,11 +2,12 @@
 
 import type { AiProvider } from '../ai/provider.ts';
 import { minuteAt, toDay } from '../core/dates.ts';
+import type { HeapTask } from '../core/heap.ts';
 import type { TidyConsent, TidyOffer } from '../core/tidy.ts';
 import type { TimerKind } from '../core/timer.ts';
 import { DEFAULT_PROGRESS } from '../core/types.ts';
 import type { Appointment, Block, Day, Outside, Progress, Reward, RunCard, Task } from '../core/types.ts';
-import type { Look } from '../settings.ts';
+import type { HeapWay, Look } from '../settings.ts';
 import type { Draft } from './draft.ts';
 import type { RingList } from './ringlist.ts';
 import type { Surroundings } from './surroundings.ts';
@@ -22,7 +23,7 @@ export type Phase = 'card' | 'running' | 'won' | 'asked';
 /** The sheets about one task, which need not be the card on screen. */
 export type SubjectSheet = 'edit' | 'minis' | 'plan';
 /** `settings` is for an app that keeps a page of its own for them. Obsidian has a place for that already. */
-export type PlainSheet = 'stuck' | 'capture' | 'look' | 'settings' | 'done';
+export type PlainSheet = 'stuck' | 'capture' | 'heap' | 'look' | 'settings' | 'done';
 export type Sheet = PlainSheet | SubjectSheet | 'block' | 'gap';
 
 export interface Timer {
@@ -45,6 +46,27 @@ export interface Gap {
   day: Day;
   start: number;
   end: number;
+}
+
+/** A task that was found in a heap and is still to be added, or not. */
+export interface Found {
+  task: HeapTask;
+  /** As the person has it. Left blank it is the one that was found. */
+  title: string;
+  isTicked: boolean;
+}
+
+/** "Empty your head": everything on somebody's mind in one text, and the tasks in it. */
+export interface Heap {
+  /** What stands in its field. */
+  text: string;
+  found: readonly Found[];
+  /** Whether these tasks are shown in place of the field. */
+  isChoosing: boolean;
+  /** True while tasks are being looked for or added. */
+  isBusy: boolean;
+  /** What became of the last sorting, where the tasks do not say it. */
+  line: string;
 }
 
 export interface SessionState {
@@ -71,6 +93,7 @@ export interface SessionState {
   tasks: Task[];
   /** What stands in the field where a thought is typed. */
   draft: string;
+  heap: Heap;
   tray: string[];
   /** The person's own appointments for `CALENDAR_DAYS` days from today. Every reader picks its day. */
   appointments: Appointment[];
@@ -123,6 +146,10 @@ export interface Host {
   openNote?(path: string): void;
   /** The half typed thought, which the device keeps and every tab shares. */
   readonly draft: Draft;
+  /** The same for a heap, which is another text. */
+  readonly heap: Draft;
+  heapWay(): HeapWay;
+  saveHeapWay(way: HeapWay): void;
   saveLook(look: Look): void;
   /** The configured language model, or null when none is set up. */
   assistant(): AiProvider | null;
@@ -204,6 +231,7 @@ export function unopened(look: Look, now: Date): SessionState {
     look,
     tasks: [],
     draft: '',
+    heap: { text: '', found: [], isChoosing: false, isBusy: false, line: '' },
     tray: [],
     appointments: [],
     blocks: [],

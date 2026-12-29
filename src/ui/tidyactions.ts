@@ -3,7 +3,7 @@
 import { planMoves, shouldAskTidy, tidyOffer } from '../core/tidy.ts';
 import type { TidyMoves, TidyOffer } from '../core/tidy.ts';
 import type { Day } from '../core/types.ts';
-import { ThoughtActions } from './thoughtactions.ts';
+import { HeapActions } from './heapactions.ts';
 
 const COULD_NOT_MOVE = 'Not all of it could be moved. The rest is where it was, and nothing was lost.';
 
@@ -12,7 +12,7 @@ interface Clutter {
   dailyLogs: Day[];
 }
 
-export abstract class TidyActions extends ThoughtActions {
+export abstract class TidyActions extends HeapActions {
   /** The tidy question, only while a card is waiting: it never comes between the person and a timer, a win or "Did you get to it?". */
   get tidyQuestion(): TidyOffer | null {
     const { ready, phase, tidyOffer: offer } = this.state;

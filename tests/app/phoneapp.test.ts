@@ -88,6 +88,15 @@ describe('a half typed thought', () => {
     assert.equal(later.state().draft, 'Call mu');
   });
 
+  it('is kept apart from the text under “Empty your head”, which is there again as well', async () => {
+    const { app, phone } = await openHalfTyped();
+    app.session.typeInHeap('Rent\nMum');
+    await settle();
+    const { settings } = phone;
+    const { state } = await openApp({ prepare: (next) => (next.settings = settings) });
+    assert.deepEqual([state().draft, state().heap.text], ['Call mu', 'Rent\nMum']);
+  });
+
   it('stays when another folder is chosen, because it is in none', async () => {
     const { app, phone, state } = await openHalfTyped();
     phone.folderToPick = { name: 'Focus', files: new MemoryFiles() };

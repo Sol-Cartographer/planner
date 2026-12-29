@@ -17,6 +17,8 @@
  *   calendar        `none` when nothing is connected, `broken` when what is connected cannot be read
  *   keepgoing       how many minutes Keep going runs, as if that was set; without it, it grows
  *   start           how many minutes Start usually runs
+ *   heap            something is typed under "Empty your head" already, and a pretended assistant finds so many tasks in it,
+ *                   such as 7, or `fails`
  *   caught          how many thoughts were caught on the way to a win, such as 2; the win is on screen
  *   timer           as if the planner was closed while a timer ran: `running`, `expired` half an hour
  *                   ago, or `old`, so long ago that the question only says "earlier"
@@ -45,6 +47,7 @@ import { RingList } from '../src/ui/ringlist.ts';
 import { FocusSession } from '../src/ui/session.ts';
 import { pretendObsidian, pretendStatusBar } from './around.ts';
 import { shiftTo } from './clock.ts';
+import { pretendedHeap } from './heap.ts';
 import { CAUGHT, sampleCalendar, sampleSeed } from './samples.ts';
 
 /** As often as Obsidian does it. */
@@ -80,6 +83,9 @@ const look: Look = {
 
 let tidyConsent = NO_TIDY_CONSENT;
 
+const heap = query.has('heap') ? pretendedHeap(query.get('heap') ?? '', toDay(openedAt)) : null;
+let { heapWay } = DEFAULT_SETTINGS;
+
 const around = query.get('around');
 if (around !== null) pretendObsidian(around);
 if (query.has('bar')) pretendStatusBar(Number(query.get('bar')));
@@ -108,8 +114,13 @@ const session = new FocusSession(
     openTask: (id) => console.info(`[open note] ${id}`),
     openNote: (path) => console.info(`[open note] ${path}`),
     draft: new Draft('', () => undefined),
+    heap: new Draft(heap?.text ?? '', () => undefined),
+    heapWay: () => heapWay,
+    saveHeapWay: (way) => {
+      heapWay = way;
+    },
     saveLook: () => undefined,
-    assistant: () => null,
+    assistant: () => heap?.assistant ?? null,
     timerStarted: (seconds) => console.info(`[timer started] ${seconds}s`),
     outside: async () => ({
       outside: calendar === 'none' || calendar === 'broken' ? NOTHING_OUTSIDE : sampleCalendar(openedAt),

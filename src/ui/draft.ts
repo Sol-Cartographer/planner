@@ -3,7 +3,7 @@ type Save = (thought: string) => Promise<boolean>;
 
 /**
  * The thought that is being typed: one for every place where a thought is caught, in whatever tab. The device keeps it
- * until it is saved, so whatever goes wrong loses none and doubles one at most.
+ * until it is saved, so whatever goes wrong loses none and doubles one at most. A heap is kept in one of its own.
  */
 export class Draft {
   private readonly keep: (words: string) => void;

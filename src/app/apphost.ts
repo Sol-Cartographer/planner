@@ -18,6 +18,9 @@ export function createHost(app: PhoneApp, { isDark, version }: Pick<PhoneAppOpti
     timerStarted: () => undefined,
     openTask: (id) => void app.session.openAbout('edit', id),
     draft: app.draft,
+    heap: app.heap,
+    heapWay: () => app.settings.heapWay,
+    saveHeapWay: (heapWay) => app.changeSettings({ heapWay }),
     saveLook: (look) => app.changeSettings({ look }),
     assistant: () => null,
     outside: async (from, to) => {

@@ -180,6 +180,7 @@ export interface SessionOptions extends MemorySeed {
   assistant?: AiProvider | null;
   /** The half typed thought, for several tabs to have the same. */
   draft?: Draft;
+  heap?: Draft;
   layout?: LayoutId;
   timerStarted?: (seconds: number) => void;
   /** What was answered about the tidy before this session. */
@@ -210,6 +211,7 @@ export function makeSession(options: SessionOptions = {}) {
     keepGoingMinutes: null as number | null,
     isConnected: options.outside !== undefined,
     savedLook: null as Look | null,
+    heapWay: DEFAULT_SETTINGS.heapWay,
     calendars: async () => ({ outside: options.outside ?? { appointments: [], allDay: [] }, unread: 0 }),
   };
   const store = options.store ?? new MemoryStore({ progress: OPENED_TODAY, ...options });
@@ -222,6 +224,11 @@ export function makeSession(options: SessionOptions = {}) {
       openTask: () => undefined,
       openNote: () => undefined,
       draft: options.draft ?? new Draft('', () => undefined),
+      heap: options.heap ?? new Draft('', () => undefined),
+      heapWay: () => plugin.heapWay,
+      saveHeapWay: (way) => {
+        plugin.heapWay = way;
+      },
       saveLook: (look) => {
         plugin.savedLook = look;
       },

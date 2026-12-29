@@ -63,6 +63,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
       manifest: this.manifest,
       rings: this.rings,
       saveLook: (look) => void this.updateSettings((settings) => (settings.look = look)),
+      saveHeapWay: (way) => void this.updateSettings((settings) => (settings.heapWay = way)),
       saveTidyConsent: (consent) => void this.updateSettings((settings) => (settings.tidy = consent)),
     });
 

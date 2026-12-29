@@ -284,6 +284,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **A heap keeps every word that became no task.** A heap is everything on somebody's mind in one text. The assistant names
   the words each task was made of, and a task whose words are not in the heap is dropped. What no taken task was made of is
   left over, feelings too. An assistant that finds nothing to do is believed; when it fails, each line is a task as written.
+- **What is made of a heap is shown first, or added at once, as the person chooses.** Showing it is the default. When the
+  assistant fails, the lines are always shown, because a heap cut by lines is not what was asked for. The line that says how
+  many tasks it made never counts what is left. Its Undo takes all of them away again, except one that was changed since.
+- **A heap is not caught on the way.** Its tasks are not on the win screen, which would be a list to sort right after the work.
 - **A write that is cut off leaves no empty note.** Obsidian empties a note before it writes it. So the device keeps what is
   being written until it is there, and at the next start a note that was left empty or as it was is written then.
   If it says anything else by now, the note wins, and one that is gone stays gone. This helps when Obsidian quits in the

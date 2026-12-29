@@ -41,6 +41,8 @@ export class PhoneApp {
   readonly files: PhoneFiles;
   /** The half typed thought, whichever folder is in use. */
   readonly draft: Draft;
+  /** The same for everything on somebody's mind at once. */
+  readonly heap: Draft;
   /** A new one for every folder. */
   session: FocusSession;
   settings: AppSettings;
@@ -72,6 +74,7 @@ export class PhoneApp {
     this.phoneSays = phoneSays;
     this.files = new PhoneFiles(phone);
     this.draft = new Draft(settings.draft, (draft) => this.keep({ draft }));
+    this.heap = new Draft(settings.heap, (heap) => this.keep({ heap }));
     this.store = new PhoneNotes(this);
     this.host = createHost(this, options);
     this.ahead = new Ahead(this);

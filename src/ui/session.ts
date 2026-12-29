@@ -20,12 +20,12 @@ const CANNOT_READ = 'Part of your planner could not be read just now, so somethi
 
 export type { TaskEdit } from '../core/tasks.ts';
 export type { Slot } from './dayactions.ts';
-export type { Asked, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, SubjectSheet, Timer } from './sessionstate.ts';
+export type { Asked, Found, Gap, Host, Mode, Phase, PlainSheet, SessionState, Sheet, SubjectSheet, Timer } from './sessionstate.ts';
 
 /**
  * Everything the screens do, in one place: they read `state` and call these methods. Each kind of
  * action has a file of its own. `sessioncore`, `timeractions`, `cardactions`, `finishactions`, `sheetactions`,
- * `thoughtactions` and `tidyactions` stand one on top of the other, because each uses what is below it:
+ * `thoughtactions`, `heapactions` and `tidyactions` stand one on top of the other, because each uses what is below it:
  * leaving a card gives up its timer, and letting go of a task in a sheet moves the cards. `session.day` and
  * `session.minis` need only the core, so they stand beside them. Here are opening, keeping up with the clock,
  * and keeping up with notes that change outside Focus.
@@ -133,6 +133,7 @@ export class FocusSession extends TidyActions {
   close(): void {
     this.stopTicking();
     this.unfollowDraft();
+    this.unfollowHeap();
     this.unfollowRings?.();
     this.listeners.clear();
   }

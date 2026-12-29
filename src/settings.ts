@@ -74,9 +74,13 @@ export interface RingSettings {
   dailyWordAt: string;
 }
 
+/** What happens to the tasks that are found in a heap: they are shown first, or added at once. */
+export type HeapWay = 'suggest' | 'doIt';
+
 export interface Settings {
   look: Look;
   ai: AiChoice;
+  heapWay: HeapWay;
   /** Vault folder that holds Focus's notes. */
   folder: string;
   /** `HH:MM` before which nothing is planned. */
@@ -129,6 +133,7 @@ const DEFAULT_LOOK: Look = {
 export const DEFAULT_SETTINGS: Settings = {
   look: DEFAULT_LOOK,
   ai: { provider: 'none', own: {} },
+  heapWay: 'suggest',
   folder: 'Focus',
   dayStart: '08:00',
   hardStop: '17:30',

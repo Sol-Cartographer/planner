@@ -9,7 +9,7 @@ import { minuteOfDay } from '../core/alerts.ts';
 import { handoffAddress } from '../core/handoff.ts';
 import type { TidyConsent } from '../core/tidy.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
-import type { Look, Settings } from '../settings.ts';
+import type { HeapWay, Look, Settings } from '../settings.ts';
 import type { NoteStore } from '../store/notes.ts';
 import { Draft } from '../ui/draft.ts';
 import type { RingList } from '../ui/ringlist.ts';
@@ -55,6 +55,7 @@ export interface HostContext {
   manifest: PluginManifest;
   rings: RingList;
   saveLook: (look: Look) => void;
+  saveHeapWay: (way: HeapWay) => void;
   saveTidyConsent: (consent: TidyConsent) => void;
 }
 
@@ -97,9 +98,9 @@ function openSettings(app: App, { id, name }: PluginManifest): void {
   new Notice(`Open Obsidian’s settings and choose ${name} under “Community plugins”.`, NOTICE_MS);
 }
 
-/** The half typed thought from last time. Obsidian keeps it for this vault on this device, and in no note. */
-function keptDraft(app: App, { id }: PluginManifest): Draft {
-  const name = `${id}-draft`;
+/** What was half typed last time. Obsidian keeps it for this vault on this device, and in no note. */
+function keptDraft(app: App, { id }: PluginManifest, what: 'draft' | 'heap'): Draft {
+  const name = `${id}-${what}`;
   const kept = app.loadLocalStorage(name) as string | null;
   return new Draft(kept ?? '', (words) => app.saveLocalStorage(name, words || null));
 }
@@ -116,7 +117,10 @@ export function createHost(app: App, store: NoteStore, files: VaultFiles, contex
     notify,
     openTask: (id) => void openTaskNote(app, store, files, id),
     openNote: (link) => void openSource(app, files, link),
-    draft: keptDraft(app, manifest),
+    draft: keptDraft(app, manifest, 'draft'),
+    heap: keptDraft(app, manifest, 'heap'),
+    heapWay: () => settings().heapWay,
+    saveHeapWay: context.saveHeapWay,
     saveLook: context.saveLook,
     assistant: (): AiProvider | null => createProvider(chosenAi(settings().ai), postJson),
     timerStarted: (seconds) => {
