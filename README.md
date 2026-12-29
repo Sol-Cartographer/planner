@@ -113,6 +113,8 @@ with a key that sets it. A reminder that you tick off does not finish the task i
 - **An assistant, if you want one:** Claude, OpenAI, Gemini or a local model, with your own key. It gives a
   new task its first step, length and date, and makes a step smaller when you are stuck. Without it,
   simple rules do that. What you typed is saved before it is asked, and every word of it stays in the note.
+  Each thought you catch, a heap you have sorted, and the title and step of a card you are stuck on then go to the
+  company you chose, or to your own machine. Nothing else does, and without an assistant nothing is sent.
 
 ## Working with your notes
 
