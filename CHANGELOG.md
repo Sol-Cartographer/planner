@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.1
+
+Update every device before you switch from one AI to another: 0.9.0 has a single key for all of them.
+
+- **The shape you choose in Look holds for everything**: the cards, fields, tick boxes, sheets, the Day and the timer's bar, and
+  not only for the large keys. "As designed" looks as it did.
+- **Each AI has a key, a model and an address of its own.** There was one of each for all of them, so whoever switched from one
+  company to another sent the old key to the new one. The key you have stays with the AI you had chosen; one that was typed
+  before "None" was chosen is dropped, because nobody can say whose it was.
+- The README says where setting up the ringing on an iPhone is easy to miss.
+- In the iPhone app, a thought that was sent while its folder could not be reached is shown once the folder is back.
+
 ## 0.9.0
 
 - **Your iPhone can ring for what you planned while Obsidian is closed**, on silent too. Focus keeps a list of what has to ring,

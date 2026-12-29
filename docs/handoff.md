@@ -5,13 +5,14 @@ Keep it current and short; replace it, do not append to it.
 
 ## Where things stand
 
-- **Released:** 0.1.0 to 0.9.0. The repo is public. What each holds is in `CHANGELOG.md`.
+- **Released:** 0.1.0 to 0.9.1. The repo is public. What each holds is in `CHANGELOG.md`.
 - **The iPhone app** over the same rules, screens and notes, for people without Obsidian: its page (`src/app`), the phone's side
   without the screen (`ios/kit`), and the app and its widgets around them. It runs in the simulator and has never been on an
   iPhone. It is not in the App Store. `npm run phone` puts it onto one's own, and the README says what that takes.
 - **Ringing while Obsidian is closed** (0.9.0): Focus keeps `rings.json`, and the shortcut “Focus rings” makes reminders of it.
   Its source is in `tools/shortcut`; the file itself has to be signed by Apple and is neither here nor in a release. An urgent
-  reminder made by hand has rung on a real iPhone, locked and on silent. One made by the shortcut has not yet.
+  reminder made by hand has rung on a real iPhone, locked and on silent. The shortcut has run there by itself as Obsidian was
+  left, and set the whole list within seconds. That one of its own reminders rings there has not been seen yet.
 - What the owner reports from real use comes before anything else.
 
 ## What the owner ruled last
@@ -29,6 +30,7 @@ Keep it current and short; replace it, do not append to it.
 
 ## Checked, and how
 
+- **0.9.1** in tests and in the browser preview only: the corners in all six designs, and settings of older versions.
 - **0.9.0 in real Obsidian on the Mac**, 1.16.2, in the same second copy: nothing changes for whoever does not switch the ringing
   on; the list is written once for each change, and is whole after quitting a tenth of a second later; the settings; the line
   on the Day; and the foot of the page in Obsidian's emulation of a phone and a tablet.
@@ -45,7 +47,7 @@ Keep it current and short; replace it, do not append to it.
 
 ## Never run for real
 
-- The shortcut on a real iPhone, its run every morning, its alarm, and what iCloud does to the list between two devices. In the
+- The shortcut's run every morning on a real iPhone, its alarm, and what iCloud does to the list between two devices. In the
   simulator it ran by hand and as an app was left, also on a locked phone, and rang as an ordinary notification. On a Mac it
   has not run at all; it is meant to be started there by the Mac's own automation for a changed file.
 - Anything since 0.3.0 on an iPhone, and through iCloud or Obsidian's own sync.
