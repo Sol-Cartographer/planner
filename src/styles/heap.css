@@ -66,6 +66,11 @@
     margin-inline: -8px;
   }
 
+  /* It is there to be read whole, however long: without an assistant one line can hold a whole heap. */
+  .heap__task .focus-growing > * {
+    max-height: none;
+  }
+
   /* A title that can be changed looks like one, and like a field only while it is typed in. */
   .heap__task .focus-input:not(:focus) {
     background: none;
