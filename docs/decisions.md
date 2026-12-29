@@ -199,7 +199,7 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **Tasks are notes.** The person owns their data and can link to it.
 - **The assistant is optional and pluggable** (Claude, OpenAI, Gemini, local), with the person's
   own key. Everything works without it; first steps then come from rules. It has twenty seconds for
-  whatever it is asked, and after that Focus goes on as if there were none.
+  whatever it is asked, sixty for a whole heap, and after that Focus goes on as if there were none.
 - **Each provider has a key, a model and an address of its own**, so that switching never sends a key to another company.
   A saved key is left out when nobody can say whose it is.
 - **Fonts come from the device.** The plugin downloads nothing.
@@ -281,6 +281,9 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **An assistant never costs the person a word.** Where the titles it makes of a thought leave words out, a number
   or a name perhaps, the whole thought stands in the body of each note that was made of it. Those are the person's
   words, and the only ones Focus ever puts there.
+- **A heap keeps every word that became no task.** A heap is everything on somebody's mind in one text. The assistant names
+  the words each task was made of, and a task whose words are not in the heap is dropped. What no taken task was made of is
+  left over, feelings too. An assistant that finds nothing to do is believed; when it fails, each line is a task as written.
 - **A write that is cut off leaves no empty note.** Obsidian empties a note before it writes it. So the device keeps what is
   being written until it is there, and at the next start a note that was left empty or as it was is written then.
   If it says anything else by now, the note wins, and one that is gone stays gone. This helps when Obsidian quits in the

@@ -36,6 +36,7 @@ export function createAnthropicProvider(settings: AiSettings, postJson: PostJson
         },
         body: messagesBody(model, request),
         apiKey,
+        longestWaitMs: request.longestWaitMs,
       });
       return replyText(reply);
     },

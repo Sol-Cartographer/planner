@@ -53,6 +53,17 @@ describe('createProvider', () => {
     }
   });
 
+  it('waits longer when the request says so, whichever provider was asked', async ({ mock }) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    for (const id of ['anthropic', 'openai', 'gemini', 'local'] as const) {
+      const slow = () => new Promise((resolve) => setTimeout(() => resolve(REPLIES[id]), 59_999));
+      const provider = mustExist(createProvider(settingsFor(id), slow));
+      const asked = provider.complete({ ...SAMPLE_REQUEST, longestWaitMs: 60_000 });
+      mock.timers.tick(59_999);
+      assert.equal(await asked, 'Hello.');
+    }
+  });
+
   it('uses the default model when none is named', async () => {
     for (const id of ['anthropic', 'openai'] as const) {
       const fake = replyingWith(REPLIES[id]);

@@ -48,6 +48,7 @@ export function createGeminiProvider(settings: AiSettings, postJson: PostJson): 
         headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
         body: generateBody(request),
         apiKey,
+        longestWaitMs: request.longestWaitMs,
       });
       return replyText(reply);
     },

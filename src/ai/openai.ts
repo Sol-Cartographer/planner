@@ -95,6 +95,7 @@ function chatProvider(
         headers: requestHeaders(target.apiKey),
         body: chatBody(dialect, target.model, request),
         apiKey: target.apiKey,
+        longestWaitMs: request.longestWaitMs,
       });
       return replyText(dialect.providerName, reply);
     },

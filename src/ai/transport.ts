@@ -13,7 +13,7 @@ import type { JsonRecord } from './json.ts';
 import { AiError } from './provider.ts';
 import type { PostJson } from './provider.ts';
 
-/** How long an answer may take. The person who asked is waiting as well, and everything works without one. */
+/** How long an answer may take, unless the request says otherwise. The person who asked is waiting as well, and everything works without one. */
 const LONGEST_WAIT_MS = 20_000;
 const HIDDEN_KEY = '[key hidden]';
 const MAX_DETAIL_LENGTH = 300;
@@ -28,6 +28,7 @@ export interface OutgoingRequest {
   body: unknown;
   /** The user's key, or an empty string when none is sent. */
   apiKey: string;
+  longestWaitMs: number | undefined;
 }
 
 /** Returns the setting trimmed, or throws an `AiError` saying `messageWhenMissing` when blank. */
@@ -79,7 +80,7 @@ export function declinedError(providerName: string): AiError {
  */
 async function post(postJson: PostJson, request: OutgoingRequest): Promise<unknown> {
   try {
-    return await inTime(postJson(request.url, request.headers, request.body));
+    return await inTime(postJson(request.url, request.headers, request.body), request.longestWaitMs);
   } catch (error) {
     const detail = error instanceof Error ? error.message : '';
     throw new AiError(
@@ -89,10 +90,10 @@ async function post(postJson: PostJson, request: OutgoingRequest): Promise<unkno
 }
 
 /** The answer, or an error once it has taken too long. */
-function inTime<T>(answer: Promise<T>): Promise<T> {
+function inTime<T>(answer: Promise<T>, longestWaitMs = LONGEST_WAIT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
   const tooLate = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('there was no answer in time')), LONGEST_WAIT_MS);
+    timer = setTimeout(() => reject(new Error('there was no answer in time')), longestWaitMs);
   });
   return Promise.race([answer, tooLate]).finally(() => clearTimeout(timer));
 }

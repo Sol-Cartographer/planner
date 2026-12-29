@@ -4,7 +4,7 @@
  * Focus is not tied to any account: the user picks a provider and supplies
  * their own key, or points at a model running on their own machine. Every
  * provider is reduced to "send a system prompt and a user message, get text
- * back", which is all the features in `assistant.ts` need.
+ * back", which is all that `assistant.ts` and `heap.ts` need.
  */
 
 export type ProviderId = 'none' | 'anthropic' | 'openai' | 'gemini' | 'local';
@@ -42,6 +42,8 @@ export interface CompletionRequest {
   user: string;
   /** Upper bound on the reply length, in tokens. */
   maxTokens: number;
+  /** For a request that may take longer than the others. */
+  longestWaitMs?: number;
 }
 
 export interface AiProvider {
