@@ -64,10 +64,12 @@ shortcuts sign --mode people-who-know-me --input "build/shortcut/Focus rings.sho
 
 An iPhone takes only a shortcut that Apple has signed. Then, once:
 
-1. In Focus's settings, turn on "Ring while Obsidian is closed".
-2. Send `Focus rings.shortcut` to the iPhone by AirDrop, tap it, then "Set Up Shortcut". Tap the blue word, choose the folder
-   where Focus keeps its notes (iCloud Drive, Obsidian, your vault, `Focus`), then "Open" and "Add Shortcut".
-3. Tap "Edit". Beside each of the two automations, "Closed" and "5:00 AM", tap the round arrow and choose "Enabled".
+1. On the iPhone, open Obsidian afresh and turn on "Ring while Obsidian is closed" in Focus's settings.
+2. Send `Focus rings.shortcut` to the iPhone by AirDrop, tap it, then "Set Up Shortcut". The question about the folder is easy
+   to miss: tap the blue word, choose the folder where Focus keeps its notes (iCloud Drive, Obsidian, your vault, `Focus`), then
+   "Open" and "Add Shortcut". If the first step of the shortcut says "Shortcuts" and not `Focus`, tap that word and choose again.
+3. Tap "Edit". Beside each of the two automations, "Closed" and "5:00 AM", tap the round arrow and choose "Enabled". On some
+   iPhones there is a switch called "Automation" instead: turn it on.
 4. Open Obsidian once and leave it. Should the phone ask anything, answer "Always Allow".
 
 A change that you make on the Mac rings once the iPhone has run the shortcut again. When something is not set, the Day says so,
