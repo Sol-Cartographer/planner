@@ -22,13 +22,13 @@ async function openLook() {
 describe('a part of a sheet that folds', () => {
   it('is brought into sight once it is unfolded', async () => {
     const { sheet, partOf, turn } = await openLook();
-    turn('Buttons', true);
-    assert.equal(sheet.scrollTop, partOf('Buttons').offsetTop);
+    turn('Shape', true);
+    assert.equal(sheet.scrollTop, partOf('Shape').offsetTop);
   });
 
   it('moves nothing when it is folded', async () => {
     const { sheet, turn } = await openLook();
-    turn('Buttons', false);
+    turn('Shape', false);
     assert.equal(sheet.scrollTop, 0);
   });
 

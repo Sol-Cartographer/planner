@@ -32,7 +32,7 @@ export function LookSheet({ session, look }: { session: FocusSession; look: Look
             onShowHalf={(dark) => session.showHalf(dark)}
           />
         </Section>
-        <Section title="Buttons" chosen={shapeChosen(look)}>
+        <Section title="Shape" chosen={shapeChosen(look)}>
           <Shapes look={look} onChange={change} />
         </Section>
         <Section title="Letters" chosen={lettersChosen(look)}>
