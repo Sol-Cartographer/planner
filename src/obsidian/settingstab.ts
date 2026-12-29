@@ -2,7 +2,7 @@ import { PluginSettingTab, Setting } from 'obsidian';
 import type { App, Plugin, TextComponent } from 'obsidian';
 
 import { DEFAULT_LOCAL_BASE_URL, DEFAULT_MODELS } from '../ai/index.ts';
-import { NOTHING_TYPED, chosenAi } from '../ai/provider.ts';
+import { COMPANY_NAMES, NOTHING_TYPED, chosenAi } from '../ai/provider.ts';
 import type { ProviderId, ProviderSettings } from '../ai/provider.ts';
 import { MAX_TIMER_MINUTES, MIN_MINUTES, cleanTimer } from '../core/tasks.ts';
 import { DEFAULT_SETTINGS } from '../settings.ts';
@@ -14,9 +14,7 @@ import { addTimeField, answerLine, withAnswer } from './settingfields.ts';
 
 const PROVIDERS: Record<ProviderId, string> = {
   none: 'None (Focus works without one)',
-  anthropic: 'Claude (Anthropic)',
-  openai: 'OpenAI',
-  gemini: 'Gemini (Google)',
+  ...COMPANY_NAMES,
   local: 'A model on my own machine',
 };
 

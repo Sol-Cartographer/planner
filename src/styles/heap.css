@@ -1,0 +1,78 @@
+/* "Empty your head": the large field, and the tasks that were found in it (`src/ui/HeapSheet.tsx`). */
+
+.focus {
+  /* It starts level with the words of the form it stands in. */
+  .heap__link {
+    align-self: flex-start;
+    margin: -10px 0 -10px -6px;
+  }
+
+  .full__capture > .heap__link {
+    align-self: center;
+    margin: 0;
+  }
+
+  /* Five lines at first, and then as many as there are: the sheet scrolls and not the field. */
+  .heap__field > * {
+    --room: 12px;
+
+    min-height: calc(5 * var(--line) + 2 * var(--room));
+    max-height: none;
+  }
+
+  /* It is as tall with nothing in it, so that the field does not move with the first letter. */
+  .heap__foot {
+    flex: none;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: calc(60px + var(--sheet-foot));
+  }
+
+  .heap__foot > .focus-small {
+    flex: 1 0 100%;
+  }
+
+  .heap__foot > .focus-small:empty {
+    display: none;
+  }
+
+  .heap__foot > .focus-key {
+    flex: 1 0 auto;
+  }
+
+  .heap__task {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    font: 500 16px/22px var(--font-ui);
+  }
+
+  .heap__task + .heap__task {
+    border-top: 1px solid var(--rule);
+  }
+
+  /* Level with the first line of the title. */
+  .heap__task > .focus-tick {
+    margin-top: 12px;
+  }
+
+  .heap__task .focus-input {
+    padding-inline: 8px;
+    font-weight: 500;
+  }
+
+  .heap__task .focus-growing {
+    margin-inline: -8px;
+  }
+
+  /* A title that can be changed looks like one, and like a field only while it is typed in. */
+  .heap__task .focus-input:not(:focus) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .heap__task .focus-small {
+    margin: -8px 0 12px;
+  }
+}

@@ -4,6 +4,7 @@ import { FullLists } from './FullLists.tsx';
 import { FullToday } from './FullToday.tsx';
 import { GrowingField } from './GrowingField.tsx';
 import { Head } from './Head.tsx';
+import { HeapLink } from './parts.tsx';
 import type { FocusSession } from './session.ts';
 
 /** Full mode: today, looking back, and the lists, in the order they are read and tabbed. */
@@ -42,6 +43,7 @@ function QuickCapture({ draft, session }: { draft: string; session: FocusSession
       <button type="submit" class="focus-key focus-key--accent">
         Catch it
       </button>
+      <HeapLink session={session} />
     </form>
   );
 }

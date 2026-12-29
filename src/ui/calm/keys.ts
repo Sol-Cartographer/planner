@@ -25,8 +25,8 @@ export interface PrimaryAction {
 
 /** What a key means, and since when, in milliseconds. */
 export interface KeyMeaning {
-  /** For the large key what it does, and for a small one on the card which card that is. */
-  kind: PrimaryKind | number;
+  /** For the large key, and that of "Empty your head", what it does; for a small one on the card which card that is. */
+  kind: PrimaryKind | 'sort' | 'add' | number;
   since: number;
 }
 

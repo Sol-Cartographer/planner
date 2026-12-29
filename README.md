@@ -100,6 +100,9 @@ with a key that sets it. A reminder that you tick off does not finish the task i
 - **Capture:** every thought is saved at once and becomes a task, and the card on screen does not move. While the timer
   runs, it leads you straight back to your step, and when you are done it shows once what you caught on the way, so that you
   can let go of what was only a passing thought.
+- **Empty your head:** write down everything on your mind at once, in any order. Your assistant finds the tasks in it, and you
+  look them over first or have them added at once. What became no task stays in the text, and one Undo takes all of it back.
+  Without an assistant, each line becomes a task.
 - **Look:** six designs, twenty-five themes, Obsidian's own colours or a theme of your own, one theme for
   the light and one for the dark, button shapes, fonts and text size. Parts you do not use can be
   switched off, and a look can be copied and given away. [docs/theming.md](docs/theming.md) says what a

@@ -190,6 +190,7 @@ export default class FocusPlugin extends Plugin implements SettingsOwner {
     this.addCommandWhen('plan', 'Plan this card', () => this.config.look.parts.day, () => this.planCard());
 
     this.addCommand({ id: 'capture', name: 'Catch a thought', callback: () => this.openCaptureBox() });
+    this.addCommand({ id: 'empty', name: 'Empty your head', callback: () => void this.openTab().then((session) => session?.openHeap()) });
     this.addCommand({
       id: 'send',
       name: 'Send this line to Focus',

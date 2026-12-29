@@ -22,6 +22,7 @@ import { Full } from './Full.tsx';
 import { goToPutAway } from './FullLists.tsx';
 import { GapSheet } from './GapSheet.tsx';
 import { drawKeepingKeyboard, useKeptKeyboard } from './keyboard.ts';
+import { HeapSheet } from './HeapSheet.tsx';
 import { LookSheet } from './LookSheet.tsx';
 import { MinisSheet } from './MinisSheet.tsx';
 import { CalmSheets } from './parts.tsx';
@@ -99,6 +100,7 @@ export function App({ session, hardStop, page, children }: AppProps) {
       {state.sheet === 'gap' && state.gap && <GapSheet gap={state.gap} session={session} />}
       {state.sheet === 'block' && state.blockOpen && <BlockSheet block={state.blockOpen} session={session} />}
       {state.sheet === 'done' && <DoneTodaySheet session={session} />}
+      {state.sheet === 'heap' && <HeapSheet session={session} />}
       <UndoLine session={session} />
       {/* Beside the page, which cannot be heard while a sheet is up. */}
       <BackToStep model={model} />

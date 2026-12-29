@@ -88,7 +88,17 @@ export function CaptureForm({ model: { state, session } }: { model: CalmModel })
         </button>
       </div>
       <p class="focus-small">There is nothing to decide now. It becomes a task.</p>
+      <HeapLink session={session} />
     </form>
+  );
+}
+
+/** From a field for one thought to the one for everything at once. */
+export function HeapLink({ session }: { session: FocusSession }) {
+  return (
+    <button type="button" class="focus-link heap__link" onClick={() => session.openHeap()}>
+      Empty your head
+    </button>
   );
 }
 

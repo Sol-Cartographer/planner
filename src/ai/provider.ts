@@ -9,6 +9,9 @@
 
 export type ProviderId = 'none' | 'anthropic' | 'openai' | 'gemini' | 'local';
 
+/** What the assistants are called that belong to a company. */
+export const COMPANY_NAMES = { anthropic: 'Claude (Anthropic)', openai: 'OpenAI', gemini: 'Gemini (Google)' } as const;
+
 /** What a person types for one provider. */
 export interface ProviderSettings {
   /** The user's own key. Not used by `local` unless their server asks for one. */
