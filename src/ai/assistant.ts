@@ -62,7 +62,8 @@ export const taskFields = (source: string): string[] => [
   '- "due": the deadline as YYYY-MM-DD, worked out from today\'s date, ' +
     `only when ${source} states one; otherwise null. Never invent a deadline.`,
   '- "waitingOn": the name of the person or organisation they must hear from ' +
-    `before they can act, only when ${source} says so; otherwise null.`,
+    `before they can do anything at all, only when ${source} says so; otherwise null. ` +
+    'When the task is to ask, answer or remind somebody, they can act now: null.',
 ];
 
 export const FIELDS_SHAPE =

@@ -67,6 +67,7 @@ describe('what is left over of a heap', () => {
     ['has no orphaned box', '- [ ] call mum', ['call mum'], ''],
     ['has no orphaned comma', 'so tired, call mum, and sad', ['call mum'], 'so tired\nand sad'],
     ['has no orphaned dash', 'call mum - she is ill', ['call mum'], 'she is ill'],
+    ['has no lone word that joined two tasks', 'call mum and buy milk', ['call mum', 'buy milk'], ''],
     ['keeps the end of a sentence', 'So tired. Call mum. It rains.', ['Call mum'], 'So tired.\nIt rains.'],
     ['keeps a number that was said', 'call mum at 5', ['call mum at'], '5'],
     ['keeps an emoji', 'call mum 😭', ['call mum'], '😭'],

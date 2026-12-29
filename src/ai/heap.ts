@@ -31,8 +31,10 @@ const LONGEST_WAIT_MS = 60_000;
 const FROM_FIELD =
   '- "from": the exact words of the heap the task was made of, copied letter by letter, ' +
   'with their spelling mistakes: a list with one entry for each place they stand in. ' +
-  'Copy the whole part of the sentence, with small words such as "and" or "I need to", ' +
-  'but no words that are about something else. Tasks that share words each have them.';
+  'Copy all they said about it, with the reason, the date, the details and small words such as "and" or ' +
+  '"I need to", but no words that are about something else. ' +
+  'Never put words together that do not stand together: of "I have to call Ann, book a room", ' +
+  'the second task has ["book a room"], not ["I have to book a room"].';
 
 const SYSTEM_PROMPT = [
   'You help someone with ADHD who has written or said everything on their mind at once. ' +

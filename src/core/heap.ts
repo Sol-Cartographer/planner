@@ -66,13 +66,16 @@ export function leftOver(heap: string, taken: readonly Pick<HeapTask, 'from'>[])
   return left.split('\n').flatMap(piecesLeft).join('\n');
 }
 
+/** What stood between two tasks and says nothing without them. */
+const ONLY_JOINS = /^(?:(?:and|also|then|or|but|so|oh|ok|okay|und|auch|dann|oder|aber|ach)(?:[\s,.…!-]+|$))+$/iu;
+
 function piecesLeft(line: string): string[] {
   const { marker, words } = lineParts(line);
   if (!line.includes(CUT)) return saysSomething(words) ? [line.trimEnd()] : [];
   const pieces = line.slice(marker.length).split(CUT);
   return pieces.flatMap((piece, index) => {
     const tidy = piece.replace(BEFORE_THE_WORDS, '').replace(AFTER_THE_WORDS, '');
-    if (!saysSomething(tidy)) return [];
+    if (!saysSomething(tidy) || ONLY_JOINS.test(tidy)) return [];
     return [index === 0 ? marker + tidy : tidy];
   });
 }
