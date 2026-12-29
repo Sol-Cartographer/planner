@@ -10,16 +10,17 @@ const HEAP = 'call mum\nso tired';
 const AS_WRITTEN = ['call mum', 'so tired'];
 
 async function titlesFor(reply: string, heap = HEAP): Promise<string[]> {
-  const tasks = await tasksInHeap(providerReplying(reply).provider, heap, TODAY);
+  const { tasks } = await tasksInHeap(providerReplying(reply).provider, heap, TODAY);
   return tasks.map(({ title }) => title);
 }
 
 describe('tasksInHeap', () => {
   it('returns the tasks of the reply, checked, with the words they were made of', async () => {
     const reply = '{"tasks": [{"from": ["call mum"], "title": "Call mum", "minutes": 9000, "due": "soon"}]}';
-    assert.deepEqual(await tasksInHeap(providerReplying(reply).provider, HEAP, TODAY), [
-      { title: 'Call mum', why: '', step: '', minutes: 480, due: null, waitingOn: null, from: ['call mum'] },
-    ]);
+    assert.deepEqual(await tasksInHeap(providerReplying(reply).provider, HEAP, TODAY), {
+      tasks: [{ title: 'Call mum', why: '', step: '', minutes: 480, due: null, waitingOn: null, from: ['call mum'] }],
+      hasFailed: false,
+    });
   });
 
   it('takes the words as one text as well as in a list', async () => {
@@ -45,20 +46,20 @@ describe('tasksInHeap', () => {
     });
   }
 
-  it('takes each line as written when the assistant fails', async () => {
+  it('takes each line as written when the assistant fails, and says so', async () => {
     const failing: AiProvider = { id: 'local', complete: () => Promise.reject(new Error('offline')) };
-    const tasks = await tasksInHeap(failing, HEAP, TODAY);
-    assert.deepEqual(tasks.map(({ title }) => title), AS_WRITTEN);
+    const { tasks, hasFailed } = await tasksInHeap(failing, HEAP, TODAY);
+    assert.deepEqual([tasks.map(({ title }) => title), hasFailed], [AS_WRITTEN, true]);
   });
 
   it('takes each line as written without an assistant', async () => {
-    const tasks = await tasksInHeap(null, HEAP, TODAY);
-    assert.deepEqual(tasks.map(({ title }) => title), AS_WRITTEN);
+    const { tasks, hasFailed } = await tasksInHeap(null, HEAP, TODAY);
+    assert.deepEqual([tasks.map(({ title }) => title), hasFailed], [AS_WRITTEN, false]);
   });
 
   it('asks nothing about an empty heap', async () => {
     const fake = providerReplying('[]');
-    assert.deepEqual(await tasksInHeap(fake.provider, ' \n', TODAY), []);
+    assert.deepEqual(await tasksInHeap(fake.provider, ' \n', TODAY), { tasks: [], hasFailed: false });
     assert.equal(fake.requests.length, 0);
   });
 });

@@ -49,13 +49,19 @@ const SYSTEM_PROMPT = [
   `${JSON_ONLY}\n{"tasks": [{"from": ["..."], ${FIELDS_SHAPE}}]}`,
 ].join('\n\n');
 
-/** The tasks in a heap. Without an assistant, or when its answer is of no use, every line is a task as written. */
-export async function tasksInHeap(assistant: AiProvider | null, heap: string, today: Day): Promise<HeapTask[]> {
-  if (assistant === null || heap.trim() === '') return tasksFromLines(heap);
+export interface HeapAnswer {
+  tasks: HeapTask[];
+  /** Whether there was an assistant and its answer was of no use. */
+  hasFailed: boolean;
+}
+
+/** The tasks in a heap. Without an assistant, or when it fails, every line is a task as written. */
+export async function tasksInHeap(assistant: AiProvider | null, heap: string, today: Day): Promise<HeapAnswer> {
+  if (assistant === null || heap.trim() === '') return { tasks: tasksFromLines(heap), hasFailed: false };
   try {
-    return tasksInReply(await assistant.complete(heapRequest(heap, today)), heap);
+    return { tasks: tasksInReply(await assistant.complete(heapRequest(heap, today)), heap), hasFailed: false };
   } catch {
-    return tasksFromLines(heap);
+    return { tasks: tasksFromLines(heap), hasFailed: true };
   }
 }
 
