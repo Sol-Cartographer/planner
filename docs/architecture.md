@@ -33,7 +33,7 @@ person ─▶ a design (src/ui/calm/*.tsx) ─▶ CalmModel (src/ui/calm/model.t
   shortcut that makes reminders of the list.
 - **The two shortcuts** are written by `tools/shortcut`: `rings.ts` and `pause.ts` hold the steps of each in order, `files.ts` how
   they read Focus's folder, `words.ts` Apple's names, `shortcut.ts` when they run and what they ask. “Focus pause” reads
-  `next.md`, and keeps `pause.txt` for itself.
+  `next.md` and the end of the timer in `timer.md`, and keeps `pause.txt` for itself (`quiet.ts`).
 - **The formats of the notes** each have a file in `src/store`: a task (`tasknote.ts`, its body in `taskbody.ts`),
   the plan (`plannote.ts`), the log (`lognote.ts`), and the short ones (`vaultnotes.ts`). `fieldvalues.ts` reads what a
   person may have typed as a value.

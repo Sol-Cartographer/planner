@@ -236,6 +236,10 @@ Each line is a ruling and the reason. Change the behaviour only by changing the 
 - **After a pause no other comes for ten minutes** (29 Dec 2026), whatever was chosen. Thirty a day would have somebody delete it.
   So it remembers one moment, until when it is quiet, and nothing else. That is written before the pause is shown: the iPhone
   keeps what is opened meanwhile, and would bring one more for each.
+- **While a timer runs the chosen apps stay shut, as an offer and not as a lock** (owner, 2 Jan 2027). Whoever needs the app gets it
+  with one tap and no word about it. Something that cannot be got past would be deleted on the first day it was in the way, and real
+  blocking needs Apple's paid account. "I need it" holds until that timer ends, so nobody is asked twice, and the next timer asks
+  anew. After "Back to it" the next opening is asked again, because the reflex to open the app comes back within seconds.
 - **Finished tasks move to `archive/` and the log is one note per month**, so the vault's graph and
   search stay the person's own (owner, 15 Dec 2026; built in 0.4.0).
 - **`done` means finished for good, also for a task that comes back.** Its finish leaves `done` empty and its note

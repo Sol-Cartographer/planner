@@ -35,9 +35,9 @@ export const detail = (thing: Thing, name: string): Thing =>
 /** For a step that takes the thing as it is. */
 export const itself = (thing: Thing): Value => ({ Value: thing, WFSerializationType: 'WFTextTokenAttachment' });
 
-/** For a step that takes words. Apple marks the place of a thing among them with a sign of its own. */
-export const asText = (thing: Thing): Value => ({
-  Value: { string: '\uFFFC', attachmentsByRange: { '{0, 1}': thing } },
+/** For a step that takes words, maybe with some before the thing. Apple marks the place of a thing among them with a sign of its own. */
+export const asText = (thing: Thing, before = ''): Value => ({
+  Value: { string: `${before}\uFFFC`, attachmentsByRange: { [`{${before.length}, 1}`]: thing } },
   WFSerializationType: 'WFTextTokenString',
 });
 
@@ -94,10 +94,10 @@ export class Steps {
   }
 
   /** Shows the words with a key for each choice, and takes the steps of the one that is tapped. */
-  choose(words: Thing, choices: Record<string, () => void>): void {
+  choose(words: Value, choices: Record<string, () => void>): void {
     const action = 'choosefrommenu';
     const keys = Object.keys(choices);
-    this.#block(action, { WFMenuPrompt: asText(words), WFMenuItems: keys }, (GroupingIdentifier) => {
+    this.#block(action, { WFMenuPrompt: words, WFMenuItems: keys }, (GroupingIdentifier) => {
       for (const [key, inside] of Object.entries(choices)) {
         this.add(action, { GroupingIdentifier, WFControlFlowMode: 1, WFMenuItemTitle: key });
         inside();

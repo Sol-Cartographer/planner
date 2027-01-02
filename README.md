@@ -83,6 +83,10 @@ it is quiet for ten minutes, whatever you chose and whichever of these apps you 
 It works while Obsidian is closed, changes none of your notes and counts nothing. All it remembers is until when it is quiet, in
 the file `pause.txt` in Focus's folder.
 
+While a timer runs, started on the phone or on another device, it says instead "Your time is still running." with the step
+under it. "Back to it" takes you to the Home Screen, and the next opening is asked again. "I need it", or a tap beside the keys,
+lets you in, and it stays quiet until that timer ends. It is an offer, not a lock.
+
 `npm run shortcut` makes it together with "Focus rings". Sign it in the same way, with "Focus pause" in place of "Focus rings",
 and send it to the iPhone. Then, once:
 
@@ -91,7 +95,7 @@ and send it to the iPhone. Then, once:
 2. Tap "Edit". The "+" beside the app adds another one. Tap the round arrow after "Opened" and turn on "Enabled".
 3. Open one of the apps. The pause comes after about two seconds. Should the phone ask anything, answer "Always Allow" or "OK".
 
-A tap beside it is "Carry on". It also comes when you unlock the phone with one of these apps in front.
+A tap beside the usual pause is "Carry on". It also comes when you unlock the phone with one of these apps in front.
 
 To be rid of it for a while, switch the automation off in the same place. To be rid of it for good, delete the shortcut.
 

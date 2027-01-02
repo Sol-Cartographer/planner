@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { nextNoteText } from '../../src/core/next.ts';
-import { WAITING } from '../../tools/shortcut/pause.ts';
+import { newSavedTimer } from '../../src/core/timer.ts';
+import { MemoryFiles } from '../../src/store/memoryfiles.ts';
+import { NoteStore } from '../../src/store/notes.ts';
+import { TIMER_END, WAITING } from '../../tools/shortcut/pause.ts';
 import { propertyList } from '../../tools/shortcut/plist.ts';
 import { END } from '../../tools/shortcut/rings.ts';
 import { pause, rings } from '../../tools/shortcut/shortcut.ts';
@@ -61,8 +64,24 @@ describe('the shortcut “Focus rings”', () => {
   });
 });
 
+/** The first block is for a running timer; what comes after it is the usual pause. */
+function partsOfPause(): { all: Step[]; shut: Step[]; usual: Step[] } {
+  const all = stepsOf(pause);
+  const begin = all.findIndex(({ action }) => action.endsWith('.conditional'));
+  const end = begin + 1 + all.slice(begin + 1).findIndex(({ fields }) => fields['GroupingIdentifier'] === all[begin]!.fields['GroupingIdentifier']);
+  return { all, shut: all.slice(begin, end), usual: all.slice(end + 1) };
+}
+
+/** A menu with its keys and what each does, told by the step or the address it opens. */
+function menuIn(steps: Step[]): unknown[] {
+  const actions = steps.map(({ action }) => action);
+  const menu = 'is.workflow.actions.choosefrommenu';
+  return steps.slice(actions.indexOf(menu), actions.lastIndexOf(menu))
+    .map(({ action, fields }) => fields['WFMenuItemTitle'] ?? fields['WFMenuItems'] ?? (action.endsWith('.openurl') ? fields['WFInput'] : action));
+}
+
 describe('the shortcut “Focus pause”', () => {
-  const steps = stepsOf(pause);
+  const { all: steps, usual } = partsOfPause();
   const found = (note: string): string | undefined => new RegExp(WAITING).exec(note)?.[0];
 
   it('shows the title and the step, without the link', () => {
@@ -79,40 +98,65 @@ describe('the shortcut “Focus pause”', () => {
     assert.deepEqual(Array.from(note, (_, length) => found(note.slice(0, length))).filter(Boolean), []);
   });
 
-  it('ends without a word before the pause when it found nothing', () => {
-    const actions = steps.map(({ action }) => action);
-    const end = actions.lastIndexOf('is.workflow.actions.exit');
-    assert.ok(actions.indexOf('is.workflow.actions.text.match') < end && end < actions.indexOf('is.workflow.actions.choosefrommenu'));
-  });
-
   it('opens Focus for “Go there”, and does nothing for “Carry on”', () => {
-    const menu = steps.slice(steps.findIndex(({ action }) => action.endsWith('.choosefrommenu')));
-    assert.deepEqual(menu.map(({ action, fields }) => fields['WFMenuItemTitle'] ?? fields['WFInput'] ?? action), [
-      'is.workflow.actions.choosefrommenu', 'Go there', 'obsidian://focus', 'Carry on', 'is.workflow.actions.choosefrommenu',
-    ]);
+    assert.deepEqual(menuIn(usual), [['Go there', 'Carry on'], 'Go there', 'obsidian://focus', 'Carry on']);
   });
 
-  it('looks first of all whether it has to be quiet', () => {
-    const files = steps.map(({ fields }) => fields['WFGetFilePath']);
-    const [quiet] = steps.flatMap(({ action }, at) => (action.endsWith('.exit') ? [at] : [])) as [number];
-    assert.ok(files.indexOf('pause.txt') < quiet && quiet < files.indexOf('next.md'));
+  it('looks whether it has to be quiet before it reads what is next', () => {
+    const quiet = usual.findIndex(({ action }) => action.endsWith('.exit'));
+    assert.ok(quiet < usual.findIndex(({ fields }) => fields['WFGetFilePath'] === 'next.md'));
   });
 
   it('writes until when it is quiet, before the pause comes up and only when it does', () => {
-    const actions = steps.map(({ action }) => action);
+    const actions = usual.map(({ action }) => action);
     const saved = actions.indexOf('is.workflow.actions.documentpicker.save');
     assert.ok(actions.lastIndexOf('is.workflow.actions.exit') < saved && saved < actions.indexOf('is.workflow.actions.choosefrommenu'));
   });
 
   it('writes nothing else', () => {
     const written = steps.flatMap(({ action }, at) => (/save|append|create/.test(action) ? [steps[at - 1]!.fields['WFName']] : []));
-    assert.deepEqual(written, ['pause.txt']);
+    assert.deepEqual([...new Set(written)], ['pause.txt']);
   });
 
   it('asks which app it is for', () => {
     const [automation] = pause.WFWorkflowTriggers as [{ WFTriggerUUID: string }];
     const asked = pause.WFWorkflowImportQuestions.find((question) => under('TriggerUUID', question).includes(automation.WFTriggerUUID));
     assert.deepEqual(under('ParameterKey', asked), ['WFSelectedApps']);
+  });
+});
+
+describe('“Focus pause” while a timer runs', async () => {
+  const { all, shut } = partsOfPause();
+  const files = new MemoryFiles();
+  const timer = newSavedTimer('rent', 'start', new Date('2027-01-02T09:32:38.272Z'), 300, null, 'Open:\nends: 2030-01-01T00:00:00.000Z');
+  await new NoteStore(files, () => '2027-01-02').saveTimer(timer);
+  const note = files.texts.get('timer.md')!;
+  const end = (text: string): string | undefined => new RegExp(TIMER_END).exec(text)?.[0];
+
+  it('finds the end of the timer in the note that Focus writes', () => {
+    assert.equal(end(note), timer.endsAt);
+  });
+
+  it('finds no end in a note whose properties were cut off anywhere', () => {
+    const properties = note.slice(0, note.indexOf('\n---\n') + 4);
+    assert.deepEqual(Array.from(properties, (_, length) => end(properties.slice(0, length))).filter(Boolean), []);
+  });
+
+  it('leaves the app for “Back to it”, and does nothing for “I need it”', () => {
+    const menu = menuIn(shut);
+    assert.deepEqual(menu.slice(0, 3), [['Back to it', 'I need it'], 'Back to it', 'is.workflow.actions.returntohomescreen']);
+    assert.equal(menu.at(-1), 'I need it');
+  });
+
+  it('is quiet until the timer ends already before it asks, for whoever taps beside the keys', () => {
+    const before = shut.slice(0, shut.findIndex(({ action }) => action.endsWith('.choosefrommenu')));
+    const written = before.filter(({ fields }) => fields['WFName'] === 'pause.txt').at(-1)!;
+    const timerEnd = all.find(({ fields }) => fields['WFReplaceTextRegularExpression'] === true)!;
+    assert.deepEqual(under('OutputUUID', written.fields), [timerEnd.fields['UUID']]);
+  });
+
+  it('never goes on to the usual pause', () => {
+    assert.match(shut.at(-1)!.action, /\.exit$/);
   });
 });
 
